@@ -2,4 +2,8 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="evently_lavender">#B48AF0</color>
+    <color name="evently_purple">#9A6FE6</color>
+    <color name="evently_light_lavender">#DCC8FA</color>
+    <color name="evently_very_light_lavender">#F4EEFD</color>
 </resources>

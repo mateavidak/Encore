@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/splash_gradient" />
+
+    <item
+        android:alpha="0.72"
+        android:drawable="@drawable/splash_swirl_lines" />
+
+    <item android:drawable="@drawable/splash_sparkles" />
+
+    <item
+        android:drawable="@drawable/evently_splash_icon"
+        android:gravity="center"
+        android:height="132dp"
+        android:width="132dp" />
+</layer-list>
