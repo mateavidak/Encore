@@ -1,15 +1,26 @@
 package com.example.evently;
 
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.util.Patterns;
 import android.view.View;
+import android.widget.EditText;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+
+import com.google.android.material.textfield.TextInputLayout;
 
 public class MainActivity extends AppCompatActivity {
     private static final long SPLASH_DURATION_MS = 1400L;
@@ -22,10 +33,169 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
         applySystemBarPadding(findViewById(R.id.main));
 
-        new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            setContentView(R.layout.activity_login);
-            applySystemBarPadding(findViewById(R.id.loginRoot));
-        }, SPLASH_DURATION_MS);
+        new Handler(Looper.getMainLooper()).postDelayed(this::showLoginScreen, SPLASH_DURATION_MS);
+    }
+
+    private void showLoginScreen() {
+        setContentView(R.layout.activity_login);
+        applySystemBarPadding(findViewById(R.id.loginRoot));
+        findViewById(R.id.registerLink).setOnClickListener(v -> showRegisterScreen());
+    }
+
+    private void showRegisterScreen() {
+        setContentView(R.layout.activity_register);
+        applySystemBarPadding(findViewById(R.id.registerRoot));
+
+        EditText firstNameInput = findViewById(R.id.firstNameInput);
+        EditText lastNameInput = findViewById(R.id.lastNameInput);
+        EditText emailInput = findViewById(R.id.registerEmailInput);
+        EditText passwordInput = findViewById(R.id.registerPasswordInput);
+        EditText confirmPasswordInput = findViewById(R.id.confirmPasswordInput);
+        TextInputLayout firstNameLayout = findViewById(R.id.firstNameLayout);
+        TextInputLayout lastNameLayout = findViewById(R.id.lastNameLayout);
+        TextInputLayout emailLayout = findViewById(R.id.registerEmailLayout);
+        TextInputLayout passwordLayout = findViewById(R.id.registerPasswordLayout);
+        TextInputLayout confirmPasswordLayout = findViewById(R.id.confirmPasswordLayout);
+        ProgressBar strengthBar = findViewById(R.id.passwordStrengthBar);
+        TextView strengthText = findViewById(R.id.passwordStrengthText);
+
+        strengthBar.setProgressBackgroundTintList(ColorStateList.valueOf(getColor(R.color.evently_field_stroke)));
+        updatePasswordStrength("", strengthBar, strengthText);
+
+        passwordInput.addTextChangedListener(new SimpleTextWatcher() {
+            @Override
+            public void afterTextChanged(Editable editable) {
+                updatePasswordStrength(editable.toString(), strengthBar, strengthText);
+                passwordLayout.setError(null);
+                if (confirmPasswordInput.length() > 0) {
+                    validatePasswordMatch(passwordInput, confirmPasswordInput, confirmPasswordLayout);
+                }
+            }
+        });
+
+        confirmPasswordInput.addTextChangedListener(new SimpleTextWatcher() {
+            @Override
+            public void afterTextChanged(Editable editable) {
+                validatePasswordMatch(passwordInput, confirmPasswordInput, confirmPasswordLayout);
+            }
+        });
+
+        findViewById(R.id.loginLink).setOnClickListener(v -> showLoginScreen());
+        findViewById(R.id.registerButton).setOnClickListener(v -> {
+            boolean valid = true;
+            valid &= validateRequired(firstNameInput, firstNameLayout);
+            valid &= validateRequired(lastNameInput, lastNameLayout);
+            valid &= validateEmail(emailInput, emailLayout);
+
+            if (!isPasswordValid(passwordInput.getText().toString())) {
+                passwordLayout.setError(getString(R.string.password_error));
+                valid = false;
+            } else {
+                passwordLayout.setError(null);
+            }
+
+            valid &= validatePasswordMatch(passwordInput, confirmPasswordInput, confirmPasswordLayout);
+
+            if (valid) {
+                Toast.makeText(this, R.string.registration_ready, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private boolean validateRequired(EditText input, TextInputLayout layout) {
+        if (input.getText().toString().trim().isEmpty()) {
+            layout.setError(getString(R.string.required_field_error));
+            return false;
+        }
+
+        layout.setError(null);
+        return true;
+    }
+
+    private boolean validateEmail(EditText input, TextInputLayout layout) {
+        String email = input.getText().toString().trim();
+        if (email.isEmpty()) {
+            layout.setError(getString(R.string.required_field_error));
+            return false;
+        }
+
+        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            layout.setError(getString(R.string.email_error));
+            return false;
+        }
+
+        layout.setError(null);
+        return true;
+    }
+
+    private boolean validatePasswordMatch(EditText passwordInput, EditText confirmPasswordInput, TextInputLayout confirmPasswordLayout) {
+        String password = passwordInput.getText().toString();
+        String confirmedPassword = confirmPasswordInput.getText().toString();
+
+        if (confirmedPassword.isEmpty()) {
+            confirmPasswordLayout.setError(getString(R.string.required_field_error));
+            return false;
+        }
+
+        if (!password.equals(confirmedPassword)) {
+            confirmPasswordLayout.setError(getString(R.string.confirm_password_error));
+            return false;
+        }
+
+        confirmPasswordLayout.setError(null);
+        return true;
+    }
+
+    private void updatePasswordStrength(String password, ProgressBar strengthBar, TextView strengthText) {
+        int score = getPasswordScore(password);
+        int progress = score * 20;
+        int color;
+        int label;
+
+        if (password.isEmpty()) {
+            color = getColor(R.color.evently_muted);
+            label = R.string.password_strength_empty;
+        } else if (score < 3) {
+            color = getColor(R.color.evently_error);
+            label = R.string.password_strength_weak;
+        } else if (score < 5) {
+            color = Color.rgb(180, 138, 240);
+            label = R.string.password_strength_good;
+        } else {
+            color = getColor(R.color.evently_success);
+            label = R.string.password_strength_strong;
+        }
+
+        strengthBar.setProgress(progress);
+        strengthBar.setProgressTintList(ColorStateList.valueOf(color));
+        strengthText.setText(password.isEmpty() ? getString(R.string.password_rules) : getString(label));
+        strengthText.setTextColor(color);
+    }
+
+    private int getPasswordScore(String password) {
+        int score = 0;
+
+        if (password.length() >= 14) {
+            score++;
+        }
+        if (password.matches(".*[a-z].*")) {
+            score++;
+        }
+        if (password.matches(".*[A-Z].*")) {
+            score++;
+        }
+        if (password.matches(".*\\d.*")) {
+            score++;
+        }
+        if (password.matches(".*[^a-zA-Z0-9].*")) {
+            score++;
+        }
+
+        return score;
+    }
+
+    private boolean isPasswordValid(String password) {
+        return getPasswordScore(password) == 5;
     }
 
     private void applySystemBarPadding(View rootView) {
@@ -34,5 +204,15 @@ public class MainActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+    }
+
+    private abstract static class SimpleTextWatcher implements TextWatcher {
+        @Override
+        public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+        }
+
+        @Override
+        public void onTextChanged(CharSequence s, int start, int before, int count) {
+        }
     }
 }

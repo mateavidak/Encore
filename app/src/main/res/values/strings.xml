@@ -9,4 +9,22 @@
     <string name="login_button">Prijavi se</string>
     <string name="register_prompt">Nemaš nalog?</string>
     <string name="register_link">Registruj se</string>
+    <string name="register_title">Kreiraj svoj nalog</string>
+    <string name="register_subtitle">Popuni podatke da bi počeo</string>
+    <string name="first_name_hint">Ime</string>
+    <string name="last_name_hint">Prezime</string>
+    <string name="confirm_password_hint">Potvrdi lozinku</string>
+    <string name="password_strength_empty">Unesi lozinku</string>
+    <string name="password_strength_weak">Slaba lozinka</string>
+    <string name="password_strength_good">Dobra lozinka</string>
+    <string name="password_strength_strong">Jaka lozinka</string>
+    <string name="password_rules">Najmanje 14 karaktera, veliko i malo slovo, cifra i specijalni karakter</string>
+    <string name="register_button">Registruj se</string>
+    <string name="login_prompt">Već imaš nalog?</string>
+    <string name="login_link">Prijavi se</string>
+    <string name="password_error">Lozinka mora da ispuni sva pravila</string>
+    <string name="confirm_password_error">Lozinke se ne poklapaju</string>
+    <string name="email_error">Unesite ispravnu email adresu</string>
+    <string name="required_field_error">Ovo polje je obavezno</string>
+    <string name="registration_ready">Registracija je spremna za povezivanje sa backendom</string>
 </resources>
