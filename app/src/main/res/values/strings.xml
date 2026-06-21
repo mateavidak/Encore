@@ -1,4 +1,12 @@
 <resources>
     <string name="app_name">Evently</string>
     <string name="splash_tagline">Your ticket to unforgettable events</string>
+    <string name="login_title">Dobrodošao nazad!</string>
+    <string name="login_subtitle">Prijavi se da nastaviš</string>
+    <string name="email_hint">Email adresa</string>
+    <string name="password_hint">Lozinka</string>
+    <string name="forgot_password">Zaboravili ste lozinku?</string>
+    <string name="login_button">Prijavi se</string>
+    <string name="register_prompt">Nemaš nalog?</string>
+    <string name="register_link">Registruj se</string>
 </resources>
