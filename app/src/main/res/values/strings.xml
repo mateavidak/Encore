@@ -26,5 +26,6 @@
     <string name="confirm_password_error">Lozinke se ne poklapaju</string>
     <string name="email_error">Unesite ispravnu email adresu</string>
     <string name="required_field_error">Ovo polje je obavezno</string>
-    <string name="registration_ready">Registracija je spremna za povezivanje sa backendom</string>
+    <string name="registration_success">Nalog je uspešno kreiran</string>
+    <string name="registration_failed">Registracija nije uspela</string>
 </resources>

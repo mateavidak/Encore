@@ -21,14 +21,24 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.textfield.TextInputLayout;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.FirebaseFirestore;
+
+import java.util.HashMap;
+import java.util.Map;
 
 public class MainActivity extends AppCompatActivity {
     private static final long SPLASH_DURATION_MS = 1400L;
+    private FirebaseAuth auth;
+    private FirebaseFirestore firestore;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         setTheme(R.style.Theme_Evently);
         super.onCreate(savedInstanceState);
+        auth = FirebaseAuth.getInstance();
+        firestore = FirebaseFirestore.getInstance();
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
         applySystemBarPadding(findViewById(R.id.main));
@@ -97,9 +107,46 @@ public class MainActivity extends AppCompatActivity {
             valid &= validatePasswordMatch(passwordInput, confirmPasswordInput, confirmPasswordLayout);
 
             if (valid) {
-                Toast.makeText(this, R.string.registration_ready, Toast.LENGTH_SHORT).show();
+                registerUser(
+                        firstNameInput.getText().toString().trim(),
+                        lastNameInput.getText().toString().trim(),
+                        emailInput.getText().toString().trim(),
+                        passwordInput.getText().toString()
+                );
             }
         });
+    }
+
+    private void registerUser(String firstName, String lastName, String email, String password) {
+        auth.createUserWithEmailAndPassword(email, password)
+                .addOnSuccessListener(authResult -> {
+                    if (authResult.getUser() == null) {
+                        Toast.makeText(this, R.string.registration_failed, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    String userId = authResult.getUser().getUid();
+                    Map<String, Object> userProfile = new HashMap<>();
+                    userProfile.put("firstName", firstName);
+                    userProfile.put("lastName", lastName);
+                    userProfile.put("email", email);
+                    userProfile.put("role", "user");
+                    userProfile.put("createdAt", FieldValue.serverTimestamp());
+
+                    firestore.collection("users")
+                            .document(userId)
+                            .set(userProfile)
+                            .addOnSuccessListener(unused -> {
+                                Toast.makeText(this, R.string.registration_success, Toast.LENGTH_SHORT).show();
+                                showLoginScreen();
+                            })
+                            .addOnFailureListener(error ->
+                                    Toast.makeText(this, error.getLocalizedMessage(), Toast.LENGTH_LONG).show()
+                            );
+                })
+                .addOnFailureListener(error ->
+                        Toast.makeText(this, error.getLocalizedMessage(), Toast.LENGTH_LONG).show()
+                );
     }
 
     private boolean validateRequired(EditText input, TextInputLayout layout) {
