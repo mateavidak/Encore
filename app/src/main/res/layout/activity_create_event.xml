@@ -1,0 +1,654 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/createEventRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/white"
+    tools:context=".MainActivity">
+
+    <LinearLayout
+        android:id="@+id/createEventHeader"
+        android:layout_width="0dp"
+        android:layout_height="162dp"
+        android:background="@color/white"
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingTop="38dp"
+        android:paddingEnd="24dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="42dp">
+
+            <TextView
+                android:id="@+id/createEventBack"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_gravity="start|center_vertical"
+                android:background="@drawable/create_event_step_background"
+                android:gravity="center"
+                android:text="@string/create_event_back"
+                android:textColor="@color/evently_ink"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:text="@string/create_event_title"
+                android:textColor="@color/evently_ink"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/createEventStepper"
+            android:layout_width="match_parent"
+            android:layout_height="68dp"
+            android:layout_marginTop="14dp"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/stepCircleBasic"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:background="@drawable/create_event_circle_active"
+                    android:gravity="center"
+                    android:text="1"
+                    android:textColor="@color/white"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/stepLabelBasic"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/step_basic_short"
+                    android:textColor="@color/evently_purple"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="32dp"
+                android:layout_height="1dp"
+                android:layout_marginBottom="22dp"
+                android:background="@color/evently_light_lavender" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/stepCircleVenue"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:background="@drawable/create_event_circle_inactive"
+                    android:gravity="center"
+                    android:text="2"
+                    android:textColor="@color/evently_ink"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/stepLabelVenue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/step_location_short"
+                    android:textColor="@color/evently_muted"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="32dp"
+                android:layout_height="1dp"
+                android:layout_marginBottom="22dp"
+                android:background="@color/evently_light_lavender" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/stepCircleTickets"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:background="@drawable/create_event_circle_inactive"
+                    android:gravity="center"
+                    android:text="3"
+                    android:textColor="@color/evently_ink"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/stepLabelTickets"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/step_tickets_short"
+                    android:textColor="@color/evently_muted"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="32dp"
+                android:layout_height="1dp"
+                android:layout_marginBottom="22dp"
+                android:background="@color/evently_light_lavender" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/stepCircleReview"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:background="@drawable/create_event_circle_inactive"
+                    android:gravity="center"
+                    android:text="4"
+                    android:textColor="@color/evently_ink"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/stepLabelReview"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/step_preview_short"
+                    android:textColor="@color/evently_muted"
+                    android:textSize="10sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/createEventStepLabel"
+            android:layout_width="1dp"
+            android:layout_height="1dp"
+            android:alpha="0"
+            android:text="@string/create_event_step_basic" />
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/createEventScroll"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:clipToPadding="false"
+        android:paddingStart="24dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="104dp"
+        app:layout_constraintBottom_toTopOf="@id/createEventActions"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/createEventHeader">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/createEventStepBasic"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:layout_width="142dp"
+                    android:layout_height="142dp"
+                    android:layout_gravity="center_horizontal"
+                    android:src="@drawable/create_event_calendar_illustration" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:text="@string/create_event_intro_title"
+                    android:textColor="@color/evently_ink"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center"
+                    android:text="@string/create_event_intro_subtitle"
+                    android:textColor="@color/evently_muted"
+                    android:textSize="13sp" />
+
+                <TextView
+                    style="@style/EventlyAdminFieldLabel"
+                    android:layout_marginTop="24dp"
+                    android:text="@string/event_title_label" />
+
+                <EditText
+                    android:id="@+id/eventTitleInput"
+                    style="@style/EventlyAdminInput"
+                    android:hint="@string/event_title_hint"
+                    android:inputType="textCapSentences" />
+
+                <TextView
+                    style="@style/EventlyAdminFieldLabel"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/event_category_label" />
+
+                <LinearLayout
+                    android:id="@+id/eventCategorySelector"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/create_event_input_background"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/eventCategoryInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="54dp"
+                        android:drawableEnd="@drawable/ic_dropdown_arrow"
+                        android:drawablePadding="8dp"
+                        android:gravity="center_vertical"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        android:text="@string/category_concert"
+                        android:textColor="@color/evently_ink"
+                        android:textSize="14sp" />
+
+                    <LinearLayout
+                        android:id="@+id/eventCategoryDropdown"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingBottom="8dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/categoryConcertOption"
+                            android:layout_width="match_parent"
+                            android:layout_height="42dp"
+                            android:gravity="center_vertical"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="16dp"
+                            android:text="@string/category_concert"
+                            android:textColor="@color/evently_ink"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/categoryTheatreOption"
+                            android:layout_width="match_parent"
+                            android:layout_height="42dp"
+                            android:gravity="center_vertical"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="16dp"
+                            android:text="@string/category_theatre"
+                            android:textColor="@color/evently_ink"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/categoryMatchOption"
+                            android:layout_width="match_parent"
+                            android:layout_height="42dp"
+                            android:gravity="center_vertical"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="16dp"
+                            android:text="@string/category_match"
+                            android:textColor="@color/evently_ink"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    style="@style/EventlyAdminFieldLabel"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/event_description_label" />
+
+                <EditText
+                    android:id="@+id/eventDescriptionInput"
+                    style="@style/EventlyAdminInput"
+                    android:layout_height="108dp"
+                    android:gravity="top|start"
+                    android:hint="@string/event_description_hint"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:singleLine="false" />
+
+                <LinearLayout
+                    android:id="@+id/eventImageUploadBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/create_event_upload_background"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:src="@drawable/ic_upload_cloud" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/eventImageUploadTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/upload_event_image"
+                            android:textColor="@color/evently_purple"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/eventImageUploadMeta"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/upload_event_image_meta"
+                            android:textColor="@color/evently_muted"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/createEventStepVenue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="156dp"
+                    android:layout_height="116dp"
+                    android:layout_gravity="center_horizontal"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/create_event_location_illustration" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center"
+                    android:text="@string/venue_step_title"
+                    android:textColor="@color/evently_ink"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center"
+                    android:text="@string/venue_step_subtitle"
+                    android:textColor="@color/evently_muted"
+                    android:textSize="13sp" />
+
+                <EditText
+                    android:id="@+id/eventDateInput"
+                    style="@style/EventlyAdminInput"
+                    android:layout_marginTop="22dp"
+                    android:hint="@string/event_date_hint"
+                    android:inputType="date" />
+
+                <EditText
+                    android:id="@+id/eventTimeInput"
+                    style="@style/EventlyAdminInput"
+                    android:layout_marginTop="12dp"
+                    android:hint="@string/event_time_hint"
+                    android:inputType="time" />
+
+                <EditText
+                    android:id="@+id/venueSearchInput"
+                    style="@style/EventlyAdminInput"
+                    android:layout_marginTop="18dp"
+                    android:hint="@string/venue_search_hint"
+                    android:inputType="textCapWords" />
+
+                <TextView
+                    style="@style/EventlyAdminFieldLabel"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/venue_label" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/venue_helper"
+                    android:textColor="@color/evently_muted"
+                    android:textSize="12sp" />
+
+                <LinearLayout
+                    android:id="@+id/venueList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/selectedVenueInfo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/create_event_step_background"
+                    android:padding="14dp"
+                    android:text="@string/venue_none_selected"
+                    android:textColor="@color/evently_muted"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/createEventStepTickets"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="156dp"
+                    android:layout_height="116dp"
+                    android:layout_gravity="center_horizontal"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/create_event_tickets_illustration" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center"
+                    android:text="@string/tickets_step_title"
+                    android:textColor="@color/evently_ink"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center"
+                    android:text="@string/tickets_step_subtitle"
+                    android:textColor="@color/evently_muted"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/ticketStepInfo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:background="@drawable/create_event_step_background"
+                    android:padding="14dp"
+                    android:text="@string/ticket_select_venue_first"
+                    android:textColor="@color/evently_muted"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:id="@+id/standingTicketGroup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <EditText
+                        android:id="@+id/generalPriceInput"
+                        style="@style/EventlyAdminInput"
+                        android:hint="@string/general_price_hint"
+                        android:inputType="numberDecimal" />
+
+                    <EditText
+                        android:id="@+id/standingCapacityInput"
+                        style="@style/EventlyAdminInput"
+                        android:layout_marginTop="12dp"
+                        android:hint="@string/standing_capacity_hint"
+                        android:inputType="number" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/seatedTicketGroup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <EditText
+                        android:id="@+id/vipPriceInput"
+                        style="@style/EventlyAdminInput"
+                        android:hint="@string/vip_price_hint"
+                        android:inputType="numberDecimal" />
+
+                    <EditText
+                        android:id="@+id/parterPriceInput"
+                        style="@style/EventlyAdminInput"
+                        android:layout_marginTop="12dp"
+                        android:hint="@string/parter_price_hint"
+                        android:inputType="numberDecimal" />
+
+                    <EditText
+                        android:id="@+id/balconyPriceInput"
+                        style="@style/EventlyAdminInput"
+                        android:layout_marginTop="12dp"
+                        android:hint="@string/balcony_price_hint"
+                        android:inputType="numberDecimal" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/createEventStepReview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="140dp"
+                    android:layout_height="116dp"
+                    android:layout_gravity="center_horizontal"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/create_event_preview_illustration" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="@string/preview_step_title"
+                    android:textColor="@color/evently_ink"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center"
+                    android:text="@string/preview_step_subtitle"
+                    android:textColor="@color/evently_muted"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/eventReviewSummary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:background="@drawable/admin_event_card_background"
+                    android:lineSpacingExtra="4dp"
+                    android:padding="18dp"
+                    android:textColor="@color/evently_ink"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/createEventActions"
+        android:layout_width="0dp"
+        android:layout_height="96dp"
+        android:background="@color/white"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="24dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <TextView
+            android:id="@+id/createEventPrevious"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/admin_quick_action_background"
+            android:gravity="center"
+            android:text="@string/create_event_previous"
+            android:textColor="@color/evently_ink"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/createEventNext"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/admin_action_background"
+            android:gravity="center"
+            android:text="@string/create_event_next"
+            android:textColor="@color/white"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>
