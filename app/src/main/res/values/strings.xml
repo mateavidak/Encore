@@ -6,6 +6,7 @@
     <string name="email_hint">Email adresa</string>
     <string name="password_hint">Lozinka</string>
     <string name="forgot_password">Zaboravili ste lozinku?</string>
+    <string name="remember_me">Zapamti me</string>
     <string name="login_button">Prijavi se</string>
     <string name="register_prompt">Nemaš nalog?</string>
     <string name="register_link">Registruj se</string>
@@ -51,5 +52,7 @@
     <string name="nav_tickets">Moje karte</string>
     <string name="nav_favorites">Omiljeno</string>
     <string name="nav_profile">Profil</string>
+    <string name="profile_title">Profil</string>
     <string name="profile_placeholder">U</string>
+    <string name="logout_button">Odjavi se</string>
 </resources>

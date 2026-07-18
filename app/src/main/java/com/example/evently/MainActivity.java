@@ -1,5 +1,6 @@
 package com.example.evently;
 
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -10,6 +11,7 @@ import android.text.TextWatcher;
 import android.util.Patterns;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -32,8 +34,12 @@ import java.util.Map;
 
 public class MainActivity extends AppCompatActivity {
     private static final long SPLASH_DURATION_MS = 1400L;
+    private static final String PREFS_NAME = "evently_prefs";
+    private static final String KEY_REMEMBER_ME = "remember_me";
     private FirebaseAuth auth;
     private FirebaseFirestore firestore;
+    private SharedPreferences preferences;
+    private String currentFirstName = "Evently";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,11 +47,26 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         auth = FirebaseAuth.getInstance();
         firestore = FirebaseFirestore.getInstance();
+        preferences = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
         applySystemBarPadding(findViewById(R.id.main));
 
-        new Handler(Looper.getMainLooper()).postDelayed(this::showLoginScreen, SPLASH_DURATION_MS);
+        new Handler(Looper.getMainLooper()).postDelayed(this::openInitialScreen, SPLASH_DURATION_MS);
+    }
+
+    private void openInitialScreen() {
+        FirebaseUser currentUser = auth.getCurrentUser();
+        if (preferences.getBoolean(KEY_REMEMBER_ME, false) && currentUser != null && currentUser.isEmailVerified()) {
+            loadHomeForUser(currentUser);
+            return;
+        }
+
+        if (currentUser != null && !preferences.getBoolean(KEY_REMEMBER_ME, false)) {
+            auth.signOut();
+        }
+
+        showLoginScreen();
     }
 
     private void showLoginScreen() {
@@ -56,7 +77,16 @@ public class MainActivity extends AppCompatActivity {
         EditText passwordInput = findViewById(R.id.passwordInput);
         TextInputLayout emailLayout = findViewById(R.id.emailLayout);
         TextInputLayout passwordLayout = findViewById(R.id.passwordLayout);
+        View rememberMeRow = findViewById(R.id.rememberMeRow);
+        ImageView rememberMeIndicator = findViewById(R.id.rememberMeIndicator);
         MaterialButton loginButton = findViewById(R.id.loginButton);
+
+        boolean[] rememberMe = {preferences.getBoolean(KEY_REMEMBER_ME, false)};
+        updateRememberMeIndicator(rememberMeIndicator, rememberMe[0]);
+        rememberMeRow.setOnClickListener(v -> {
+            rememberMe[0] = !rememberMe[0];
+            updateRememberMeIndicator(rememberMeIndicator, rememberMe[0]);
+        });
 
         findViewById(R.id.forgotPassword).setOnClickListener(v -> showForgotPasswordScreen());
         findViewById(R.id.registerLink).setOnClickListener(v -> showRegisterScreen());
@@ -68,12 +98,21 @@ public class MainActivity extends AppCompatActivity {
             if (valid) {
                 loginButton.setEnabled(false);
                 loginButton.setText(R.string.login_loading);
-                loginUser(emailInput.getText().toString().trim(), passwordInput.getText().toString(), loginButton);
+                loginUser(
+                        emailInput.getText().toString().trim(),
+                        passwordInput.getText().toString(),
+                        rememberMe[0],
+                        loginButton
+                );
             }
         });
     }
 
-    private void loginUser(String email, String password, MaterialButton loginButton) {
+    private void updateRememberMeIndicator(ImageView indicator, boolean checked) {
+        indicator.setSelected(checked);
+    }
+
+    private void loginUser(String email, String password, boolean rememberMe, MaterialButton loginButton) {
         auth.signInWithEmailAndPassword(email, password)
                 .addOnSuccessListener(authResult -> {
                     if (authResult.getUser() == null) {
@@ -90,15 +129,8 @@ public class MainActivity extends AppCompatActivity {
                         return;
                     }
 
-                    String userId = user.getUid();
-                    firestore.collection("users")
-                            .document(userId)
-                            .get()
-                            .addOnSuccessListener(document -> {
-                                String firstName = document.getString("firstName");
-                                showHomeScreen(firstName == null || firstName.isEmpty() ? "Evently" : firstName);
-                            })
-                            .addOnFailureListener(error -> showHomeScreen("Evently"));
+                    preferences.edit().putBoolean(KEY_REMEMBER_ME, rememberMe).apply();
+                    loadHomeForUser(user);
                 })
                 .addOnFailureListener(error -> {
                     resetLoginButton(loginButton);
@@ -109,6 +141,17 @@ public class MainActivity extends AppCompatActivity {
     private void resetLoginButton(MaterialButton loginButton) {
         loginButton.setEnabled(true);
         loginButton.setText(R.string.login_button);
+    }
+
+    private void loadHomeForUser(FirebaseUser user) {
+        firestore.collection("users")
+                .document(user.getUid())
+                .get()
+                .addOnSuccessListener(document -> {
+                    String firstName = document.getString("firstName");
+                    showHomeScreen(firstName == null || firstName.isEmpty() ? "Evently" : firstName);
+                })
+                .addOnFailureListener(error -> showHomeScreen("Evently"));
     }
 
     private void showForgotPasswordScreen() {
@@ -146,11 +189,33 @@ public class MainActivity extends AppCompatActivity {
 
     private void showHomeScreen(String firstName) {
         setContentView(R.layout.activity_home);
+        currentFirstName = firstName;
 
         TextView userName = findViewById(R.id.homeUserName);
         TextView avatar = findViewById(R.id.profileAvatar);
         userName.setText(firstName);
         avatar.setText(firstName.substring(0, 1).toUpperCase());
+
+        avatar.setOnClickListener(v -> showProfileScreen());
+        findViewById(R.id.navProfile).setOnClickListener(v -> showProfileScreen());
+    }
+
+    private void showProfileScreen() {
+        setContentView(R.layout.activity_profile);
+        applySystemBarPadding(findViewById(R.id.profileRoot));
+
+        TextView userName = findViewById(R.id.profileUserName);
+        TextView avatar = findViewById(R.id.profileScreenAvatar);
+        userName.setText(currentFirstName);
+        avatar.setText(currentFirstName.substring(0, 1).toUpperCase());
+
+        findViewById(R.id.logoutButton).setOnClickListener(v -> logoutUser());
+    }
+
+    private void logoutUser() {
+        preferences.edit().putBoolean(KEY_REMEMBER_ME, false).apply();
+        auth.signOut();
+        showLoginScreen();
     }
 
     private void showRegisterScreen() {

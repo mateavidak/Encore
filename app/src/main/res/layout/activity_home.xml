@@ -262,7 +262,9 @@
 
         <include layout="@layout/item_nav_favorites" />
 
-        <include layout="@layout/item_nav_profile" />
+        <include
+            android:id="@+id/navProfile"
+            layout="@layout/item_nav_profile" />
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
