@@ -379,9 +379,19 @@ public class MainActivity extends AppCompatActivity {
 
         ((TextView) findViewById(R.id.createEventStepLabel)).setText(labelIds[createEventStep]);
         findViewById(R.id.createEventPrevious).setVisibility(createEventStep == 0 ? View.INVISIBLE : View.VISIBLE);
-        ((TextView) findViewById(R.id.createEventNext)).setText(createEventStep == 3
+        TextView nextButton = findViewById(R.id.createEventNext);
+        nextButton.setText(createEventStep == 3
                 ? R.string.create_event_save_draft
                 : R.string.create_event_next);
+        nextButton.setCompoundDrawablePadding(dp(8));
+        nextButton.setPadding(createEventStep == 3 ? dp(42) : 0, 0, createEventStep == 3 ? dp(24) : 0, 0);
+        nextButton.setGravity(Gravity.CENTER);
+        nextButton.setCompoundDrawablesWithIntrinsicBounds(
+                createEventStep == 3 ? R.drawable.ic_save_draft : 0,
+                0,
+                0,
+                0
+        );
         updateCreateEventStepper();
 
         if (createEventStep == 2) {

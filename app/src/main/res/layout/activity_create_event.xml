@@ -390,9 +390,18 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
+                <ImageView
+                    android:layout_width="156dp"
+                    android:layout_height="116dp"
+                    android:layout_gravity="center_horizontal"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/create_event_location_illustration" />
+
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center"
                     android:text="@string/venue_step_title"
                     android:textColor="@color/evently_ink"
                     android:textSize="22sp"
@@ -402,6 +411,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
+                    android:gravity="center"
                     android:text="@string/venue_step_subtitle"
                     android:textColor="@color/evently_muted"
                     android:textSize="13sp" />
@@ -465,9 +475,18 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
+                <ImageView
+                    android:layout_width="156dp"
+                    android:layout_height="116dp"
+                    android:layout_gravity="center_horizontal"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/create_event_tickets_illustration" />
+
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center"
                     android:text="@string/tickets_step_title"
                     android:textColor="@color/evently_ink"
                     android:textSize="22sp"
@@ -477,6 +496,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
+                    android:gravity="center"
                     android:text="@string/tickets_step_subtitle"
                     android:textColor="@color/evently_muted"
                     android:textSize="13sp" />
@@ -551,9 +571,17 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
+                <ImageView
+                    android:layout_width="140dp"
+                    android:layout_height="116dp"
+                    android:layout_gravity="center_horizontal"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/create_event_preview_illustration" />
+
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
                     android:gravity="center"
                     android:text="@string/preview_step_title"
                     android:textColor="@color/evently_ink"
