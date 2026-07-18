@@ -48,6 +48,7 @@
                 android:textColor="@color/evently_ink"
                 android:textSize="25sp"
                 android:textStyle="bold" />
+
         </LinearLayout>
 
         <TextView
@@ -104,10 +105,13 @@
                 <HorizontalScrollView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="-16dp"
                     android:layout_marginTop="10dp"
+                    android:layout_marginEnd="-16dp"
                     android:clipToPadding="false"
                     android:overScrollMode="never"
-                    android:paddingEnd="6dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
                     android:scrollbars="none">
 
                     <LinearLayout
@@ -122,18 +126,20 @@
                     </LinearLayout>
                 </HorizontalScrollView>
 
+                <include layout="@layout/item_admin_status_strip" />
+
+                <include layout="@layout/item_admin_quick_actions" />
+
                 <TextView
-                    android:id="@+id/adminAddEventAction"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
-                    android:layout_marginTop="22dp"
-                    android:background="@drawable/admin_action_background"
-                    android:elevation="3dp"
-                    android:gravity="center"
-                    android:text="@string/admin_add_event"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:text="@string/admin_charts"
                     android:textColor="@color/white"
-                    android:textSize="16sp"
+                    android:textSize="20sp"
                     android:textStyle="bold" />
+
+                <include layout="@layout/item_admin_charts" />
 
                 <TextView
                     android:layout_width="match_parent"
@@ -191,6 +197,28 @@
                         android:textColor="@color/evently_muted"
                         android:textSize="13sp" />
                 </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:text="@string/admin_top_sellers"
+                    android:textColor="@color/white"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <include layout="@layout/item_admin_best_sellers" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:text="@string/admin_calendar"
+                    android:textColor="@color/white"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <include layout="@layout/item_admin_calendar" />
 
             </LinearLayout>
         </ScrollView>
