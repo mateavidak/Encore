@@ -1,9 +1,19 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
     <style name="Base.Theme.Evently" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">@color/evently_purple</item>
+        <item name="android:navigationBarColor">@color/evently_very_light_lavender</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
     </style>
 
-    <style name="Theme.Evently" parent="Base.Theme.Evently" />
+    <style name="Theme.Evently" parent="Base.Theme.Evently">
+        <item name="android:windowBackground">@drawable/splash_gradient</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+
+    <style name="Theme.Evently.Launcher" parent="Base.Theme.Evently">
+        <item name="android:windowBackground">@drawable/splash_launch_background</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowDisablePreview">false</item>
+    </style>
 </resources>
