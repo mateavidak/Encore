@@ -21,6 +21,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.textfield.TextInputLayout;
+import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -49,7 +50,64 @@ public class MainActivity extends AppCompatActivity {
     private void showLoginScreen() {
         setContentView(R.layout.activity_login);
         applySystemBarPadding(findViewById(R.id.loginRoot));
+
+        EditText emailInput = findViewById(R.id.emailInput);
+        EditText passwordInput = findViewById(R.id.passwordInput);
+        TextInputLayout emailLayout = findViewById(R.id.emailLayout);
+        TextInputLayout passwordLayout = findViewById(R.id.passwordLayout);
+        MaterialButton loginButton = findViewById(R.id.loginButton);
+
         findViewById(R.id.registerLink).setOnClickListener(v -> showRegisterScreen());
+        loginButton.setOnClickListener(v -> {
+            boolean valid = true;
+            valid &= validateEmail(emailInput, emailLayout);
+            valid &= validateRequired(passwordInput, passwordLayout);
+
+            if (valid) {
+                loginButton.setEnabled(false);
+                loginButton.setText(R.string.login_loading);
+                loginUser(emailInput.getText().toString().trim(), passwordInput.getText().toString(), loginButton);
+            }
+        });
+    }
+
+    private void loginUser(String email, String password, MaterialButton loginButton) {
+        auth.signInWithEmailAndPassword(email, password)
+                .addOnSuccessListener(authResult -> {
+                    if (authResult.getUser() == null) {
+                        resetLoginButton(loginButton);
+                        Toast.makeText(this, R.string.login_failed, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    String userId = authResult.getUser().getUid();
+                    firestore.collection("users")
+                            .document(userId)
+                            .get()
+                            .addOnSuccessListener(document -> {
+                                String firstName = document.getString("firstName");
+                                showHomeScreen(firstName == null || firstName.isEmpty() ? "Evently" : firstName);
+                            })
+                            .addOnFailureListener(error -> showHomeScreen("Evently"));
+                })
+                .addOnFailureListener(error -> {
+                    resetLoginButton(loginButton);
+                    Toast.makeText(this, error.getLocalizedMessage(), Toast.LENGTH_LONG).show();
+                });
+    }
+
+    private void resetLoginButton(MaterialButton loginButton) {
+        loginButton.setEnabled(true);
+        loginButton.setText(R.string.login_button);
+    }
+
+    private void showHomeScreen(String firstName) {
+        setContentView(R.layout.activity_home);
+
+        TextView userName = findViewById(R.id.homeUserName);
+        TextView avatar = findViewById(R.id.profileAvatar);
+        userName.setText(firstName);
+        avatar.setText(firstName.substring(0, 1).toUpperCase());
     }
 
     private void showRegisterScreen() {

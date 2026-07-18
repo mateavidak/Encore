@@ -28,4 +28,20 @@
     <string name="required_field_error">Ovo polje je obavezno</string>
     <string name="registration_success">Nalog je uspešno kreiran</string>
     <string name="registration_failed">Registracija nije uspela</string>
+    <string name="login_failed">Prijava nije uspela</string>
+    <string name="login_loading">Prijavljivanje...</string>
+    <string name="welcome_home">Dobrodošli</string>
+    <string name="home_featured_title">Dua Lipa</string>
+    <string name="home_featured_subtitle">Radical Optimism Tour</string>
+    <string name="home_featured_date">12. maj 2026. • Arena, Beograd</string>
+    <string name="home_buy_ticket">Kupi kartu</string>
+    <string name="home_trending">Trending</string>
+    <string name="home_for_you">Za tebe</string>
+    <string name="home_see_all">Vidi sve</string>
+    <string name="nav_home">Početna</string>
+    <string name="nav_search">Pretraga</string>
+    <string name="nav_tickets">Moje karte</string>
+    <string name="nav_favorites">Omiljeno</string>
+    <string name="nav_profile">Profil</string>
+    <string name="profile_placeholder">U</string>
 </resources>
