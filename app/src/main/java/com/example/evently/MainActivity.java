@@ -23,6 +23,7 @@ import androidx.core.view.WindowInsetsCompat;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 
@@ -81,7 +82,15 @@ public class MainActivity extends AppCompatActivity {
                         return;
                     }
 
-                    String userId = authResult.getUser().getUid();
+                    FirebaseUser user = authResult.getUser();
+                    if (!user.isEmailVerified()) {
+                        auth.signOut();
+                        resetLoginButton(loginButton);
+                        Toast.makeText(this, R.string.email_not_verified_error, Toast.LENGTH_LONG).show();
+                        return;
+                    }
+
+                    String userId = user.getUid();
                     firestore.collection("users")
                             .document(userId)
                             .get()
@@ -217,7 +226,8 @@ public class MainActivity extends AppCompatActivity {
                         return;
                     }
 
-                    String userId = authResult.getUser().getUid();
+                    FirebaseUser user = authResult.getUser();
+                    String userId = user.getUid();
                     Map<String, Object> userProfile = new HashMap<>();
                     userProfile.put("firstName", firstName);
                     userProfile.put("lastName", lastName);
@@ -228,13 +238,22 @@ public class MainActivity extends AppCompatActivity {
                     firestore.collection("users")
                             .document(userId)
                             .set(userProfile)
-                            .addOnSuccessListener(unused -> {
-                                Toast.makeText(this, R.string.registration_success, Toast.LENGTH_SHORT).show();
-                                showLoginScreen();
-                            })
+                            .addOnSuccessListener(unused -> sendEmailVerification(user))
                             .addOnFailureListener(error ->
                                     Toast.makeText(this, error.getLocalizedMessage(), Toast.LENGTH_LONG).show()
                             );
+                })
+                .addOnFailureListener(error ->
+                        Toast.makeText(this, error.getLocalizedMessage(), Toast.LENGTH_LONG).show()
+                );
+    }
+
+    private void sendEmailVerification(FirebaseUser user) {
+        user.sendEmailVerification()
+                .addOnSuccessListener(unused -> {
+                    auth.signOut();
+                    Toast.makeText(this, R.string.email_verification_sent, Toast.LENGTH_LONG).show();
+                    showLoginScreen();
                 })
                 .addOnFailureListener(error ->
                         Toast.makeText(this, error.getLocalizedMessage(), Toast.LENGTH_LONG).show()
