@@ -150,7 +150,13 @@ public class MainActivity extends AppCompatActivity {
                 .get()
                 .addOnSuccessListener(document -> {
                     String firstName = document.getString("firstName");
-                    showHomeScreen(firstName == null || firstName.isEmpty() ? "Evently" : firstName);
+                    String displayName = firstName == null || firstName.isEmpty() ? "Evently" : firstName;
+                    String role = document.getString("role");
+                    if ("admin".equals(role)) {
+                        showAdminHomeScreen(displayName);
+                    } else {
+                        showHomeScreen(displayName);
+                    }
                 })
                 .addOnFailureListener(error -> showHomeScreen("Evently"));
     }
@@ -199,6 +205,19 @@ public class MainActivity extends AppCompatActivity {
 
         avatar.setOnClickListener(v -> showProfileScreen());
         findViewById(R.id.navProfile).setOnClickListener(v -> showProfileScreen());
+    }
+
+    private void showAdminHomeScreen(String firstName) {
+        setContentView(R.layout.activity_admin_home);
+        currentFirstName = firstName;
+
+        TextView userName = findViewById(R.id.adminUserName);
+        TextView avatar = findViewById(R.id.adminProfileAvatar);
+        userName.setText(firstName);
+        avatar.setText(firstName.substring(0, 1).toUpperCase());
+
+        avatar.setOnClickListener(v -> showProfileScreen());
+        findViewById(R.id.navAdminProfile).setOnClickListener(v -> showProfileScreen());
     }
 
     private void showProfileScreen() {

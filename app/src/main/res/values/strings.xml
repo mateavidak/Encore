@@ -63,4 +63,27 @@
     <string name="profile_title">Profil</string>
     <string name="profile_placeholder">U</string>
     <string name="logout_button">Odjavi se</string>
+    <string name="admin_dashboard_label">Admin dashboard</string>
+    <string name="admin_overview">Pregled</string>
+    <string name="admin_add_event">+ Dodaj novi dogadjaj</string>
+    <string name="admin_upcoming_events">Uskoro</string>
+    <string name="admin_needs_attention">Treba proveriti</string>
+    <string name="admin_stat_events_value">12</string>
+    <string name="admin_stat_events_label">Aktivnih dogadjaja</string>
+    <string name="admin_stat_tickets_value">248</string>
+    <string name="admin_stat_tickets_label">Prodatih karata</string>
+    <string name="admin_stat_revenue_value">1.2M</string>
+    <string name="admin_stat_revenue_label">Prihod RSD</string>
+    <string name="admin_stat_users_value">86</string>
+    <string name="admin_stat_users_label">Korisnika</string>
+    <string name="admin_event_one">Dua Lipa</string>
+    <string name="admin_event_one_meta">12. maj 2026. - 78% karata prodato</string>
+    <string name="admin_event_two">EXIT Festival</string>
+    <string name="admin_event_two_meta">9. jul 2026. - 41% karata prodato</string>
+    <string name="admin_alert_one">2 dogadjaja nemaju dodatu sliku.</string>
+    <string name="admin_alert_two">1 dogadjaj je skoro rasprodat.</string>
+    <string name="nav_admin_dashboard">Dashboard</string>
+    <string name="nav_admin_events">Events</string>
+    <string name="nav_admin_tickets">Tickets</string>
+    <string name="nav_admin_users">Users</string>
 </resources>
