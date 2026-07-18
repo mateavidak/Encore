@@ -6,6 +6,7 @@
     android:columnCount="2">
 
     <TextView
+        android:id="@+id/adminCreateEventAction"
         android:layout_width="0dp"
         android:layout_height="58dp"
         android:layout_columnWeight="1"
@@ -21,6 +22,7 @@
         android:textStyle="bold" />
 
     <TextView
+        android:id="@+id/adminManageTicketsAction"
         android:layout_width="0dp"
         android:layout_height="58dp"
         android:layout_columnWeight="1"

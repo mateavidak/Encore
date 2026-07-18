@@ -41,6 +41,7 @@
     <string name="auth_error_network">Nema internet konekcije. Proveri mrežu pa pokušaj ponovo.</string>
     <string name="auth_error_user_disabled">Ovaj nalog je trenutno onemogućen.</string>
     <string name="auth_error_generic">Nešto nije uspelo. Pokušaj ponovo.</string>
+    <string name="firestore_error_permission_denied">Baza je odbila zahtev. Proveri Firestore pravila za admin events.</string>
     <string name="reset_password_title">Oporavak lozinke</string>
     <string name="reset_password_subtitle">Unesi email adresu naloga i poslacemo ti link za postavljanje nove lozinke.</string>
     <string name="reset_password_button">Posalji link</string>
@@ -129,4 +130,49 @@
     <string name="nav_admin_events">Events</string>
     <string name="nav_admin_tickets">Tickets</string>
     <string name="nav_admin_users">Users</string>
+    <string name="create_event_back">‹</string>
+    <string name="create_event_title">Novi dogadjaj</string>
+    <string name="create_event_step_basic">1/4 Osnovni podaci</string>
+    <string name="create_event_step_venue">2/4 Datum i lokacija</string>
+    <string name="create_event_step_tickets">3/4 Karte i cene</string>
+    <string name="create_event_step_review">4/4 Pregled drafta</string>
+    <string name="create_event_previous">Nazad</string>
+    <string name="create_event_next">Dalje</string>
+    <string name="create_event_save_draft">Sacuvaj draft</string>
+    <string name="event_title_hint">Naziv dogadjaja</string>
+    <string name="event_category_hint">Kategorija</string>
+    <string name="event_description_hint">Opis dogadjaja</string>
+    <string name="event_title_label">Naziv dogadjaja</string>
+    <string name="event_category_label">Kategorija</string>
+    <string name="event_description_label">Opis dogadjaja</string>
+    <string name="event_date_hint">Datum</string>
+    <string name="event_time_hint">Vreme</string>
+    <string name="venue_search_hint">Pretrazi lokaciju</string>
+    <string name="venue_none_selected">Nije izabrana lokacija.</string>
+    <string name="venue_label">Lokacija</string>
+    <string name="venue_helper">Izaberi prostor iz baze ili pretrazi po nazivu.</string>
+    <string name="ticket_select_venue_first">Prvo izaberi lokaciju da bi se prikazao odgovarajuci tip karata.</string>
+    <string name="general_price_hint">Cena regularne karte</string>
+    <string name="standing_capacity_hint">Kapacitet</string>
+    <string name="vip_price_hint">VIP cena</string>
+    <string name="parter_price_hint">Parter cena</string>
+    <string name="balcony_price_hint">Balkon cena</string>
+    <string name="admin_events_title">Dogadjaji</string>
+    <string name="admin_events_subtitle">Pregled i status svih eventova.</string>
+    <string name="filter_published">Objavljeni</string>
+    <string name="filter_draft">Draft</string>
+    <string name="filter_completed">Zavrseni</string>
+    <string name="filter_archived">Arhiva</string>
+    <string name="event_saved_draft">Draft dogadjaja je sacuvan.</string>
+    <string name="event_empty_state">Nema dogadjaja za izabrani status.</string>
+    <string name="event_required_message">Popuni obavezna polja za ovaj korak.</string>
+    <string name="venue_no_results">Nema lokacija za tu pretragu.</string>
+    <string name="category_concert">koncert</string>
+    <string name="category_theatre">predstava</string>
+    <string name="category_match">utakmica</string>
+    <string-array name="event_categories">
+        <item>koncert</item>
+        <item>predstava</item>
+        <item>utakmica</item>
+    </string-array>
 </resources>

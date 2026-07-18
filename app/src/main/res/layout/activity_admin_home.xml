@@ -238,7 +238,9 @@
         app:layout_constraintStart_toStartOf="parent">
 
         <include layout="@layout/item_nav_admin_dashboard" />
-        <include layout="@layout/item_nav_admin_events" />
+        <include
+            android:id="@+id/navAdminEvents"
+            layout="@layout/item_nav_admin_events" />
         <include layout="@layout/item_nav_admin_tickets" />
         <include layout="@layout/item_nav_admin_users" />
         <include
