@@ -57,6 +57,7 @@ public class MainActivity extends AppCompatActivity {
         TextInputLayout passwordLayout = findViewById(R.id.passwordLayout);
         MaterialButton loginButton = findViewById(R.id.loginButton);
 
+        findViewById(R.id.forgotPassword).setOnClickListener(v -> showForgotPasswordScreen());
         findViewById(R.id.registerLink).setOnClickListener(v -> showRegisterScreen());
         loginButton.setOnClickListener(v -> {
             boolean valid = true;
@@ -99,6 +100,39 @@ public class MainActivity extends AppCompatActivity {
     private void resetLoginButton(MaterialButton loginButton) {
         loginButton.setEnabled(true);
         loginButton.setText(R.string.login_button);
+    }
+
+    private void showForgotPasswordScreen() {
+        setContentView(R.layout.activity_forgot_password);
+        applySystemBarPadding(findViewById(R.id.forgotPasswordRoot));
+
+        EditText emailInput = findViewById(R.id.resetEmailInput);
+        TextInputLayout emailLayout = findViewById(R.id.resetEmailLayout);
+        MaterialButton resetButton = findViewById(R.id.resetPasswordButton);
+
+        findViewById(R.id.backToLoginLink).setOnClickListener(v -> showLoginScreen());
+        resetButton.setOnClickListener(v -> {
+            if (validateEmail(emailInput, emailLayout)) {
+                resetButton.setEnabled(false);
+                resetButton.setText(R.string.reset_password_loading);
+                sendPasswordReset(emailInput.getText().toString().trim(), resetButton);
+            }
+        });
+    }
+
+    private void sendPasswordReset(String email, MaterialButton resetButton) {
+        auth.sendPasswordResetEmail(email)
+                .addOnSuccessListener(unused -> {
+                    resetButton.setEnabled(true);
+                    resetButton.setText(R.string.reset_password_button);
+                    Toast.makeText(this, R.string.reset_password_success, Toast.LENGTH_LONG).show();
+                    showLoginScreen();
+                })
+                .addOnFailureListener(error -> {
+                    resetButton.setEnabled(true);
+                    resetButton.setText(R.string.reset_password_button);
+                    Toast.makeText(this, error.getLocalizedMessage(), Toast.LENGTH_LONG).show();
+                });
     }
 
     private void showHomeScreen(String firstName) {

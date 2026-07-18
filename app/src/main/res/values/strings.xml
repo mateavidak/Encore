@@ -30,6 +30,12 @@
     <string name="registration_failed">Registracija nije uspela</string>
     <string name="login_failed">Prijava nije uspela</string>
     <string name="login_loading">Prijavljivanje...</string>
+    <string name="reset_password_title">Oporavak lozinke</string>
+    <string name="reset_password_subtitle">Unesi email adresu naloga i poslacemo ti link za postavljanje nove lozinke.</string>
+    <string name="reset_password_button">Posalji link</string>
+    <string name="reset_password_loading">Slanje...</string>
+    <string name="reset_password_success">Link za resetovanje lozinke je poslat na email.</string>
+    <string name="back_to_login">Nazad na prijavu</string>
     <string name="welcome_home">Dobrodošli</string>
     <string name="home_featured_title">Dua Lipa</string>
     <string name="home_featured_subtitle">Radical Optimism Tour</string>
