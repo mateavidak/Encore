@@ -33,6 +33,14 @@
     <string name="login_loading">Prijavljivanje...</string>
     <string name="email_verification_sent">Nalog je kreiran. Poslali smo ti email za potvrdu naloga.</string>
     <string name="email_not_verified_error">Potvrdi email adresu pre prijave.</string>
+    <string name="auth_error_invalid_email">Unesi ispravnu email adresu.</string>
+    <string name="auth_error_invalid_credentials">Email ili lozinka nisu ispravni.</string>
+    <string name="auth_error_email_exists">Nalog sa ovom email adresom već postoji.</string>
+    <string name="auth_error_weak_password">Lozinka je preslaba. Izaberi jaču lozinku.</string>
+    <string name="auth_error_too_many_requests">Previše pokušaja. Sačekaj malo pa pokušaj ponovo.</string>
+    <string name="auth_error_network">Nema internet konekcije. Proveri mrežu pa pokušaj ponovo.</string>
+    <string name="auth_error_user_disabled">Ovaj nalog je trenutno onemogućen.</string>
+    <string name="auth_error_generic">Nešto nije uspelo. Pokušaj ponovo.</string>
     <string name="reset_password_title">Oporavak lozinke</string>
     <string name="reset_password_subtitle">Unesi email adresu naloga i poslacemo ti link za postavljanje nove lozinke.</string>
     <string name="reset_password_button">Posalji link</string>

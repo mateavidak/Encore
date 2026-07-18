@@ -24,6 +24,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.android.material.button.MaterialButton;
+import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FieldValue;
@@ -134,7 +135,7 @@ public class MainActivity extends AppCompatActivity {
                 })
                 .addOnFailureListener(error -> {
                     resetLoginButton(loginButton);
-                    Toast.makeText(this, error.getLocalizedMessage(), Toast.LENGTH_LONG).show();
+                    showFriendlyError(error);
                 });
     }
 
@@ -183,7 +184,7 @@ public class MainActivity extends AppCompatActivity {
                 .addOnFailureListener(error -> {
                     resetButton.setEnabled(true);
                     resetButton.setText(R.string.reset_password_button);
-                    Toast.makeText(this, error.getLocalizedMessage(), Toast.LENGTH_LONG).show();
+                    showFriendlyError(error);
                 });
     }
 
@@ -304,13 +305,9 @@ public class MainActivity extends AppCompatActivity {
                             .document(userId)
                             .set(userProfile)
                             .addOnSuccessListener(unused -> sendEmailVerification(user))
-                            .addOnFailureListener(error ->
-                                    Toast.makeText(this, error.getLocalizedMessage(), Toast.LENGTH_LONG).show()
-                            );
+                            .addOnFailureListener(error -> showFriendlyError(error));
                 })
-                .addOnFailureListener(error ->
-                        Toast.makeText(this, error.getLocalizedMessage(), Toast.LENGTH_LONG).show()
-                );
+                .addOnFailureListener(error -> showFriendlyError(error));
     }
 
     private void sendEmailVerification(FirebaseUser user) {
@@ -320,9 +317,39 @@ public class MainActivity extends AppCompatActivity {
                     Toast.makeText(this, R.string.email_verification_sent, Toast.LENGTH_LONG).show();
                     showLoginScreen();
                 })
-                .addOnFailureListener(error ->
-                        Toast.makeText(this, error.getLocalizedMessage(), Toast.LENGTH_LONG).show()
-                );
+                .addOnFailureListener(error -> showFriendlyError(error));
+    }
+
+    private void showFriendlyError(Exception error) {
+        Toast.makeText(this, getFriendlyErrorMessage(error), Toast.LENGTH_LONG).show();
+    }
+
+    private String getFriendlyErrorMessage(Exception error) {
+        if (error instanceof FirebaseAuthException) {
+            String errorCode = ((FirebaseAuthException) error).getErrorCode();
+            switch (errorCode) {
+                case "ERROR_INVALID_EMAIL":
+                    return getString(R.string.auth_error_invalid_email);
+                case "ERROR_USER_NOT_FOUND":
+                case "ERROR_WRONG_PASSWORD":
+                case "ERROR_INVALID_CREDENTIAL":
+                    return getString(R.string.auth_error_invalid_credentials);
+                case "ERROR_EMAIL_ALREADY_IN_USE":
+                    return getString(R.string.auth_error_email_exists);
+                case "ERROR_WEAK_PASSWORD":
+                    return getString(R.string.auth_error_weak_password);
+                case "ERROR_TOO_MANY_REQUESTS":
+                    return getString(R.string.auth_error_too_many_requests);
+                case "ERROR_NETWORK_REQUEST_FAILED":
+                    return getString(R.string.auth_error_network);
+                case "ERROR_USER_DISABLED":
+                    return getString(R.string.auth_error_user_disabled);
+                default:
+                    break;
+            }
+        }
+
+        return getString(R.string.auth_error_generic);
     }
 
     private boolean validateRequired(EditText input, TextInputLayout layout) {
