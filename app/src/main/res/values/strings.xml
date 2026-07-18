@@ -173,8 +173,12 @@
     <string name="vip_price_hint">VIP cena</string>
     <string name="parter_price_hint">Parter cena</string>
     <string name="balcony_price_hint">Balkon cena</string>
-    <string name="admin_events_title">Dogadjaji</string>
-    <string name="admin_events_subtitle">Pregled i status svih eventova.</string>
+    <string name="admin_events_title">Moji dogadjaji</string>
+    <string name="admin_events_subtitle">Upravljaj i prati sve dogadjaje na jednom mestu.</string>
+    <string name="admin_events_create_button">+ Kreiraj</string>
+    <string name="admin_events_search_hint">Pretrazi po nazivu, mestu ili kategoriji...</string>
+    <string name="admin_events_filter_icon">≡</string>
+    <string name="filter_all">Svi</string>
     <string name="filter_published">Objavljeni</string>
     <string name="filter_draft">Draft</string>
     <string name="filter_completed">Zavrseni</string>

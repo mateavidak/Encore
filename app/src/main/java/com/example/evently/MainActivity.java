@@ -9,11 +9,13 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.Patterns;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -56,6 +58,7 @@ public class MainActivity extends AppCompatActivity {
     private final List<VenueOption> venueOptions = new ArrayList<>();
     private VenueOption selectedVenue;
     private Uri selectedEventImageUri;
+    private String adminEventsSearchTerm = "";
     private ActivityResultLauncher<String[]> eventImagePickerLauncher;
 
     @Override
@@ -244,7 +247,7 @@ public class MainActivity extends AppCompatActivity {
         avatar.setOnClickListener(v -> showProfileScreen());
         findViewById(R.id.navAdminProfile).setOnClickListener(v -> showProfileScreen());
         findViewById(R.id.adminCreateEventAction).setOnClickListener(v -> showCreateEventScreen());
-        findViewById(R.id.navAdminEvents).setOnClickListener(v -> showAdminEventsScreen("published"));
+        findViewById(R.id.navAdminEvents).setOnClickListener(v -> showAdminEventsScreen("all"));
         setupAdminCalendar();
     }
 
@@ -662,10 +665,33 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_admin_events);
         applySystemBarPadding(findViewById(R.id.adminEventsRoot));
 
+        EditText searchInput = findViewById(R.id.adminEventsSearchInput);
+        searchInput.setText(adminEventsSearchTerm);
+        searchInput.setSelection(searchInput.getText().length());
+        searchInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                adminEventsSearchTerm = s.toString();
+                loadAdminEvents(selectedStatus);
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
+
+        findViewById(R.id.adminEventsCreateButton).setOnClickListener(v -> showCreateEventScreen());
+
+        setupAdminEventFilter(R.id.filterAll, "all", selectedStatus);
         setupAdminEventFilter(R.id.filterPublished, "published", selectedStatus);
         setupAdminEventFilter(R.id.filterDraft, "draft", selectedStatus);
         setupAdminEventFilter(R.id.filterCompleted, "completed", selectedStatus);
         setupAdminEventFilter(R.id.filterArchived, "archived", selectedStatus);
+        scrollToSelectedAdminEventFilter(selectedStatus);
 
         View dashboard = findViewById(R.id.navAdminDashboardFromEvents);
         if (dashboard != null) {
@@ -678,47 +704,102 @@ public class MainActivity extends AppCompatActivity {
     private void setupAdminEventFilter(int chipId, String status, String selectedStatus) {
         TextView chip = findViewById(chipId);
         boolean selected = status.equals(selectedStatus);
-        chip.setBackgroundResource(selected ? R.drawable.admin_action_background : R.drawable.admin_quick_action_background);
+        chip.setBackgroundResource(selected ? R.drawable.admin_events_filter_selected : R.drawable.admin_events_filter_unselected);
         chip.setTextColor(getColor(selected ? R.color.white : R.color.evently_ink));
         chip.setOnClickListener(v -> showAdminEventsScreen(status));
+    }
+
+    private void scrollToSelectedAdminEventFilter(String selectedStatus) {
+        HorizontalScrollView filterScroll = findViewById(R.id.adminEventsFilterScroll);
+        int selectedChipId;
+        switch (selectedStatus) {
+            case "published":
+                selectedChipId = R.id.filterPublished;
+                break;
+            case "draft":
+                selectedChipId = R.id.filterDraft;
+                break;
+            case "completed":
+                selectedChipId = R.id.filterCompleted;
+                break;
+            case "archived":
+                selectedChipId = R.id.filterArchived;
+                break;
+            default:
+                selectedChipId = R.id.filterAll;
+                break;
+        }
+        View selectedChip = findViewById(selectedChipId);
+        filterScroll.post(() -> {
+            int targetX = Math.max(0, selectedChip.getLeft() - dp(8));
+            filterScroll.smoothScrollTo(targetX, 0);
+        });
     }
 
     private void loadAdminEvents(String status) {
         LinearLayout list = findViewById(R.id.adminEventsList);
         list.removeAllViews();
 
-        firestore.collection("events")
-                .whereEqualTo("status", status)
-                .get()
+        com.google.firebase.firestore.Query query = firestore.collection("events");
+        if (!"all".equals(status)) {
+            query = query.whereEqualTo("status", status);
+        }
+
+        query.get()
                 .addOnSuccessListener(snapshot -> {
                     list.removeAllViews();
                     if (snapshot.isEmpty()) {
                         TextView empty = new TextView(this);
                         empty.setText(R.string.event_empty_state);
-                        empty.setTextColor(getColor(R.color.white));
+                        empty.setBackgroundResource(R.drawable.admin_event_card_background);
+                        empty.setTextColor(getColor(R.color.evently_muted));
                         empty.setTextSize(15);
                         empty.setGravity(Gravity.CENTER);
-                        empty.setPadding(dp(18), dp(34), dp(18), dp(34));
+                        empty.setPadding(dp(18), dp(28), dp(18), dp(28));
                         list.addView(empty);
                         return;
                     }
 
+                    int addedCount = 0;
                     for (com.google.firebase.firestore.DocumentSnapshot document : snapshot.getDocuments()) {
-                        addAdminEventRow(
-                                list,
-                                safeString(document.getString("title"), "Dogadjaj bez naziva"),
-                                safeString(document.getString("category"), "Bez kategorije"),
-                                safeString(document.getString("date"), "Datum nije dodat"),
-                                safeString(document.getString("time"), ""),
-                                safeString(document.getString("venueName"), "Lokacija nije dodata"),
-                                status
-                        );
+                        String title = safeString(document.getString("title"), "Dogadjaj bez naziva");
+                        String category = safeString(document.getString("category"), "Bez kategorije");
+                        String date = safeString(document.getString("date"), "Datum nije dodat");
+                        String time = safeString(document.getString("time"), "");
+                        String venueName = safeString(document.getString("venueName"), "Lokacija nije dodata");
+                        String eventStatus = safeString(document.getString("status"), status);
+                        if (!matchesAdminEventSearch(title, category, venueName)) {
+                            continue;
+                        }
+                        addAdminEventRow(list, title, category, date, time, venueName, document.getString("imageUri"), eventStatus);
+                        addedCount++;
+                    }
+
+                    if (addedCount == 0) {
+                        TextView empty = new TextView(this);
+                        empty.setText(R.string.event_empty_state);
+                        empty.setBackgroundResource(R.drawable.admin_event_card_background);
+                        empty.setTextColor(getColor(R.color.evently_muted));
+                        empty.setTextSize(15);
+                        empty.setGravity(Gravity.CENTER);
+                        empty.setPadding(dp(18), dp(28), dp(18), dp(28));
+                        list.addView(empty);
                     }
                 })
                 .addOnFailureListener(this::showFriendlyError);
     }
 
-    private void addAdminEventRow(LinearLayout list, String title, String category, String date, String time, String venueName, String status) {
+    private boolean matchesAdminEventSearch(String title, String category, String venueName) {
+        String term = adminEventsSearchTerm == null ? "" : adminEventsSearchTerm.trim().toLowerCase();
+        if (term.isEmpty()) {
+            return true;
+        }
+        return title.toLowerCase().contains(term)
+                || category.toLowerCase().contains(term)
+                || venueName.toLowerCase().contains(term);
+    }
+
+    private void addAdminEventRow(LinearLayout list, String title, String category, String date, String time, String venueName, String imageUri, String status) {
         LinearLayout card = new LinearLayout(this);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -726,49 +807,154 @@ public class MainActivity extends AppCompatActivity {
         );
         params.setMargins(0, 0, 0, dp(14));
         card.setLayoutParams(params);
-        card.setOrientation(LinearLayout.VERTICAL);
+        card.setOrientation(LinearLayout.HORIZONTAL);
         card.setBackgroundResource(R.drawable.admin_event_card_background);
-        card.setPadding(dp(18), dp(16), dp(18), dp(16));
+        card.setPadding(dp(12), dp(12), dp(12), dp(12));
 
-        LinearLayout topRow = new LinearLayout(this);
-        topRow.setGravity(Gravity.CENTER_VERTICAL);
-        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        ImageView thumbnail = new ImageView(this);
+        LinearLayout.LayoutParams thumbnailParams = new LinearLayout.LayoutParams(dp(96), dp(108));
+        thumbnailParams.setMargins(0, 0, dp(12), 0);
+        thumbnail.setLayoutParams(thumbnailParams);
+        thumbnail.setBackgroundResource(R.drawable.admin_event_thumbnail_background);
+        thumbnail.setClipToOutline(true);
+        thumbnail.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        if (imageUri != null && !imageUri.trim().isEmpty()) {
+            thumbnail.setImageURI(Uri.parse(imageUri));
+        } else {
+            thumbnail.setImageResource(R.drawable.create_event_tickets_illustration);
+            thumbnail.setPadding(dp(14), dp(14), dp(14), dp(14));
+        }
+
+        LinearLayout content = new LinearLayout(this);
+        content.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        content.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
 
         TextView titleView = new TextView(this);
-        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        titleView.setLayoutParams(titleParams);
+        titleView.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         titleView.setText(title);
         titleView.setTextColor(getColor(R.color.evently_ink));
-        titleView.setTextSize(17);
+        titleView.setTextSize(18);
         titleView.setTypeface(null, android.graphics.Typeface.BOLD);
+        titleView.setSingleLine(true);
+        titleView.setEllipsize(TextUtils.TruncateAt.END);
 
         TextView statusView = new TextView(this);
-        statusView.setBackgroundResource(R.drawable.admin_action_background);
-        statusView.setPadding(dp(10), dp(5), dp(10), dp(5));
+        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                dp(28)
+        );
+        statusParams.setMargins(dp(8), 0, 0, 0);
+        statusView.setLayoutParams(statusParams);
+        statusView.setBackgroundResource(statusBackground(status));
+        statusView.setGravity(Gravity.CENTER);
+        statusView.setPadding(dp(10), 0, dp(10), 0);
         statusView.setText(statusLabel(status));
-        statusView.setTextColor(getColor(R.color.white));
-        statusView.setTextSize(11);
+        statusView.setTextColor(statusTextColor(status));
+        statusView.setTextSize(12);
         statusView.setTypeface(null, android.graphics.Typeface.BOLD);
 
-        topRow.addView(titleView);
-        topRow.addView(statusView);
+        titleRow.addView(titleView);
+        titleRow.addView(statusView);
 
-        TextView metaView = new TextView(this);
-        metaView.setText(category + " - " + date + (time.isEmpty() ? "" : " u " + time));
-        metaView.setTextColor(getColor(R.color.evently_muted));
-        metaView.setTextSize(13);
-        metaView.setPadding(0, dp(8), 0, 0);
+        TextView dateView = new TextView(this);
+        dateView.setText("Datum: " + date + (time.isEmpty() ? "" : ", " + time));
+        dateView.setTextColor(getColor(R.color.evently_muted));
+        dateView.setTextSize(13);
+        dateView.setPadding(0, dp(6), 0, 0);
+        dateView.setSingleLine(true);
+        dateView.setEllipsize(TextUtils.TruncateAt.END);
 
         TextView venueView = new TextView(this);
-        venueView.setText(venueName);
-        venueView.setTextColor(getColor(R.color.evently_ink));
+        venueView.setText("Lokacija: " + venueName);
+        venueView.setTextColor(getColor(R.color.evently_muted));
         venueView.setTextSize(13);
-        venueView.setPadding(0, dp(8), 0, 0);
+        venueView.setPadding(0, dp(5), 0, 0);
+        venueView.setSingleLine(true);
+        venueView.setEllipsize(TextUtils.TruncateAt.END);
 
-        card.addView(topRow);
-        card.addView(metaView);
-        card.addView(venueView);
+        TextView metaView = new TextView(this);
+        metaView.setText("Kategorija: " + category);
+        metaView.setTextColor(getColor(R.color.evently_muted));
+        metaView.setTextSize(13);
+        metaView.setPadding(0, dp(5), 0, 0);
+        metaView.setSingleLine(true);
+        metaView.setEllipsize(TextUtils.TruncateAt.END);
+
+        TextView metricView = new TextView(this);
+        LinearLayout.LayoutParams metricParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(38)
+        );
+        metricParams.setMargins(0, dp(10), 0, 0);
+        metricView.setLayoutParams(metricParams);
+        metricView.setBackgroundResource(R.drawable.admin_events_metric_background);
+        metricView.setGravity(Gravity.CENTER_VERTICAL);
+        metricView.setPadding(dp(12), 0, dp(12), 0);
+        metricView.setText(statusMetric(status));
+        metricView.setTextColor(metricTextColor(status));
+        metricView.setTextSize(13);
+        metricView.setTypeface(null, android.graphics.Typeface.BOLD);
+        metricView.setSingleLine(true);
+        metricView.setEllipsize(TextUtils.TruncateAt.END);
+
+        content.addView(titleRow);
+        content.addView(dateView);
+        content.addView(venueView);
+        content.addView(metaView);
+        content.addView(metricView);
+        card.addView(thumbnail);
+        card.addView(content);
         list.addView(card);
+    }
+
+    private int statusBackground(String status) {
+        switch (status) {
+            case "published":
+                return R.drawable.admin_events_status_published;
+            case "completed":
+                return R.drawable.admin_events_status_completed;
+            case "archived":
+                return R.drawable.admin_events_status_archived;
+            default:
+                return R.drawable.admin_events_status_draft;
+        }
+    }
+
+    private int statusTextColor(String status) {
+        switch (status) {
+            case "published":
+                return Color.parseColor("#087A46");
+            case "completed":
+            case "archived":
+                return Color.parseColor("#5E5685");
+            default:
+                return Color.parseColor("#B45B00");
+        }
+    }
+
+    private int metricTextColor(String status) {
+        if ("draft".equals(status)) {
+            return Color.parseColor("#B45B00");
+        }
+        return getColor(R.color.evently_ink);
+    }
+
+    private String statusMetric(String status) {
+        switch (status) {
+            case "published":
+                return "Prodaja i prihod ce biti prikazani ovde";
+            case "completed":
+                return "Dogadjaj je zavrsen";
+            case "archived":
+                return "Dogadjaj je arhiviran";
+            default:
+                return "Nije objavljen jos";
+        }
     }
 
     private String statusLabel(String status) {
