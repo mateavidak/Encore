@@ -39,11 +39,15 @@ import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
     private static final long SPLASH_DURATION_MS = 1400L;
@@ -59,6 +63,8 @@ public class MainActivity extends AppCompatActivity {
     private VenueOption selectedVenue;
     private Uri selectedEventImageUri;
     private String adminEventsSearchTerm = "";
+    private String adminEventsSelectedStatus = "all";
+    private String editingEventId;
     private ActivityResultLauncher<String[]> eventImagePickerLauncher;
 
     @Override
@@ -252,9 +258,14 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showCreateEventScreen() {
+        showCreateEventScreen(null);
+    }
+
+    private void showCreateEventScreen(String eventId) {
         setContentView(R.layout.activity_create_event);
         applySystemBarPadding(findViewById(R.id.createEventRoot));
         createEventStep = 0;
+        editingEventId = eventId;
         selectedVenue = null;
         selectedEventImageUri = null;
 
@@ -264,7 +275,13 @@ public class MainActivity extends AppCompatActivity {
         setupCategoryDropdown();
         setupEventImageUpload();
 
-        findViewById(R.id.createEventBack).setOnClickListener(v -> showAdminHomeScreen(currentFirstName));
+        findViewById(R.id.createEventBack).setOnClickListener(v -> {
+            if (editingEventId == null) {
+                showAdminHomeScreen(currentFirstName);
+            } else {
+                showAdminEventDetailsScreen(editingEventId);
+            }
+        });
         findViewById(R.id.createEventPrevious).setOnClickListener(v -> {
             if (createEventStep > 0) {
                 createEventStep--;
@@ -293,6 +310,9 @@ public class MainActivity extends AppCompatActivity {
         });
 
         loadVenues(venueList, selectedVenueInfo);
+        if (eventId != null) {
+            loadDraftForEdit(eventId, venueList, selectedVenueInfo);
+        }
         showCreateEventStep();
     }
 
@@ -317,6 +337,63 @@ public class MainActivity extends AppCompatActivity {
             title.setText(R.string.upload_event_image_selected);
             meta.setText(R.string.upload_event_image_change);
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void loadDraftForEdit(String eventId, LinearLayout venueList, TextView selectedVenueInfo) {
+        firestore.collection("events").document(eventId)
+                .get()
+                .addOnSuccessListener(document -> {
+                    if (!document.exists()) {
+                        return;
+                    }
+
+                    String status = safeString(document.getString("status"), "draft");
+                    if (!"draft".equals(status)) {
+                        Toast.makeText(this, R.string.auth_error_generic, Toast.LENGTH_SHORT).show();
+                        showAdminEventDetailsScreen(eventId);
+                        return;
+                    }
+
+                    ((EditText) findViewById(R.id.eventTitleInput)).setText(safeString(document.getString("title"), ""));
+                    ((TextView) findViewById(R.id.eventCategoryInput)).setText(safeString(document.getString("category"), ""));
+                    ((EditText) findViewById(R.id.eventDescriptionInput)).setText(safeString(document.getString("description"), ""));
+                    ((EditText) findViewById(R.id.eventDateInput)).setText(safeString(document.getString("date"), ""));
+                    ((EditText) findViewById(R.id.eventTimeInput)).setText(safeString(document.getString("time"), ""));
+
+                    String imageUri = document.getString("imageUri");
+                    if (imageUri != null && !imageUri.trim().isEmpty()) {
+                        selectedEventImageUri = Uri.parse(imageUri);
+                        updateEventImageUploadState();
+                    }
+
+                    selectedVenue = new VenueOption(
+                            safeString(document.getString("venueId"), ""),
+                            safeString(document.getString("venueName"), ""),
+                            safeString(document.getString("venueType"), "standing"),
+                            safeString(document.getString("venueCity"), ""),
+                            readInteger(document.get("venueCapacity"))
+                    );
+                    selectedVenueInfo.setText("Izabrano: " + selectedVenue.displayText());
+                    selectedVenueInfo.setTextColor(getColor(R.color.evently_ink));
+                    renderVenueList("", venueList, selectedVenueInfo);
+                    updateTicketStep();
+
+                    Object ticketsObject = document.get("tickets");
+                    if (ticketsObject instanceof Map) {
+                        Map<String, Object> tickets = (Map<String, Object>) ticketsObject;
+                        if (selectedVenue.isSeated() && tickets.get("zonePrices") instanceof Map) {
+                            Map<String, Object> zonePrices = (Map<String, Object>) tickets.get("zonePrices");
+                            ((EditText) findViewById(R.id.vipPriceInput)).setText(cleanValue(zonePrices.get("vip"), zonePrices.get("VIP")));
+                            ((EditText) findViewById(R.id.parterPriceInput)).setText(cleanValue(zonePrices.get("parter"), zonePrices.get("Parter")));
+                            ((EditText) findViewById(R.id.balconyPriceInput)).setText(cleanValue(zonePrices.get("balcony"), zonePrices.get("Balkon")));
+                        } else {
+                            ((EditText) findViewById(R.id.generalPriceInput)).setText(cleanValue(tickets.get("price")));
+                            ((EditText) findViewById(R.id.standingCapacityInput)).setText(cleanValue(tickets.get("capacity")));
+                        }
+                    }
+                })
+                .addOnFailureListener(this::showFriendlyError);
     }
 
     private void setupCategoryDropdown() {
@@ -634,7 +711,6 @@ public class MainActivity extends AppCompatActivity {
             event.put("imageUri", selectedEventImageUri.toString());
         }
         event.put("createdBy", user.getUid());
-        event.put("createdAt", FieldValue.serverTimestamp());
         event.put("updatedAt", FieldValue.serverTimestamp());
 
         Map<String, Object> tickets = new HashMap<>();
@@ -652,16 +728,28 @@ public class MainActivity extends AppCompatActivity {
         }
         event.put("tickets", tickets);
 
-        firestore.collection("events")
-                .add(event)
-                .addOnSuccessListener(documentReference -> {
-                    Toast.makeText(this, R.string.event_saved_draft, Toast.LENGTH_LONG).show();
-                    showAdminEventsScreen("draft");
-                })
-                .addOnFailureListener(this::showFriendlyError);
+        if (editingEventId == null) {
+            event.put("createdAt", FieldValue.serverTimestamp());
+            firestore.collection("events")
+                    .add(event)
+                    .addOnSuccessListener(documentReference -> {
+                        Toast.makeText(this, R.string.event_saved_draft, Toast.LENGTH_LONG).show();
+                        showAdminEventsScreen("draft");
+                    })
+                    .addOnFailureListener(this::showFriendlyError);
+        } else {
+            firestore.collection("events").document(editingEventId)
+                    .update(event)
+                    .addOnSuccessListener(unused -> {
+                        Toast.makeText(this, R.string.event_saved_draft, Toast.LENGTH_LONG).show();
+                        showAdminEventDetailsScreen(editingEventId);
+                    })
+                    .addOnFailureListener(this::showFriendlyError);
+        }
     }
 
     private void showAdminEventsScreen(String selectedStatus) {
+        adminEventsSelectedStatus = selectedStatus;
         setContentView(R.layout.activity_admin_events);
         applySystemBarPadding(findViewById(R.id.adminEventsRoot));
 
@@ -740,12 +828,8 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout list = findViewById(R.id.adminEventsList);
         list.removeAllViews();
 
-        com.google.firebase.firestore.Query query = firestore.collection("events");
-        if (!"all".equals(status)) {
-            query = query.whereEqualTo("status", status);
-        }
-
-        query.get()
+        firestore.collection("events")
+                .get()
                 .addOnSuccessListener(snapshot -> {
                     list.removeAllViews();
                     if (snapshot.isEmpty()) {
@@ -768,10 +852,19 @@ public class MainActivity extends AppCompatActivity {
                         String time = safeString(document.getString("time"), "");
                         String venueName = safeString(document.getString("venueName"), "Lokacija nije dodata");
                         String eventStatus = safeString(document.getString("status"), status);
+                        if (isEventCompleted(date, time) && !"completed".equals(eventStatus)) {
+                            eventStatus = "completed";
+                            firestore.collection("events").document(document.getId())
+                                    .update("status", "completed", "updatedAt", FieldValue.serverTimestamp())
+                                    .addOnFailureListener(this::showFriendlyError);
+                        }
+                        if (!"all".equals(status) && !status.equals(eventStatus)) {
+                            continue;
+                        }
                         if (!matchesAdminEventSearch(title, category, venueName)) {
                             continue;
                         }
-                        addAdminEventRow(list, title, category, date, time, venueName, document.getString("imageUri"), eventStatus);
+                        addAdminEventRow(list, document.getId(), title, category, date, time, venueName, document.getString("imageUri"), eventStatus);
                         addedCount++;
                     }
 
@@ -799,7 +892,261 @@ public class MainActivity extends AppCompatActivity {
                 || venueName.toLowerCase().contains(term);
     }
 
-    private void addAdminEventRow(LinearLayout list, String title, String category, String date, String time, String venueName, String imageUri, String status) {
+    private void showAdminEventDetailsScreen(String eventId) {
+        setContentView(R.layout.activity_admin_event_details);
+        applySystemBarPadding(findViewById(R.id.adminEventDetailsRoot));
+
+        findViewById(R.id.detailsBackButton).setOnClickListener(v -> showAdminEventsScreen(adminEventsSelectedStatus));
+        findViewById(R.id.navAdminDetailsDashboard).setOnClickListener(v -> showAdminHomeScreen(currentFirstName));
+        findViewById(R.id.navAdminDetailsEvents).setOnClickListener(v -> showAdminEventsScreen(adminEventsSelectedStatus));
+        findViewById(R.id.navAdminDetailsProfile).setOnClickListener(v -> showProfileScreen());
+
+        firestore.collection("events").document(eventId)
+                .get()
+                .addOnSuccessListener(document -> {
+                    if (!document.exists()) {
+                        showAdminEventsScreen(adminEventsSelectedStatus);
+                        return;
+                    }
+
+                    String status = safeString(document.getString("status"), "draft");
+                    String date = safeString(document.getString("date"), "");
+                    String time = safeString(document.getString("time"), "");
+                    if (isEventCompleted(date, time) && !"completed".equals(status)) {
+                        firestore.collection("events").document(eventId)
+                                .update("status", "completed", "updatedAt", FieldValue.serverTimestamp())
+                                .addOnSuccessListener(unused -> Toast.makeText(this, R.string.details_completed_auto, Toast.LENGTH_SHORT).show())
+                                .addOnFailureListener(this::showFriendlyError);
+                        status = "completed";
+                    }
+
+                    bindAdminEventDetails(eventId, document, status);
+                })
+                .addOnFailureListener(this::showFriendlyError);
+    }
+
+    private void bindAdminEventDetails(String eventId, com.google.firebase.firestore.DocumentSnapshot document, String status) {
+        String title = safeString(document.getString("title"), "Dogadjaj bez naziva");
+        String category = safeString(document.getString("category"), "Bez kategorije");
+        String description = safeString(document.getString("description"), "Opis dogadjaja nije dodat.");
+        String date = safeString(document.getString("date"), "Datum nije dodat");
+        String time = safeString(document.getString("time"), "");
+        String venueName = safeString(document.getString("venueName"), "Lokacija nije dodata");
+        String venueCity = safeString(document.getString("venueCity"), "");
+        String venueType = safeString(document.getString("venueType"), "");
+        String imageUri = document.getString("imageUri");
+
+        ImageView hero = findViewById(R.id.detailsHeroImage);
+        ImageView poster = findViewById(R.id.detailsPosterImage);
+        bindEventImage(hero, imageUri, 0);
+        bindEventImage(poster, imageUri, dp(14));
+
+        ((TextView) findViewById(R.id.detailsTitle)).setText(title);
+        ((TextView) findViewById(R.id.detailsCategory)).setText(category);
+        ((TextView) findViewById(R.id.detailsDate)).setText("Datum: " + date + (time.isEmpty() ? "" : ", " + time));
+        ((TextView) findViewById(R.id.detailsVenue)).setText("Lokacija: " + venueName);
+        ((TextView) findViewById(R.id.detailsDescription)).setText(description);
+        ((TextView) findViewById(R.id.detailsDateRowValue)).setText("Datum i vreme: " + date + (time.isEmpty() ? "" : ", " + time));
+        ((TextView) findViewById(R.id.detailsLocationRowValue)).setText("Lokacija: " + venueName + (venueCity.isEmpty() ? "" : ", " + venueCity));
+        ((TextView) findViewById(R.id.detailsCategoryRowValue)).setText("Kategorija: " + category);
+        ((TextView) findViewById(R.id.detailsVenueTypeRowValue)).setText("Tip prostora: " + venueTypeLabel(venueType));
+
+        TextView statusView = findViewById(R.id.detailsStatus);
+        statusView.setText(statusLabel(status));
+        statusView.setBackgroundResource(statusBackground(status));
+        statusView.setTextColor(statusTextColor(status));
+        setupEventDetailsEditAction(eventId, status);
+
+        int capacity = readInteger(document.get("venueCapacity"));
+        int sold = Math.max(0, readInteger(document.get("soldTickets")));
+        int percent = capacity > 0 ? Math.min(100, Math.round((sold * 100f) / capacity)) : 0;
+        ((TextView) findViewById(R.id.detailsTicketsSold)).setText(sold + " / " + (capacity > 0 ? capacity : 0));
+        ((TextView) findViewById(R.id.detailsProgress)).setText(percent + "%");
+        ((TextView) findViewById(R.id.detailsRevenue)).setText(safeString(document.getString("revenue"), "0 RSD"));
+
+        Object ticketsObject = document.get("tickets");
+        renderEventDetailsTickets(ticketsObject);
+        setupEventDetailsActions(eventId, status);
+    }
+
+    private void setupEventDetailsEditAction(String eventId, String status) {
+        TextView editButton = findViewById(R.id.detailsEditButton);
+        boolean canEdit = "draft".equals(status);
+        editButton.setEnabled(canEdit);
+        editButton.setAlpha(canEdit ? 1f : 0.55f);
+        editButton.setOnClickListener(canEdit ? v -> showCreateEventScreen(eventId) : null);
+    }
+
+    private void bindEventImage(ImageView imageView, String imageUri, int fallbackPadding) {
+        imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        imageView.setPadding(0, 0, 0, 0);
+        if (imageUri != null && !imageUri.trim().isEmpty()) {
+            imageView.setImageURI(Uri.parse(imageUri));
+        } else {
+            imageView.setImageResource(R.drawable.create_event_tickets_illustration);
+            imageView.setPadding(fallbackPadding, fallbackPadding, fallbackPadding, fallbackPadding);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void renderEventDetailsTickets(Object ticketsObject) {
+        LinearLayout list = findViewById(R.id.detailsTicketsList);
+        list.removeAllViews();
+        if (!(ticketsObject instanceof Map)) {
+            addTicketDetailRow(list, "Karte", "Cena nije dodata");
+            return;
+        }
+
+        Map<String, Object> tickets = (Map<String, Object>) ticketsObject;
+        String mode = safeString((String) tickets.get("mode"), "");
+        if ("seated".equals(mode) && tickets.get("zonePrices") instanceof Map) {
+            Map<String, Object> zonePrices = (Map<String, Object>) tickets.get("zonePrices");
+            addTicketDetailRow(list, "VIP", priceText(zonePrices.get("vip"), zonePrices.get("VIP")));
+            addTicketDetailRow(list, "Parter", priceText(zonePrices.get("parter"), zonePrices.get("Parter")));
+            addTicketDetailRow(list, "Balkon", priceText(zonePrices.get("balcony"), zonePrices.get("Balkon")));
+            return;
+        }
+
+        addTicketDetailRow(list, "Regularna karta", priceText(tickets.get("price")));
+        String capacity = safeString(String.valueOf(tickets.get("capacity")), "");
+        if (!capacity.isEmpty() && !"null".equals(capacity)) {
+            addTicketDetailRow(list, "Kapacitet", capacity);
+        }
+    }
+
+    private String priceText(Object... values) {
+        for (Object value : values) {
+            String text = cleanValue(value);
+            if (!text.isEmpty()) {
+                return text + " RSD";
+            }
+        }
+        return "0 RSD";
+    }
+
+    private String cleanValue(Object... values) {
+        for (Object value : values) {
+            if (value == null) {
+                continue;
+            }
+            String text = String.valueOf(value).trim();
+            if (!text.isEmpty() && !"null".equalsIgnoreCase(text)) {
+                return text;
+            }
+        }
+        return "";
+    }
+
+    private void addTicketDetailRow(LinearLayout list, String title, String value) {
+        LinearLayout row = new LinearLayout(this);
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        rowParams.setMargins(0, 0, 0, dp(10));
+        row.setLayoutParams(rowParams);
+        row.setBackgroundResource(R.drawable.admin_event_card_background);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(dp(16), dp(14), dp(16), dp(14));
+
+        TextView name = new TextView(this);
+        name.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        name.setText(title);
+        name.setTextColor(getColor(R.color.evently_ink));
+        name.setTextSize(14);
+        name.setTypeface(null, android.graphics.Typeface.BOLD);
+
+        TextView price = new TextView(this);
+        price.setText(value);
+        price.setTextColor(getColor(R.color.evently_purple));
+        price.setTextSize(14);
+        price.setTypeface(null, android.graphics.Typeface.BOLD);
+
+        row.addView(name);
+        row.addView(price);
+        list.addView(row);
+    }
+
+    private void setupEventDetailsActions(String eventId, String status) {
+        TextView publishButton = findViewById(R.id.detailsPublishButton);
+        TextView archiveButton = findViewById(R.id.detailsArchiveButton);
+
+        boolean canPublish = "draft".equals(status);
+        boolean canArchive = "published".equals(status);
+        setDetailsActionState(publishButton, canPublish);
+        setDetailsActionState(archiveButton, canArchive);
+
+        publishButton.setOnClickListener(canPublish
+                ? v -> updateEventStatus(eventId, "published", R.string.details_published_success)
+                : null);
+        archiveButton.setOnClickListener(canArchive
+                ? v -> updateEventStatus(eventId, "archived", R.string.details_archived_success)
+                : null);
+    }
+
+    private void setDetailsActionState(TextView button, boolean enabled) {
+        button.setEnabled(enabled);
+        button.setAlpha(enabled ? 1f : 0.72f);
+        button.setBackgroundResource(enabled ? R.drawable.admin_events_primary_button : R.drawable.admin_event_details_action_disabled);
+        button.setTextColor(getColor(enabled ? R.color.white : R.color.evently_muted));
+    }
+
+    private void updateEventStatus(String eventId, String status, int successMessage) {
+        firestore.collection("events").document(eventId)
+                .update("status", status, "updatedAt", FieldValue.serverTimestamp())
+                .addOnSuccessListener(unused -> {
+                    Toast.makeText(this, successMessage, Toast.LENGTH_SHORT).show();
+                    showAdminEventDetailsScreen(eventId);
+                })
+                .addOnFailureListener(this::showFriendlyError);
+    }
+
+    private boolean isEventCompleted(String date, String time) {
+        Date eventDate = parseEventDate(date, time);
+        if (eventDate == null) {
+            return false;
+        }
+        return eventDate.before(new Date());
+    }
+
+    private Date parseEventDate(String date, String time) {
+        String cleanDate = date == null ? "" : date.trim().replace(" ", "");
+        String cleanTime = time == null || time.trim().isEmpty() ? "23:59" : time.trim();
+        String[] patterns = {"dd.MM.yyyy. HH:mm", "dd.MM.yyyy HH:mm", "dd/MM/yyyy HH:mm", "yyyy-MM-dd HH:mm"};
+        for (String pattern : patterns) {
+            try {
+                return new SimpleDateFormat(pattern, Locale.US).parse(cleanDate + " " + cleanTime);
+            } catch (ParseException ignored) {
+            }
+        }
+        return null;
+    }
+
+    private int readInteger(Object value) {
+        if (value instanceof Number) {
+            return ((Number) value).intValue();
+        }
+        if (value instanceof String) {
+            try {
+                return Integer.parseInt(((String) value).trim());
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return 0;
+    }
+
+    private String venueTypeLabel(String venueType) {
+        if ("seated".equals(venueType)) {
+            return "Sedenje";
+        }
+        if ("standing".equals(venueType)) {
+            return "Stajanje";
+        }
+        return "Nije definisano";
+    }
+
+    private void addAdminEventRow(LinearLayout list, String eventId, String title, String category, String date, String time, String venueName, String imageUri, String status) {
         LinearLayout card = new LinearLayout(this);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -810,6 +1157,9 @@ public class MainActivity extends AppCompatActivity {
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setBackgroundResource(R.drawable.admin_event_card_background);
         card.setPadding(dp(12), dp(12), dp(12), dp(12));
+        card.setClickable(true);
+        card.setFocusable(true);
+        card.setOnClickListener(v -> showAdminEventDetailsScreen(eventId));
 
         ImageView thumbnail = new ImageView(this);
         LinearLayout.LayoutParams thumbnailParams = new LinearLayout.LayoutParams(dp(96), dp(108));
