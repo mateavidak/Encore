@@ -3,6 +3,8 @@ package com.example.evently;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -19,6 +21,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -31,7 +35,6 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 
 import java.util.ArrayList;
@@ -52,6 +55,8 @@ public class MainActivity extends AppCompatActivity {
     private int createEventStep = 0;
     private final List<VenueOption> venueOptions = new ArrayList<>();
     private VenueOption selectedVenue;
+    private Uri selectedEventImageUri;
+    private ActivityResultLauncher<String[]> eventImagePickerLauncher;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -60,6 +65,15 @@ public class MainActivity extends AppCompatActivity {
         auth = FirebaseAuth.getInstance();
         firestore = FirebaseFirestore.getInstance();
         preferences = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        eventImagePickerLauncher = registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+            if (uri == null) {
+                return;
+            }
+
+            getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            selectedEventImageUri = uri;
+            updateEventImageUploadState();
+        });
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
         applySystemBarPadding(findViewById(R.id.main));
@@ -239,11 +253,13 @@ public class MainActivity extends AppCompatActivity {
         applySystemBarPadding(findViewById(R.id.createEventRoot));
         createEventStep = 0;
         selectedVenue = null;
+        selectedEventImageUri = null;
 
         EditText venueSearchInput = findViewById(R.id.venueSearchInput);
         LinearLayout venueList = findViewById(R.id.venueList);
         TextView selectedVenueInfo = findViewById(R.id.selectedVenueInfo);
         setupCategoryDropdown();
+        setupEventImageUpload();
 
         findViewById(R.id.createEventBack).setOnClickListener(v -> showAdminHomeScreen(currentFirstName));
         findViewById(R.id.createEventPrevious).setOnClickListener(v -> {
@@ -275,6 +291,29 @@ public class MainActivity extends AppCompatActivity {
 
         loadVenues(venueList, selectedVenueInfo);
         showCreateEventStep();
+    }
+
+    private void setupEventImageUpload() {
+        findViewById(R.id.eventImageUploadBox).setOnClickListener(v ->
+                eventImagePickerLauncher.launch(new String[]{"image/*"})
+        );
+        updateEventImageUploadState();
+    }
+
+    private void updateEventImageUploadState() {
+        TextView title = findViewById(R.id.eventImageUploadTitle);
+        TextView meta = findViewById(R.id.eventImageUploadMeta);
+        if (title == null || meta == null) {
+            return;
+        }
+
+        if (selectedEventImageUri == null) {
+            title.setText(R.string.upload_event_image);
+            meta.setText(R.string.upload_event_image_meta);
+        } else {
+            title.setText(R.string.upload_event_image_selected);
+            meta.setText(R.string.upload_event_image_change);
+        }
     }
 
     private void setupCategoryDropdown() {
@@ -343,6 +382,7 @@ public class MainActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.createEventNext)).setText(createEventStep == 3
                 ? R.string.create_event_save_draft
                 : R.string.create_event_next);
+        updateCreateEventStepper();
 
         if (createEventStep == 2) {
             updateTicketStep();
@@ -378,6 +418,33 @@ public class MainActivity extends AppCompatActivity {
         }
 
         return true;
+    }
+
+    private void updateCreateEventStepper() {
+        int[] circleIds = {
+                R.id.stepCircleBasic,
+                R.id.stepCircleVenue,
+                R.id.stepCircleTickets,
+                R.id.stepCircleReview
+        };
+        int[] labelIds = {
+                R.id.stepLabelBasic,
+                R.id.stepLabelVenue,
+                R.id.stepLabelTickets,
+                R.id.stepLabelReview
+        };
+
+        for (int i = 0; i < circleIds.length; i++) {
+            TextView circle = findViewById(circleIds[i]);
+            TextView label = findViewById(labelIds[i]);
+            boolean active = i == createEventStep;
+            circle.setBackgroundResource(active
+                    ? R.drawable.create_event_circle_active
+                    : R.drawable.create_event_circle_inactive);
+            circle.setTextColor(getColor(active ? R.color.white : R.color.evently_ink));
+            label.setTextColor(getColor(active ? R.color.evently_purple : R.color.evently_muted));
+            label.setTypeface(null, active ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        }
     }
 
     private boolean hasText(int inputId) {
@@ -550,6 +617,9 @@ public class MainActivity extends AppCompatActivity {
         event.put("venueType", selectedVenue.type);
         event.put("venueCity", selectedVenue.city);
         event.put("venueCapacity", selectedVenue.capacity);
+        if (selectedEventImageUri != null) {
+            event.put("imageUri", selectedEventImageUri.toString());
+        }
         event.put("createdBy", user.getUid());
         event.put("createdAt", FieldValue.serverTimestamp());
         event.put("updatedAt", FieldValue.serverTimestamp());
@@ -916,16 +986,6 @@ public class MainActivity extends AppCompatActivity {
                     return getString(R.string.auth_error_user_disabled);
                 default:
                     break;
-            }
-        }
-
-        if (error instanceof FirebaseFirestoreException) {
-            FirebaseFirestoreException.Code code = ((FirebaseFirestoreException) error).getCode();
-            if (code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
-                return getString(R.string.firestore_error_permission_denied);
-            }
-            if (code == FirebaseFirestoreException.Code.UNAVAILABLE) {
-                return getString(R.string.auth_error_network);
             }
         }
 
