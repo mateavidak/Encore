@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="126dp"
+    android:layout_height="104dp"
+    android:background="@drawable/admin_stat_card_background"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/admin_stat_users_value"
+        android:textColor="@color/evently_ink"
+        android:textSize="25sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="7dp"
+        android:text="@string/admin_stat_users_label"
+        android:textColor="@color/evently_muted"
+        android:textSize="13sp" />
+</LinearLayout>

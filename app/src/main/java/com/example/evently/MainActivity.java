@@ -30,6 +30,7 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 
+import java.util.Calendar;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -41,6 +42,7 @@ public class MainActivity extends AppCompatActivity {
     private FirebaseFirestore firestore;
     private SharedPreferences preferences;
     private String currentFirstName = "Evently";
+    private final Calendar adminCalendar = Calendar.getInstance();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -150,7 +152,13 @@ public class MainActivity extends AppCompatActivity {
                 .get()
                 .addOnSuccessListener(document -> {
                     String firstName = document.getString("firstName");
-                    showHomeScreen(firstName == null || firstName.isEmpty() ? "Evently" : firstName);
+                    String displayName = firstName == null || firstName.isEmpty() ? "Evently" : firstName;
+                    String role = document.getString("role");
+                    if ("admin".equals(role)) {
+                        showAdminHomeScreen(displayName);
+                    } else {
+                        showHomeScreen(displayName);
+                    }
                 })
                 .addOnFailureListener(error -> showHomeScreen("Evently"));
     }
@@ -199,6 +207,79 @@ public class MainActivity extends AppCompatActivity {
 
         avatar.setOnClickListener(v -> showProfileScreen());
         findViewById(R.id.navProfile).setOnClickListener(v -> showProfileScreen());
+    }
+
+    private void showAdminHomeScreen(String firstName) {
+        setContentView(R.layout.activity_admin_home);
+        currentFirstName = firstName;
+
+        TextView userName = findViewById(R.id.adminUserName);
+        TextView avatar = findViewById(R.id.adminProfileAvatar);
+        userName.setText(firstName);
+        avatar.setText(firstName.substring(0, 1).toUpperCase());
+
+        avatar.setOnClickListener(v -> showProfileScreen());
+        findViewById(R.id.navAdminProfile).setOnClickListener(v -> showProfileScreen());
+        setupAdminCalendar();
+    }
+
+    private void setupAdminCalendar() {
+        adminCalendar.set(Calendar.DAY_OF_MONTH, 1);
+        updateAdminCalendar();
+
+        findViewById(R.id.adminCalendarPrevious).setOnClickListener(v -> {
+            adminCalendar.add(Calendar.MONTH, -1);
+            updateAdminCalendar();
+        });
+
+        findViewById(R.id.adminCalendarNext).setOnClickListener(v -> {
+            adminCalendar.add(Calendar.MONTH, 1);
+            updateAdminCalendar();
+        });
+    }
+
+    private void updateAdminCalendar() {
+        String[] monthNames = {
+                "Januar", "Februar", "Mart", "April", "Maj", "Jun",
+                "Jul", "Avgust", "Septembar", "Oktobar", "Novembar", "Decembar"
+        };
+        int month = adminCalendar.get(Calendar.MONTH);
+        int year = adminCalendar.get(Calendar.YEAR);
+        TextView title = findViewById(R.id.adminCalendarTitle);
+        title.setText(monthNames[month] + " " + year);
+
+        Calendar visibleMonth = (Calendar) adminCalendar.clone();
+        int firstDayOfWeek = visibleMonth.get(Calendar.DAY_OF_WEEK);
+        int firstCell = firstDayOfWeek == Calendar.SUNDAY ? 6 : firstDayOfWeek - Calendar.MONDAY;
+        int daysInMonth = visibleMonth.getActualMaximum(Calendar.DAY_OF_MONTH);
+
+        for (int i = 1; i <= 42; i++) {
+            int cellId = getResources().getIdentifier("adminCalendarDay" + i, "id", getPackageName());
+            TextView dayCell = findViewById(cellId);
+            int day = i - firstCell;
+
+            if (day < 1 || day > daysInMonth) {
+                dayCell.setText("");
+                dayCell.setAlpha(0.35f);
+                dayCell.setBackgroundResource(R.drawable.admin_calendar_day_background);
+                dayCell.setTextColor(getColor(R.color.evently_muted));
+                continue;
+            }
+
+            dayCell.setText(String.valueOf(day));
+            dayCell.setAlpha(1f);
+            if (hasAdminEventOnDay(day)) {
+                dayCell.setBackgroundResource(R.drawable.admin_calendar_event_day_background);
+                dayCell.setTextColor(getColor(R.color.white));
+            } else {
+                dayCell.setBackgroundResource(R.drawable.admin_calendar_day_background);
+                dayCell.setTextColor(getColor(R.color.evently_muted));
+            }
+        }
+    }
+
+    private boolean hasAdminEventOnDay(int day) {
+        return day == 10 || day == 12 || day == 16 || day == 20 || day == 27;
     }
 
     private void showProfileScreen() {
