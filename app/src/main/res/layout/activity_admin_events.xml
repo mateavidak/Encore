@@ -11,45 +11,120 @@
     <LinearLayout
         android:id="@+id/adminEventsHeader"
         android:layout_width="0dp"
-        android:layout_height="146dp"
+        android:layout_height="322dp"
         android:background="@color/white"
-        android:gravity="center_vertical"
         android:orientation="vertical"
-        android:paddingStart="24dp"
-        android:paddingTop="34dp"
-        android:paddingEnd="24dp"
+        android:paddingStart="18dp"
+        android:paddingTop="58dp"
+        android:paddingEnd="18dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/admin_events_title"
-            android:textColor="@color/evently_ink"
-            android:textSize="25sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/adminEventsSubtitle"
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:text="@string/admin_events_title"
+                    android:textColor="@color/evently_ink"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/adminEventsSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/admin_events_subtitle"
+                    android:textColor="@color/evently_muted"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/adminEventsCreateButton"
+                android:layout_width="142dp"
+                android:layout_height="52dp"
+                android:layout_marginStart="12dp"
+                android:background="@drawable/admin_events_primary_button"
+                android:gravity="center"
+                android:text="@string/admin_events_create_button"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/admin_events_subtitle"
-            android:textColor="@color/evently_muted"
-            android:textSize="13sp" />
+            android:layout_height="56dp"
+            android:layout_marginTop="22dp"
+            android:background="@drawable/admin_events_search_background"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_search" />
+
+            <EditText
+                android:id="@+id/adminEventsSearchInput"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:hint="@string/admin_events_search_hint"
+                android:inputType="text"
+                android:padding="0dp"
+                android:singleLine="true"
+                android:textColor="@color/evently_ink"
+                android:textColorHint="@color/evently_muted"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:gravity="center"
+                android:text="@string/admin_events_filter_icon"
+                android:textColor="@color/evently_purple"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <HorizontalScrollView
+            android:id="@+id/adminEventsFilterScroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="18dp"
+            android:background="@drawable/admin_events_filter_panel"
             android:overScrollMode="never"
+            android:padding="8dp"
             android:scrollbars="none">
 
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/filterAll"
+                    style="@style/AdminFilterChip"
+                    android:text="@string/filter_all" />
 
                 <TextView
                     android:id="@+id/filterPublished"
@@ -78,7 +153,7 @@
         android:id="@+id/adminEventsContentFrame"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:background="@drawable/home_middle_background"
+        android:background="@drawable/admin_events_page_background"
         app:layout_constraintBottom_toTopOf="@id/adminEventsBottomNav"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -89,9 +164,9 @@
             android:layout_height="match_parent"
             android:clipToPadding="false"
             android:paddingStart="22dp"
-            android:paddingTop="24dp"
+            android:paddingTop="20dp"
             android:paddingEnd="22dp"
-            android:paddingBottom="24dp">
+            android:paddingBottom="30dp">
 
             <LinearLayout
                 android:id="@+id/adminEventsList"

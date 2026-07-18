@@ -42,10 +42,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
+                android:alpha="1"
                 android:fontFamily="sans-serif-medium"
                 android:includeFontPadding="false"
-            android:text="Evently"
-            android:textColor="@color/evently_ink"
+                android:text="Evently"
+                android:textColor="@color/evently_ink"
                 android:textSize="25sp"
                 android:textStyle="bold" />
         </LinearLayout>
