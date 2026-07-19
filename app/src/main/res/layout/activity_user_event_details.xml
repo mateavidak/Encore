@@ -76,7 +76,7 @@
         app:layout_constraintStart_toStartOf="parent">
         <include android:id="@+id/navUserDetailsHome" layout="@layout/item_nav_home" />
         <include android:id="@+id/navUserDetailsEvents" layout="@layout/item_nav_events_active" />
-        <include layout="@layout/item_nav_tickets" />
+        <include android:id="@+id/navUserDetailsTickets" layout="@layout/item_nav_tickets" />
         <include layout="@layout/item_nav_favorites" />
         <include android:id="@+id/navUserDetailsProfile" layout="@layout/item_nav_profile" />
     </LinearLayout>

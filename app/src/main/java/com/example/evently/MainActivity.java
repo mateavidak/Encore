@@ -30,6 +30,7 @@ import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -55,6 +56,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
+import java.util.Set;
+import java.util.LinkedHashMap;
+import java.util.UUID;
+import java.text.NumberFormat;
 
 public class MainActivity extends AppCompatActivity {
     private static final long SPLASH_DURATION_MS = 1400L;
@@ -68,6 +73,10 @@ public class MainActivity extends AppCompatActivity {
     private final Calendar adminCalendar = Calendar.getInstance();
     private int createEventStep = 0;
     private final List<VenueOption> venueOptions = new ArrayList<>();
+    private final Map<String, EditText> seatedZonePriceInputs = new LinkedHashMap<>();
+    private List<SeatZone> adminSeatZones = new ArrayList<>();
+    private final List<SavedPaymentMethod> savedPaymentMethods = new ArrayList<>();
+    private SavedPaymentMethod selectedSavedPaymentMethod;
     private VenueOption selectedVenue;
     private Uri selectedEventImageUri;
     private String adminEventsSearchTerm = "";
@@ -264,6 +273,7 @@ public class MainActivity extends AppCompatActivity {
 
         avatar.setOnClickListener(v -> showProfileScreen());
         findViewById(R.id.navEvents).setOnClickListener(v -> showUserEventsScreen("all"));
+        findViewById(R.id.navMyTickets).setOnClickListener(v -> showUserTicketsScreen());
         findViewById(R.id.navProfile).setOnClickListener(v -> showProfileScreen());
     }
 
@@ -411,9 +421,7 @@ public class MainActivity extends AppCompatActivity {
                         Map<String, Object> tickets = (Map<String, Object>) ticketsObject;
                         if (selectedVenue.isSeated() && tickets.get("zonePrices") instanceof Map) {
                             Map<String, Object> zonePrices = (Map<String, Object>) tickets.get("zonePrices");
-                            ((EditText) findViewById(R.id.vipPriceInput)).setText(cleanValue(zonePrices.get("vip"), zonePrices.get("VIP")));
-                            ((EditText) findViewById(R.id.parterPriceInput)).setText(cleanValue(zonePrices.get("parter"), zonePrices.get("Parter")));
-                            ((EditText) findViewById(R.id.balconyPriceInput)).setText(cleanValue(zonePrices.get("balcony"), zonePrices.get("Balkon")));
+                            bindAdminZonePrices(zonePrices);
                         } else {
                             ((EditText) findViewById(R.id.generalPriceInput)).setText(cleanValue(tickets.get("price")));
                             ((EditText) findViewById(R.id.standingCapacityInput)).setText(cleanValue(tickets.get("capacity")));
@@ -526,9 +534,14 @@ public class MainActivity extends AppCompatActivity {
             }
 
             if (selectedVenue.isSeated()) {
-                return hasText(R.id.vipPriceInput)
-                        && hasText(R.id.parterPriceInput)
-                        && hasText(R.id.balconyPriceInput);
+                if (seatedZonePriceInputs.isEmpty()) return false;
+                for (EditText input : seatedZonePriceInputs.values()) {
+                    if (input.getText().toString().trim().isEmpty()) {
+                        input.setError(getString(R.string.required_field_error));
+                        return false;
+                    }
+                }
+                return true;
             }
 
             return hasText(R.id.generalPriceInput) && hasText(R.id.standingCapacityInput);
@@ -687,12 +700,56 @@ public class MainActivity extends AppCompatActivity {
                 : "Lokacija je za stajanje. Unesi jednu cenu i kapacitet.");
         standingGroup.setVisibility(selectedVenue.isSeated() ? View.GONE : View.VISIBLE);
         seatedGroup.setVisibility(selectedVenue.isSeated() ? View.VISIBLE : View.GONE);
+        if (selectedVenue.isSeated()) {
+            renderAdminSeatZonePriceInputs();
+        }
+    }
+
+    private void renderAdminSeatZonePriceInputs() {
+        LinearLayout group = findViewById(R.id.seatedTicketGroup);
+        if (group == null || selectedVenue == null) return;
+        Map<String, String> previous = new HashMap<>();
+        for (Map.Entry<String, EditText> entry : seatedZonePriceInputs.entrySet()) {
+            previous.put(entry.getKey(), entry.getValue().getText().toString());
+        }
+        group.removeAllViews();
+        seatedZonePriceInputs.clear();
+        adminSeatZones = buildSeatZones(selectedVenue.capacity);
+        for (SeatZone zone : adminSeatZones) {
+            EditText input = new EditText(this);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(54));
+            params.setMargins(0, seatedZonePriceInputs.isEmpty() ? 0 : dp(12), 0, 0);
+            input.setLayoutParams(params);
+            input.setBackgroundResource(R.drawable.create_event_input_background);
+            input.setHint(getString(R.string.seat_zone_price_hint, zone.name, zone.startRow, zone.endRow));
+            input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
+                    | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            input.setPadding(dp(16), 0, dp(16), 0);
+            input.setTextColor(getColor(R.color.evently_ink));
+            input.setHintTextColor(getColor(R.color.evently_muted));
+            input.setTextSize(14);
+            input.setText(previous.get(zone.key));
+            group.addView(input);
+            seatedZonePriceInputs.put(zone.key, input);
+        }
+    }
+
+    private void bindAdminZonePrices(Map<String, Object> prices) {
+        for (SeatZone zone : adminSeatZones) {
+            EditText input = seatedZonePriceInputs.get(zone.key);
+            if (input == null) continue;
+            Object value = prices.get(zone.key);
+            if (value == null && "vip".equals(zone.key)) value = prices.get("VIP");
+            if (value == null && "parter".equals(zone.key)) value = prices.get("Parter");
+            if (value == null && "balcony".equals(zone.key)) value = prices.get("Balkon");
+            input.setText(cleanValue(value));
+        }
     }
 
     private void updateEventReview() {
         TextView summary = findViewById(R.id.eventReviewSummary);
         String tickets = selectedVenue != null && selectedVenue.isSeated()
-                ? "VIP: " + textOf(R.id.vipPriceInput) + " RSD\nParter: " + textOf(R.id.parterPriceInput) + " RSD\nBalkon: " + textOf(R.id.balconyPriceInput) + " RSD"
+                ? adminSeatZonePriceSummary()
                 : "Regularna karta: " + textOf(R.id.generalPriceInput) + " RSD\nKapacitet: " + textOf(R.id.standingCapacityInput);
 
         summary.setText(
@@ -703,6 +760,18 @@ public class MainActivity extends AppCompatActivity {
                         + "Lokacija: " + (selectedVenue == null ? "" : selectedVenue.displayText()) + "\n\n"
                         + tickets
         );
+    }
+
+    private String adminSeatZonePriceSummary() {
+        StringBuilder summary = new StringBuilder();
+        for (SeatZone zone : adminSeatZones) {
+            EditText input = seatedZonePriceInputs.get(zone.key);
+            if (summary.length() > 0) summary.append("\n");
+            summary.append(zone.name).append(" (redovi ").append(zone.startRow).append("–")
+                    .append(zone.endRow).append("): ")
+                    .append(input == null ? "" : input.getText().toString().trim()).append(" RSD");
+        }
+        return summary.toString();
     }
 
     private String textOf(int inputId) {
@@ -743,11 +812,20 @@ public class MainActivity extends AppCompatActivity {
         Map<String, Object> tickets = new HashMap<>();
         if (selectedVenue.isSeated()) {
             Map<String, Object> zonePrices = new HashMap<>();
-            zonePrices.put("vip", textOf(R.id.vipPriceInput));
-            zonePrices.put("parter", textOf(R.id.parterPriceInput));
-            zonePrices.put("balcony", textOf(R.id.balconyPriceInput));
+            List<Map<String, Object>> zoneDefinitions = new ArrayList<>();
+            for (SeatZone zone : adminSeatZones) {
+                EditText input = seatedZonePriceInputs.get(zone.key);
+                zonePrices.put(zone.key, input == null ? "" : input.getText().toString().trim());
+                Map<String, Object> definition = new HashMap<>();
+                definition.put("key", zone.key);
+                definition.put("name", zone.name);
+                definition.put("startRow", zone.startRow);
+                definition.put("endRow", zone.endRow);
+                zoneDefinitions.add(definition);
+            }
             tickets.put("mode", "seated");
             tickets.put("zonePrices", zonePrices);
+            tickets.put("zoneDefinitions", zoneDefinitions);
         } else {
             tickets.put("mode", "standing");
             tickets.put("price", textOf(R.id.generalPriceInput));
@@ -797,6 +875,7 @@ public class MainActivity extends AppCompatActivity {
         setupUserEventFilter(R.id.userFilterMatch, "utakmica");
         scrollToSelectedUserEventFilter();
         findViewById(R.id.navUserEventsHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
+        findViewById(R.id.navUserEventsTickets).setOnClickListener(v -> showUserTicketsScreen());
         findViewById(R.id.navUserEventsProfile).setOnClickListener(v -> showProfileScreen());
         loadUserEvents();
     }
@@ -961,9 +1040,8 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.userDetailsBack).setOnClickListener(v -> showUserEventsScreen(userEventsSelectedCategory));
         findViewById(R.id.navUserDetailsHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
         findViewById(R.id.navUserDetailsEvents).setOnClickListener(v -> showUserEventsScreen(userEventsSelectedCategory));
+        findViewById(R.id.navUserDetailsTickets).setOnClickListener(v -> showUserTicketsScreen());
         findViewById(R.id.navUserDetailsProfile).setOnClickListener(v -> showProfileScreen());
-        findViewById(R.id.userBuyTicketsButton).setOnClickListener(v ->
-                Toast.makeText(this, R.string.user_event_buy_coming_soon, Toast.LENGTH_SHORT).show());
 
         firestore.collection("events").document(eventId).get()
                 .addOnSuccessListener(document -> {
@@ -984,10 +1062,986 @@ public class MainActivity extends AppCompatActivity {
                     ((TextView) findViewById(R.id.userDetailsVenue)).setText("Lokacija: " + venue + (city.isEmpty() ? "" : ", " + city));
                     ((TextView) findViewById(R.id.userDetailsDescription)).setText(
                             safeString(document.getString("description"), "Opis događaja nije dodat."));
-                    renderUserTicketPrices(document.get("tickets"));
+                    Object ticketsObject = document.get("tickets");
+                    renderUserTicketPrices(ticketsObject);
+                    setupUserBuyTicketsAction(
+                            eventId,
+                            safeString(document.getString("title"), "Događaj"),
+                            date,
+                            time,
+                            venue,
+                            ticketsObject,
+                            readInteger(document.get("soldTickets")),
+                            readInteger(document.get("venueCapacity")),
+                            document.get("occupiedSeats")
+                    );
                     loadOwnedTicketsForEvent(eventId);
                 })
                 .addOnFailureListener(this::showFriendlyError);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void setupUserBuyTicketsAction(String eventId, String title, String date, String time,
+                                           String venue, Object ticketsObject, int sold, int venueCapacity,
+                                           Object occupiedSeatsObject) {
+        View buyButton = findViewById(R.id.userBuyTicketsButton);
+        if (!(ticketsObject instanceof Map)) {
+            buyButton.setOnClickListener(v ->
+                    Toast.makeText(this, R.string.user_event_buy_coming_soon, Toast.LENGTH_SHORT).show());
+            return;
+        }
+        Map<String, Object> tickets = (Map<String, Object>) ticketsObject;
+        String mode = safeString(String.valueOf(tickets.get("mode")), "");
+        if ("standing".equals(mode)) {
+            double price = parseTicketPrice(tickets.get("price"));
+            int ticketCapacity = readInteger(tickets.get("capacity"));
+            int capacity = ticketCapacity > 0 ? ticketCapacity : venueCapacity;
+            int available = capacity > 0 ? Math.max(0, capacity - Math.max(0, sold)) : 9999;
+            buyButton.setOnClickListener(v -> showStandingTicketPurchaseScreen(
+                    eventId, title, date, time, venue, price, available));
+        } else if ("seated".equals(mode) && tickets.get("zonePrices") instanceof Map) {
+            Map<String, Object> zonePrices = (Map<String, Object>) tickets.get("zonePrices");
+            List<SeatZone> seatZones = buildSeatZones(Math.max(1, venueCapacity));
+            for (SeatZone zone : seatZones) {
+                Object value = zonePrices.get(zone.key);
+                if (value == null && zone.key.startsWith("zone_")) value = zonePrices.get("parter");
+                if (value == null && "vip".equals(zone.key)) value = zonePrices.get("VIP");
+                if (value == null && "parter".equals(zone.key)) value = zonePrices.get("Parter");
+                if (value == null && "balcony".equals(zone.key)) value = zonePrices.get("Balkon");
+                zone.price = parseTicketPrice(value);
+            }
+            Set<Integer> occupiedSeats = parseOccupiedSeats(occupiedSeatsObject);
+            buyButton.setOnClickListener(v -> showSeatSelectionScreen(
+                    eventId, title, date, time, venue, Math.max(1, venueCapacity),
+                    seatZones, occupiedSeats, new java.util.HashSet<>()));
+        } else {
+            buyButton.setOnClickListener(v ->
+                    Toast.makeText(this, R.string.user_event_buy_coming_soon, Toast.LENGTH_SHORT).show());
+        }
+    }
+
+    private Set<Integer> parseOccupiedSeats(Object occupiedSeatsObject) {
+        Set<Integer> occupied = new java.util.HashSet<>();
+        if (!(occupiedSeatsObject instanceof List)) {
+            return occupied;
+        }
+        for (Object value : (List<?>) occupiedSeatsObject) {
+            if (value instanceof Number) {
+                occupied.add(((Number) value).intValue());
+                continue;
+            }
+            String label = String.valueOf(value);
+            java.util.regex.Matcher matcher = java.util.regex.Pattern
+                    .compile("R(\\d+)-S(\\d+)", java.util.regex.Pattern.CASE_INSENSITIVE)
+                    .matcher(label);
+            if (matcher.matches()) {
+                int row = Integer.parseInt(matcher.group(1));
+                int seat = Integer.parseInt(matcher.group(2));
+                occupied.add((row - 1) * 16 + seat - 1);
+            }
+        }
+        return occupied;
+    }
+
+    private void showSeatSelectionScreen(String eventId, String title, String date, String time,
+                                         String venue, int capacity,
+                                         List<SeatZone> seatZones, Set<Integer> occupiedSeats,
+                                         Set<Integer> initialSelection) {
+        setContentView(R.layout.activity_seat_selection);
+        applySystemBarPadding(findViewById(R.id.seatSelectionRoot));
+        findViewById(R.id.seatSelectionBack).setOnClickListener(v -> {
+            View detail = findViewById(R.id.seatDetailContainer);
+            if (detail.getVisibility() == View.VISIBLE) {
+                detail.setVisibility(View.GONE);
+                findViewById(R.id.venueOverviewContainer).setVisibility(View.VISIBLE);
+                ((android.widget.ScrollView) findViewById(R.id.seatSelectionRoot)).scrollTo(0, 0);
+            } else {
+                showUserEventDetailsScreen(eventId);
+            }
+        });
+        ((TextView) findViewById(R.id.seatSelectionEventTitle)).setText(title);
+        SeatMapView seatMap = findViewById(R.id.seatMap);
+        Set<Integer> currentSelection = new java.util.HashSet<>();
+        seatMap.configure(capacity, occupiedSeats,
+                selectedSeats -> {
+                    currentSelection.clear();
+                    currentSelection.addAll(selectedSeats);
+                    renderSelectedSeats(seatMap, selectedSeats, seatZones);
+                });
+        seatMap.setSelectedSeats(initialSelection);
+        VenueOverviewView overviewMap = findViewById(R.id.venueOverviewMap);
+        List<String> zoneNames = new ArrayList<>();
+        for (SeatZone zone : seatZones) zoneNames.add(zone.name);
+        overviewMap.configure(zoneNames, (zoneIndex, sectionIndex) -> {
+            SeatZone zone = seatZones.get(zoneIndex);
+            seatMap.showRows(zone.startRow, zone.endRow);
+            seatMap.showColumns(sectionIndex);
+            findViewById(R.id.venueOverviewContainer).setVisibility(View.GONE);
+            findViewById(R.id.seatDetailContainer).setVisibility(View.VISIBLE);
+            ((TextView) findViewById(R.id.seatZoneHeading)).setText(
+                    getString(R.string.seat_section_heading, zone.name,
+                            String.valueOf((char) ('A' + sectionIndex))));
+            findViewById(R.id.seatDetailContainer).post(() ->
+                    ((android.widget.ScrollView) findViewById(R.id.seatSelectionRoot))
+                            .scrollTo(0, 0));
+        });
+        renderSelectedSeats(seatMap, currentSelection, seatZones);
+        findViewById(R.id.seatSelectionContinue).setOnClickListener(v -> {
+            if (!currentSelection.isEmpty()) {
+                showSeatedPaymentScreen(eventId, title, date, time, venue,
+                        capacity, seatZones, occupiedSeats, currentSelection);
+            }
+        });
+    }
+
+    private void renderSelectedSeats(SeatMapView seatMap, Set<Integer> selectedSeats,
+                                     List<SeatZone> seatZones) {
+        LinearLayout list = findViewById(R.id.selectedSeatsList);
+        list.removeAllViews();
+        TextView continueButton = findViewById(R.id.seatSelectionContinue);
+        View totalRow = findViewById(R.id.seatSelectionTotalRow);
+        boolean hasSelection = !selectedSeats.isEmpty();
+        continueButton.setEnabled(hasSelection);
+        continueButton.setAlpha(hasSelection ? 1f : 0.55f);
+        totalRow.setVisibility(hasSelection ? View.VISIBLE : View.GONE);
+
+        if (!hasSelection) {
+            TextView empty = userEventText(getString(R.string.seat_selected_empty), 14,
+                    R.color.evently_muted, false);
+            empty.setBackgroundResource(R.drawable.admin_event_card_background);
+            empty.setPadding(dp(16), dp(18), dp(16), dp(18));
+            list.addView(empty);
+            return;
+        }
+
+        List<Integer> sortedSeats = new ArrayList<>(selectedSeats);
+        sortedSeats.sort(Integer::compareTo);
+        double total = 0;
+        for (int seatIndex : sortedSeats) {
+            int rowNumber = seatMap.rowForSeat(seatIndex);
+            SeatZone zone = seatZoneForRow(seatZones, rowNumber);
+            total += zone.price;
+            addSelectedSeatRow(
+                    list,
+                    getString(R.string.seat_row_number,
+                            rowNumber, seatMap.numberInRow(seatIndex)),
+                    zone.name + " " + seatSectionLabel(seatMap.numberInRow(seatIndex)),
+                    zone.price
+            );
+        }
+        ((TextView) findViewById(R.id.seatSelectionTotal)).setText(formatRsd(total));
+    }
+
+    private void addSelectedSeatRow(LinearLayout list, String seatLabel, String zoneLabel, double price) {
+        LinearLayout row = new LinearLayout(this);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(0, 0, 0, dp(8));
+        row.setLayoutParams(params);
+        row.setBackgroundResource(R.drawable.admin_event_card_background);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16), dp(13), dp(16), dp(13));
+        LinearLayout labelColumn = new LinearLayout(this);
+        labelColumn.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+        labelColumn.setOrientation(LinearLayout.VERTICAL);
+        TextView seat = userEventText(seatLabel, 14, R.color.evently_ink, true);
+        TextView zone = userEventText(zoneLabel, 12, R.color.evently_muted, false);
+        zone.setPadding(0, dp(3), 0, 0);
+        labelColumn.addView(seat);
+        labelColumn.addView(zone);
+        TextView priceView = userEventText(formatRsd(price), 15, R.color.evently_purple, true);
+        row.addView(labelColumn);
+        row.addView(priceView);
+        list.addView(row);
+    }
+
+    private SeatZone seatZoneForRow(List<SeatZone> zones, int row) {
+        for (SeatZone zone : zones) {
+            if (zone.containsRow(row)) return zone;
+        }
+        return zones.get(zones.size() - 1);
+    }
+
+    private String seatSectionLabel(int seatNumber) {
+        if (seatNumber <= 5) return "A";
+        if (seatNumber <= 11) return "B";
+        return "C";
+    }
+
+    private void showStandingTicketPurchaseScreen(String eventId, String title, String date, String time,
+                                                  String venue, double unitPrice, int available) {
+        setContentView(R.layout.activity_user_ticket_purchase);
+        applySystemBarPadding(findViewById(R.id.ticketPurchaseRoot));
+
+        findViewById(R.id.ticketPurchaseBack).setOnClickListener(v -> showUserEventDetailsScreen(eventId));
+        ((TextView) findViewById(R.id.ticketPurchaseEventTitle)).setText(title);
+        ((TextView) findViewById(R.id.ticketPurchaseEventMeta)).setText(
+                date + (time.isEmpty() ? "" : " • " + time) + "\n" + venue);
+        ((TextView) findViewById(R.id.ticketPurchaseUnitPrice)).setText(formatRsd(unitPrice));
+
+        EditText quantityInput = findViewById(R.id.ticketPurchaseQuantity);
+        TextView continueButton = findViewById(R.id.ticketPurchaseContinue);
+        continueButton.setOnClickListener(v -> {
+            int quantity = readInteger(quantityInput.getText().toString());
+            if (quantity >= 1 && quantity <= available) {
+                showPaymentScreen(eventId, title, date, time, venue, unitPrice, quantity, available);
+            }
+        });
+
+        if (available <= 0) {
+            quantityInput.setEnabled(false);
+            TextView error = findViewById(R.id.ticketPurchaseQuantityError);
+            error.setText(R.string.ticket_purchase_sold_out);
+            error.setVisibility(View.VISIBLE);
+        }
+
+        quantityInput.addTextChangedListener(new SimpleTextWatcher() {
+            @Override
+            public void afterTextChanged(Editable editable) {
+                updateStandingTicketSummary(title, unitPrice, available, editable.toString());
+            }
+        });
+    }
+
+    private void updateStandingTicketSummary(String title, double unitPrice, int available, String quantityText) {
+        LinearLayout summary = findViewById(R.id.ticketPurchaseSummaryCard);
+        TextView error = findViewById(R.id.ticketPurchaseQuantityError);
+        TextView continueButton = findViewById(R.id.ticketPurchaseContinue);
+        int quantity = readInteger(quantityText);
+        boolean valid = quantity >= 1 && quantity <= available;
+
+        error.setVisibility(!quantityText.isEmpty() && !valid ? View.VISIBLE : View.GONE);
+        if (!quantityText.isEmpty() && !valid) {
+            error.setText(getString(R.string.ticket_purchase_quantity_error, Math.max(0, available)));
+        }
+        summary.setVisibility(valid ? View.VISIBLE : View.GONE);
+        continueButton.setEnabled(valid);
+        continueButton.setAlpha(valid ? 1f : 0.55f);
+        if (!valid) {
+            return;
+        }
+
+        ((TextView) findViewById(R.id.ticketPurchaseLineName)).setText(quantity + " × " + title);
+        ((TextView) findViewById(R.id.ticketPurchaseLinePrice)).setText(
+                quantity + " × " + formatRsd(unitPrice));
+        ((TextView) findViewById(R.id.ticketPurchaseTotal)).setText(formatRsd(unitPrice * quantity));
+    }
+
+    private double parseTicketPrice(Object value) {
+        String price = cleanValue(value)
+                .replace("RSD", "")
+                .replace("rsd", "")
+                .replace(" ", "")
+                .trim();
+        if (price.isEmpty()) {
+            return 0;
+        }
+        if (price.contains(",")) {
+            price = price.replace(".", "").replace(",", ".");
+        }
+        try {
+            return Double.parseDouble(price);
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
+    }
+
+    private String formatRsd(double amount) {
+        NumberFormat format = NumberFormat.getNumberInstance(new Locale("sr", "RS"));
+        format.setMinimumFractionDigits(amount % 1 == 0 ? 0 : 2);
+        format.setMaximumFractionDigits(2);
+        return format.format(amount) + " RSD";
+    }
+
+    private void showPaymentScreen(String eventId, String title, String date, String time, String venue,
+                                   double unitPrice, int quantity, int available) {
+        setContentView(R.layout.activity_payment);
+        applySystemBarPadding(findViewById(R.id.paymentRoot));
+        findViewById(R.id.paymentBack).setOnClickListener(v ->
+                showStandingTicketPurchaseScreen(eventId, title, date, time, venue, unitPrice, available));
+        ((TextView) findViewById(R.id.paymentEventTitle)).setText(title);
+        ((TextView) findViewById(R.id.paymentOrderSummary)).setText(
+                quantity + " × " + formatRsd(unitPrice));
+        ((TextView) findViewById(R.id.paymentTotal)).setText(formatRsd(unitPrice * quantity));
+        setupExpiryDateFormatting();
+        setupSavedPaymentMethodSelector();
+
+        TextView buyButton = findViewById(R.id.paymentBuyButton);
+        buyButton.setOnClickListener(v -> {
+            if (!validatePaymentForm()) {
+                return;
+            }
+            buyButton.setEnabled(false);
+            buyButton.setAlpha(0.65f);
+            buyButton.setText(R.string.payment_processing);
+            completeTicketPurchase(eventId, title, date, time, venue, unitPrice, quantity);
+        });
+    }
+
+    private void showSeatedPaymentScreen(String eventId, String title, String date, String time,
+                                         String venue, int capacity, List<SeatZone> seatZones,
+                                         Set<Integer> occupiedSeats, Set<Integer> selectedSeats) {
+        setContentView(R.layout.activity_payment);
+        applySystemBarPadding(findViewById(R.id.paymentRoot));
+        Set<Integer> selectionCopy = new java.util.HashSet<>(selectedSeats);
+        findViewById(R.id.paymentBack).setOnClickListener(v ->
+                showSeatSelectionScreen(eventId, title, date, time, venue, capacity,
+                        seatZones, occupiedSeats, selectionCopy));
+
+        List<Integer> sortedSeats = new ArrayList<>(selectionCopy);
+        sortedSeats.sort(Integer::compareTo);
+        double total = 0;
+        StringBuilder seatSummary = new StringBuilder();
+        for (int seatIndex : sortedSeats) {
+            int row = seatIndex / 16 + 1;
+            int number = seatIndex % 16 + 1;
+            SeatZone zone = seatZoneForRow(seatZones, row);
+            total += zone.price;
+            if (seatSummary.length() > 0) seatSummary.append("\n");
+            seatSummary.append(getString(R.string.seat_row_number, row, number))
+                    .append(" • ").append(zone.name).append(" ")
+                    .append(seatSectionLabel(number));
+        }
+        final double orderTotal = total;
+        ((TextView) findViewById(R.id.paymentEventTitle)).setText(title);
+        ((TextView) findViewById(R.id.paymentOrderSummary)).setText(
+                getString(R.string.my_tickets_quantity, sortedSeats.size())
+                        + "\n" + getString(R.string.payment_selected_seats)
+                        + "\n" + seatSummary);
+        ((TextView) findViewById(R.id.paymentTotal)).setText(formatRsd(orderTotal));
+        setupExpiryDateFormatting();
+        setupSavedPaymentMethodSelector();
+
+        TextView buyButton = findViewById(R.id.paymentBuyButton);
+        buyButton.setOnClickListener(v -> {
+            if (!validatePaymentForm()) return;
+            buyButton.setEnabled(false);
+            buyButton.setAlpha(0.65f);
+            buyButton.setText(R.string.payment_processing);
+            completeSeatedTicketPurchase(eventId, title, date, time, venue,
+                    seatZones, sortedSeats, orderTotal);
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private void completeSeatedTicketPurchase(String eventId, String title, String date, String time,
+                                              String venue, List<SeatZone> seatZones,
+                                              List<Integer> selectedSeats, double totalPrice) {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) {
+            handlePaymentFailure();
+            return;
+        }
+        com.google.firebase.firestore.DocumentReference eventRef =
+                firestore.collection("events").document(eventId);
+        com.google.firebase.firestore.DocumentReference ticketRef =
+                firestore.collection("tickets").document();
+        List<String> seatLabels = new ArrayList<>();
+        List<String> seatDescriptions = new ArrayList<>();
+        for (int seatIndex : selectedSeats) {
+            int row = seatIndex / 16 + 1;
+            int number = seatIndex % 16 + 1;
+            seatLabels.add("R" + row + "-S" + number);
+            seatDescriptions.add(getString(R.string.seat_row_number, row, number));
+        }
+
+        firestore.runTransaction(transaction -> {
+            com.google.firebase.firestore.DocumentSnapshot event = transaction.get(eventRef);
+            if (!event.exists() || !"published".equals(event.getString("status"))
+                    || isEventCompleted(event.getString("date"), event.getString("time"))) {
+                throw new FirebaseFirestoreException("Događaj više nije dostupan.",
+                        FirebaseFirestoreException.Code.ABORTED);
+            }
+            Map<String, Object> tickets = (Map<String, Object>) event.get("tickets");
+            if (tickets == null || !"seated".equals(String.valueOf(tickets.get("mode")))) {
+                throw new FirebaseFirestoreException("Pogrešan tip događaja.",
+                        FirebaseFirestoreException.Code.ABORTED);
+            }
+            Set<Integer> currentlyOccupied = parseOccupiedSeats(event.get("occupiedSeats"));
+            for (int seat : selectedSeats) {
+                if (currentlyOccupied.contains(seat)) {
+                    throw new FirebaseFirestoreException("Izabrano mesto je zauzeto.",
+                            FirebaseFirestoreException.Code.ABORTED);
+                }
+            }
+            List<String> updatedOccupied = new ArrayList<>();
+            Object occupiedObject = event.get("occupiedSeats");
+            if (occupiedObject instanceof List) {
+                for (Object value : (List<?>) occupiedObject) updatedOccupied.add(String.valueOf(value));
+            }
+            updatedOccupied.addAll(seatLabels);
+            int sold = Math.max(0, readInteger(event.get("soldTickets")));
+
+            Map<String, Object> purchase = new HashMap<>();
+            purchase.put("userId", user.getUid());
+            purchase.put("eventId", eventId);
+            purchase.put("eventTitle", title);
+            purchase.put("eventDate", date);
+            purchase.put("eventTime", time);
+            purchase.put("venueName", venue);
+            purchase.put("quantity", selectedSeats.size());
+            purchase.put("totalPrice", totalPrice);
+            purchase.put("seatLabels", seatLabels);
+            purchase.put("seatDescriptions", seatDescriptions);
+            purchase.put("status", "active");
+            purchase.put("purchasedAt", FieldValue.serverTimestamp());
+            transaction.update(eventRef,
+                    "soldTickets", sold + selectedSeats.size(),
+                    "occupiedSeats", updatedOccupied,
+                    "updatedAt", FieldValue.serverTimestamp());
+            transaction.set(ticketRef, purchase);
+            return null;
+        }).addOnSuccessListener(unused -> {
+            Toast.makeText(this, R.string.payment_success, Toast.LENGTH_LONG).show();
+            handleSuccessfulPurchase();
+        }).addOnFailureListener(error -> {
+            if (error.getMessage() != null && error.getMessage().contains("zauzeto")) {
+                Toast.makeText(this, R.string.payment_seat_unavailable, Toast.LENGTH_LONG).show();
+            }
+            handlePaymentFailure();
+        });
+    }
+
+    private boolean validatePaymentForm() {
+        EditText holderInput = findViewById(R.id.paymentCardholder);
+        EditText cardInput = findViewById(R.id.paymentCardNumber);
+        EditText expiryInput = findViewById(R.id.paymentExpiry);
+        EditText cvvInput = findViewById(R.id.paymentCvv);
+        TextView generalError = findViewById(R.id.paymentError);
+        holderInput.setError(null);
+        cardInput.setError(null);
+        expiryInput.setError(null);
+        cvvInput.setError(null);
+        generalError.setVisibility(View.GONE);
+
+        String holder = holderInput.getText().toString().trim().replaceAll("\\s+", " ");
+        String card = textOf(R.id.paymentCardNumber).replace(" ", "");
+        String expiry = textOf(R.id.paymentExpiry).replace("/", "").trim();
+        String cvv = textOf(R.id.paymentCvv).trim();
+
+        boolean valid = true;
+        View firstInvalid = null;
+        if (!holder.matches("\\p{L}+(?:[ '-]\\p{L}+)+")) {
+            holderInput.setError(getString(R.string.payment_cardholder_required));
+            firstInvalid = holderInput;
+            valid = false;
+        }
+        if (selectedSavedPaymentMethod == null && !card.matches("\\d{16}")) {
+            cardInput.setError(getString(R.string.payment_card_number_invalid));
+            if (firstInvalid == null) {
+                firstInvalid = cardInput;
+            }
+            valid = false;
+        }
+        if (!expiry.matches("\\d{4}")) {
+            expiryInput.setError(getString(R.string.payment_expiry_invalid));
+            if (firstInvalid == null) {
+                firstInvalid = expiryInput;
+            }
+            valid = false;
+        } else {
+            int month = Integer.parseInt(expiry.substring(0, 2));
+            int year = 2000 + Integer.parseInt(expiry.substring(2));
+            Calendar now = Calendar.getInstance();
+            if (month < 1 || month > 12) {
+                expiryInput.setError(getString(R.string.payment_expiry_invalid));
+                if (firstInvalid == null) {
+                    firstInvalid = expiryInput;
+                }
+                valid = false;
+            } else if (year < now.get(Calendar.YEAR)
+                    || (year == now.get(Calendar.YEAR) && month < now.get(Calendar.MONTH) + 1)) {
+                expiryInput.setError(getString(R.string.payment_card_expired));
+                if (firstInvalid == null) {
+                    firstInvalid = expiryInput;
+                }
+                valid = false;
+            }
+        }
+        if (!cvv.matches("\\d{3}")) {
+            cvvInput.setError(getString(R.string.payment_cvv_invalid));
+            if (firstInvalid == null) {
+                firstInvalid = cvvInput;
+            }
+            valid = false;
+        }
+        if (firstInvalid != null) {
+            firstInvalid.requestFocus();
+        }
+        return valid;
+    }
+
+    private void setupSavedPaymentMethodSelector() {
+        selectedSavedPaymentMethod = null;
+        savedPaymentMethods.clear();
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) return;
+        firestore.collection("paymentMethods").whereEqualTo("userId", user.getUid()).get()
+                .addOnSuccessListener(snapshot -> {
+                    if (findViewById(R.id.savedPaymentSelector) == null) return;
+                    for (com.google.firebase.firestore.DocumentSnapshot document : snapshot.getDocuments()) {
+                        savedPaymentMethods.add(new SavedPaymentMethod(
+                                document.getId(),
+                                safeString(document.getString("cardholder"), ""),
+                                safeString(document.getString("last4"), ""),
+                                safeString(document.getString("expiry"), "")
+                        ));
+                    }
+                    if (!savedPaymentMethods.isEmpty()) {
+                        findViewById(R.id.savedPaymentSelector).setVisibility(View.VISIBLE);
+                        renderSavedPaymentDropdown();
+                    }
+                });
+        findViewById(R.id.savedPaymentSelected).setOnClickListener(v -> {
+            View dropdown = findViewById(R.id.savedPaymentDropdown);
+            dropdown.setVisibility(dropdown.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+        });
+    }
+
+    private void renderSavedPaymentDropdown() {
+        LinearLayout dropdown = findViewById(R.id.savedPaymentDropdown);
+        dropdown.removeAllViews();
+        for (SavedPaymentMethod method : savedPaymentMethods) {
+            TextView option = savedPaymentOption(method.displayText());
+            option.setOnClickListener(v -> selectSavedPaymentMethod(method));
+            dropdown.addView(option);
+        }
+        TextView newCard = savedPaymentOption(getString(R.string.payment_use_new));
+        newCard.setTextColor(getColor(R.color.evently_purple));
+        newCard.setOnClickListener(v -> selectSavedPaymentMethod(null));
+        dropdown.addView(newCard);
+    }
+
+    private TextView savedPaymentOption(String label) {
+        TextView option = new TextView(this);
+        option.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(46)));
+        option.setGravity(Gravity.CENTER_VERTICAL);
+        option.setPadding(dp(12), 0, dp(12), 0);
+        option.setText(label);
+        option.setTextColor(getColor(R.color.evently_ink));
+        option.setTextSize(14);
+        return option;
+    }
+
+    private void selectSavedPaymentMethod(SavedPaymentMethod method) {
+        selectedSavedPaymentMethod = method;
+        EditText holder = findViewById(R.id.paymentCardholder);
+        EditText card = findViewById(R.id.paymentCardNumber);
+        EditText expiry = findViewById(R.id.paymentExpiry);
+        EditText cvv = findViewById(R.id.paymentCvv);
+        TextView selected = findViewById(R.id.savedPaymentSelected);
+        if (method == null) {
+            selected.setText(R.string.payment_choose_saved);
+            holder.setText("");
+            card.setText("");
+            expiry.setText("");
+            holder.setEnabled(true);
+            card.setEnabled(true);
+            expiry.setEnabled(true);
+        } else {
+            selected.setText(method.displayText());
+            holder.setText(method.cardholder);
+            card.setText("•••• •••• •••• " + method.last4);
+            expiry.setText(method.expiry);
+            holder.setEnabled(false);
+            card.setEnabled(false);
+            expiry.setEnabled(false);
+        }
+        cvv.setText("");
+        findViewById(R.id.savedPaymentDropdown).setVisibility(View.GONE);
+    }
+
+    private void setupExpiryDateFormatting() {
+        EditText expiryInput = findViewById(R.id.paymentExpiry);
+        final boolean[] formatting = {false};
+        expiryInput.addTextChangedListener(new SimpleTextWatcher() {
+            @Override
+            public void afterTextChanged(Editable editable) {
+                if (formatting[0]) {
+                    return;
+                }
+                String current = editable.toString();
+                String digits = current.replaceAll("\\D", "");
+                if (digits.length() > 4) {
+                    digits = digits.substring(0, 4);
+                }
+                String formatted = digits.length() > 2
+                        ? digits.substring(0, 2) + "/" + digits.substring(2)
+                        : digits;
+                if (digits.length() == 2 && current.length() == 2) {
+                    formatted += "/";
+                }
+                if (!formatted.equals(current)) {
+                    formatting[0] = true;
+                    expiryInput.setText(formatted);
+                    expiryInput.setSelection(formatted.length());
+                    formatting[0] = false;
+                }
+            }
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private void completeTicketPurchase(String eventId, String title, String date, String time,
+                                        String venue, double unitPrice, int quantity) {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) {
+            handlePaymentFailure();
+            return;
+        }
+        com.google.firebase.firestore.DocumentReference eventRef =
+                firestore.collection("events").document(eventId);
+        com.google.firebase.firestore.DocumentReference ticketRef =
+                firestore.collection("tickets").document();
+
+        firestore.runTransaction(transaction -> {
+            com.google.firebase.firestore.DocumentSnapshot event = transaction.get(eventRef);
+            if (!event.exists() || !"published".equals(event.getString("status"))
+                    || isEventCompleted(event.getString("date"), event.getString("time"))) {
+                throw new FirebaseFirestoreException("Događaj više nije dostupan.",
+                        FirebaseFirestoreException.Code.ABORTED);
+            }
+            Object ticketsObject = event.get("tickets");
+            if (!(ticketsObject instanceof Map)) {
+                throw new FirebaseFirestoreException("Podaci o kartama nisu dostupni.",
+                        FirebaseFirestoreException.Code.ABORTED);
+            }
+            Map<String, Object> tickets = (Map<String, Object>) ticketsObject;
+            if (!"standing".equals(String.valueOf(tickets.get("mode")))) {
+                throw new FirebaseFirestoreException("Pogrešan tip događaja.",
+                        FirebaseFirestoreException.Code.ABORTED);
+            }
+            int capacity = readInteger(tickets.get("capacity"));
+            if (capacity <= 0) {
+                capacity = readInteger(event.get("venueCapacity"));
+            }
+            int sold = Math.max(0, readInteger(event.get("soldTickets")));
+            if (quantity < 1 || (capacity > 0 && sold + quantity > capacity)) {
+                throw new FirebaseFirestoreException("Nema dovoljno slobodnih karata.",
+                        FirebaseFirestoreException.Code.ABORTED);
+            }
+
+            Map<String, Object> purchase = new HashMap<>();
+            purchase.put("userId", user.getUid());
+            purchase.put("eventId", eventId);
+            purchase.put("eventTitle", title);
+            purchase.put("eventDate", date);
+            purchase.put("eventTime", time);
+            purchase.put("venueName", venue);
+            purchase.put("quantity", quantity);
+            purchase.put("unitPrice", unitPrice);
+            purchase.put("totalPrice", unitPrice * quantity);
+            purchase.put("status", "active");
+            purchase.put("purchasedAt", FieldValue.serverTimestamp());
+            transaction.update(eventRef, "soldTickets", sold + quantity, "updatedAt", FieldValue.serverTimestamp());
+            transaction.set(ticketRef, purchase);
+            return null;
+        }).addOnSuccessListener(unused -> {
+            Toast.makeText(this, R.string.payment_success, Toast.LENGTH_LONG).show();
+            handleSuccessfulPurchase();
+        }).addOnFailureListener(error -> handlePaymentFailure());
+    }
+
+    private void handlePaymentFailure() {
+        TextView button = findViewById(R.id.paymentBuyButton);
+        if (button != null) {
+            button.setEnabled(true);
+            button.setAlpha(1f);
+            button.setText(R.string.payment_buy);
+            TextView error = findViewById(R.id.paymentError);
+            error.setText(R.string.payment_failed);
+            error.setVisibility(View.VISIBLE);
+        }
+        Toast.makeText(this, R.string.payment_failed, Toast.LENGTH_LONG).show();
+    }
+
+    private void handleSuccessfulPurchase() {
+        if (selectedSavedPaymentMethod != null) {
+            showUserTicketsScreen();
+            return;
+        }
+        String card = textOf(R.id.paymentCardNumber).replace(" ", "");
+        String holder = textOf(R.id.paymentCardholder).trim();
+        String expiry = textOf(R.id.paymentExpiry).trim();
+        String last4 = card.length() >= 4 ? card.substring(card.length() - 4) : "";
+        for (SavedPaymentMethod method : savedPaymentMethods) {
+            if (method.last4.equals(last4) && method.expiry.equals(expiry)) {
+                showUserTicketsScreen();
+                return;
+            }
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.payment_save_question_title)
+                .setMessage(R.string.payment_save_question)
+                .setPositiveButton(R.string.payment_save_yes,
+                        (dialog, which) -> savePaymentMethod(holder, last4, expiry, this::showUserTicketsScreen))
+                .setNegativeButton(R.string.payment_save_no,
+                        (dialog, which) -> showUserTicketsScreen())
+                .setCancelable(false)
+                .show();
+    }
+
+    private void savePaymentMethod(String holder, String last4, String expiry, Runnable onComplete) {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) {
+            onComplete.run();
+            return;
+        }
+        Map<String, Object> method = new HashMap<>();
+        method.put("userId", user.getUid());
+        method.put("cardholder", holder);
+        method.put("last4", last4);
+        method.put("expiry", expiry);
+        method.put("token", UUID.randomUUID().toString());
+        method.put("createdAt", FieldValue.serverTimestamp());
+        firestore.collection("paymentMethods").add(method)
+                .addOnSuccessListener(reference -> {
+                    Toast.makeText(this, R.string.payment_method_saved, Toast.LENGTH_SHORT).show();
+                    onComplete.run();
+                })
+                .addOnFailureListener(error -> onComplete.run());
+    }
+
+    private void showPaymentMethodsScreen() {
+        setContentView(R.layout.activity_payment_methods);
+        applySystemBarPadding(findViewById(R.id.paymentMethodsRoot));
+        findViewById(R.id.paymentMethodsBack).setOnClickListener(v -> showProfileScreen());
+        findViewById(R.id.paymentMethodsAdd).setOnClickListener(v -> showAddPaymentMethodDialog());
+        loadPaymentMethodsScreen();
+    }
+
+    private void loadPaymentMethodsScreen() {
+        LinearLayout list = findViewById(R.id.paymentMethodsList);
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) return;
+        firestore.collection("paymentMethods").whereEqualTo("userId", user.getUid()).get()
+                .addOnSuccessListener(snapshot -> {
+                    list.removeAllViews();
+                    if (snapshot.isEmpty()) {
+                        TextView empty = userEventText(getString(R.string.payment_methods_empty), 15,
+                                R.color.evently_muted, false);
+                        empty.setGravity(Gravity.CENTER);
+                        empty.setBackgroundResource(R.drawable.admin_event_card_background);
+                        empty.setPadding(dp(18), dp(30), dp(18), dp(30));
+                        list.addView(empty);
+                        return;
+                    }
+                    for (com.google.firebase.firestore.DocumentSnapshot document : snapshot.getDocuments()) {
+                        addPaymentMethodCard(list, new SavedPaymentMethod(
+                                document.getId(),
+                                safeString(document.getString("cardholder"), ""),
+                                safeString(document.getString("last4"), ""),
+                                safeString(document.getString("expiry"), "")
+                        ));
+                    }
+                })
+                .addOnFailureListener(this::showFriendlyError);
+    }
+
+    private void addPaymentMethodCard(LinearLayout list, SavedPaymentMethod method) {
+        LinearLayout card = new LinearLayout(this);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(0, 0, 0, dp(12));
+        card.setLayoutParams(params);
+        card.setBackgroundResource(R.drawable.admin_event_card_background);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(18), dp(16), dp(14), dp(16));
+        LinearLayout info = new LinearLayout(this);
+        info.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+        info.setOrientation(LinearLayout.VERTICAL);
+        info.addView(userEventText("•••• •••• •••• " + method.last4, 16, R.color.evently_ink, true));
+        TextView meta = userEventText(method.cardholder + " • " + method.expiry,
+                13, R.color.evently_muted, false);
+        meta.setPadding(0, dp(5), 0, 0);
+        info.addView(meta);
+        TextView delete = userEventText(getString(R.string.payment_method_delete), 13,
+                R.color.evently_error, true);
+        delete.setPadding(dp(12), dp(10), dp(12), dp(10));
+        delete.setOnClickListener(v -> firestore.collection("paymentMethods").document(method.id).delete()
+                .addOnSuccessListener(unused -> {
+                    Toast.makeText(this, R.string.payment_method_deleted, Toast.LENGTH_SHORT).show();
+                    loadPaymentMethodsScreen();
+                }).addOnFailureListener(this::showFriendlyError));
+        card.addView(info);
+        card.addView(delete);
+        list.addView(card);
+    }
+
+    private void showAddPaymentMethodDialog() {
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(22), dp(8), dp(22), 0);
+        EditText holder = dialogInput(getString(R.string.payment_cardholder),
+                android.text.InputType.TYPE_CLASS_TEXT);
+        EditText card = dialogInput(getString(R.string.payment_card_number),
+                android.text.InputType.TYPE_CLASS_NUMBER);
+        EditText expiry = dialogInput(getString(R.string.payment_expiry),
+                android.text.InputType.TYPE_CLASS_DATETIME);
+        form.addView(holder);
+        form.addView(card);
+        form.addView(expiry);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.payment_methods_add)
+                .setView(form)
+                .setPositiveButton(R.string.payment_save_yes, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        dialog.setOnShowListener(unused -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    String holderValue = holder.getText().toString().trim();
+                    String cardValue = card.getText().toString().replace(" ", "");
+                    String expiryValue = expiry.getText().toString().trim();
+                    boolean valid = true;
+                    if (!holderValue.matches("\\p{L}+(?:[ '-]\\p{L}+)+")) {
+                        holder.setError(getString(R.string.payment_cardholder_required));
+                        valid = false;
+                    }
+                    if (!cardValue.matches("\\d{16}")) {
+                        card.setError(getString(R.string.payment_card_number_invalid));
+                        valid = false;
+                    }
+                    if (!isFutureExpiry(expiryValue)) {
+                        expiry.setError(getString(R.string.payment_expiry_invalid));
+                        valid = false;
+                    }
+                    if (!valid) return;
+                    savePaymentMethod(holderValue, cardValue.substring(12), normalizeExpiry(expiryValue), () -> {
+                        dialog.dismiss();
+                        loadPaymentMethodsScreen();
+                    });
+                }));
+        dialog.show();
+    }
+
+    private EditText dialogInput(String hint, int inputType) {
+        EditText input = new EditText(this);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(54));
+        params.setMargins(0, dp(10), 0, 0);
+        input.setLayoutParams(params);
+        input.setBackgroundResource(R.drawable.create_event_input_background);
+        input.setHint(hint);
+        input.setInputType(inputType);
+        input.setPadding(dp(14), 0, dp(14), 0);
+        return input;
+    }
+
+    private String normalizeExpiry(String value) {
+        String digits = value.replaceAll("\\D", "");
+        return digits.length() == 4 ? digits.substring(0, 2) + "/" + digits.substring(2) : value;
+    }
+
+    private boolean isFutureExpiry(String value) {
+        String digits = value.replaceAll("\\D", "");
+        if (!digits.matches("\\d{4}")) return false;
+        int month = Integer.parseInt(digits.substring(0, 2));
+        int year = 2000 + Integer.parseInt(digits.substring(2));
+        Calendar now = Calendar.getInstance();
+        return month >= 1 && month <= 12
+                && (year > now.get(Calendar.YEAR)
+                || (year == now.get(Calendar.YEAR) && month >= now.get(Calendar.MONTH) + 1));
+    }
+
+    private void showUserTicketsScreen() {
+        setContentView(R.layout.activity_user_tickets);
+        applySystemBarPadding(findViewById(R.id.userTicketsRoot));
+        findViewById(R.id.navTicketsHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
+        findViewById(R.id.navTicketsEvents).setOnClickListener(v -> showUserEventsScreen("all"));
+        findViewById(R.id.navTicketsProfile).setOnClickListener(v -> showProfileScreen());
+        loadUserTickets();
+    }
+
+    private void loadUserTickets() {
+        LinearLayout list = findViewById(R.id.userTicketsList);
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) {
+            addUserTicketsEmptyState(list);
+            return;
+        }
+        firestore.collection("tickets").whereEqualTo("userId", user.getUid()).get()
+                .addOnSuccessListener(snapshot -> {
+                    list.removeAllViews();
+                    if (snapshot.isEmpty()) {
+                        addUserTicketsEmptyState(list);
+                        return;
+                    }
+                    Map<String, UserTicketGroup> groups = new LinkedHashMap<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot ticket : snapshot.getDocuments()) {
+                        String eventId = safeString(ticket.getString("eventId"), ticket.getId());
+                        UserTicketGroup group = groups.get(eventId);
+                        if (group == null) {
+                            group = new UserTicketGroup();
+                            group.title = safeString(ticket.getString("eventTitle"), "Događaj");
+                            group.date = safeString(ticket.getString("eventDate"), "");
+                            group.time = safeString(ticket.getString("eventTime"), "");
+                            group.venue = safeString(ticket.getString("venueName"), "");
+                            groups.put(eventId, group);
+                        }
+                        group.quantity += Math.max(1, readInteger(ticket.get("quantity")));
+                        group.totalPrice += parseTicketPrice(ticket.get("totalPrice"));
+                        Object descriptions = ticket.get("seatDescriptions");
+                        if (descriptions instanceof List) {
+                            for (Object description : (List<?>) descriptions) {
+                                String value = String.valueOf(description);
+                                if (!group.seatDescriptions.contains(value)) {
+                                    group.seatDescriptions.add(value);
+                                }
+                            }
+                        }
+                    }
+                    for (UserTicketGroup group : groups.values()) {
+                        addUserTicketCard(list, group.title, group.date, group.time, group.venue,
+                                group.quantity, group.totalPrice, group.seatDescriptions);
+                    }
+                })
+                .addOnFailureListener(error -> {
+                    addUserTicketsEmptyState(list);
+                    showFriendlyError(error);
+                });
+    }
+
+    private void addUserTicketsEmptyState(LinearLayout list) {
+        list.removeAllViews();
+        TextView empty = userEventText(getString(R.string.my_tickets_empty), 15, R.color.evently_muted, false);
+        empty.setBackgroundResource(R.drawable.admin_event_card_background);
+        empty.setGravity(Gravity.CENTER);
+        empty.setPadding(dp(20), dp(34), dp(20), dp(34));
+        list.addView(empty);
+    }
+
+    private void addUserTicketCard(LinearLayout list, String title, String date, String time,
+                                   String venue, int quantity, Object totalValue,
+                                   Object seatDescriptionsObject) {
+        LinearLayout card = new LinearLayout(this);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(0, 0, 0, dp(14));
+        card.setLayoutParams(params);
+        card.setBackgroundResource(R.drawable.admin_event_card_background);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(18), dp(18), dp(18), dp(18));
+        TextView titleView = userEventText(title, 19, R.color.evently_ink, true);
+        TextView meta = userEventText(date + (time.isEmpty() ? "" : " • " + time)
+                + (venue.isEmpty() ? "" : "\n" + venue), 14, R.color.evently_muted, false);
+        meta.setPadding(0, dp(8), 0, 0);
+        TextView seatsView = null;
+        if (seatDescriptionsObject instanceof List && !((List<?>) seatDescriptionsObject).isEmpty()) {
+            StringBuilder seats = new StringBuilder(getString(R.string.payment_selected_seats));
+            for (Object description : (List<?>) seatDescriptionsObject) {
+                seats.append("\n").append(String.valueOf(description));
+            }
+            seatsView = userEventText(seats.toString(), 13, R.color.evently_muted, false);
+            seatsView.setPadding(0, dp(10), 0, 0);
+        }
+        LinearLayout footer = new LinearLayout(this);
+        footer.setPadding(0, dp(16), 0, 0);
+        TextView count = userEventText(getString(R.string.my_tickets_quantity, quantity), 14, R.color.evently_purple, true);
+        count.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView total = userEventText(formatRsd(parseTicketPrice(totalValue)), 15, R.color.evently_ink, true);
+        footer.addView(count);
+        footer.addView(total);
+        card.addView(titleView);
+        card.addView(meta);
+        if (seatsView != null) card.addView(seatsView);
+        card.addView(footer);
+        list.addView(card);
     }
 
     @SuppressWarnings("unchecked")
@@ -1002,9 +2056,24 @@ public class MainActivity extends AppCompatActivity {
         if ("seated".equals(safeString((String) tickets.get("mode"), ""))
                 && tickets.get("zonePrices") instanceof Map) {
             Map<String, Object> prices = (Map<String, Object>) tickets.get("zonePrices");
-            addTicketDetailRowTo(list, "VIP", priceText(prices.get("vip"), prices.get("VIP")));
-            addTicketDetailRowTo(list, "Parter", priceText(prices.get("parter"), prices.get("Parter")));
-            addTicketDetailRowTo(list, "Balkon", priceText(prices.get("balcony"), prices.get("Balkon")));
+            Object definitionsObject = tickets.get("zoneDefinitions");
+            if (definitionsObject instanceof List) {
+                for (Object item : (List<?>) definitionsObject) {
+                    if (!(item instanceof Map)) continue;
+                    Map<String, Object> definition = (Map<String, Object>) item;
+                    String key = cleanValue(definition.get("key"));
+                    String name = cleanValue(definition.get("name"));
+                    int startRow = readInteger(definition.get("startRow"));
+                    int endRow = readInteger(definition.get("endRow"));
+                    addTicketDetailRowTo(list,
+                            name + " (" + startRow + "–" + endRow + ". red)",
+                            priceText(prices.get(key)));
+                }
+            } else {
+                addTicketDetailRowTo(list, "VIP", priceText(prices.get("vip"), prices.get("VIP")));
+                addTicketDetailRowTo(list, "Parter", priceText(prices.get("parter"), prices.get("Parter")));
+                addTicketDetailRowTo(list, "Balkon", priceText(prices.get("balcony"), prices.get("Balkon")));
+            }
         } else {
             addTicketDetailRowTo(list, "Regularna karta", priceText(tickets.get("price")));
         }
@@ -1057,7 +2126,7 @@ public class MainActivity extends AppCompatActivity {
             spannable.setSpan(new ClickableSpan() {
                 @Override
                 public void onClick(View widget) {
-                    Toast.makeText(MainActivity.this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show();
+                    showUserTicketsScreen();
                 }
             }, start, start + 4, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
@@ -1722,6 +2791,8 @@ public class MainActivity extends AppCompatActivity {
             homeNav.setOnClickListener(v -> showHomeScreen(currentFirstName));
         }
         findViewById(R.id.profileNavEvents).setOnClickListener(v -> showUserEventsScreen("all"));
+        findViewById(R.id.profileNavTickets).setOnClickListener(v -> showUserTicketsScreen());
+        findViewById(R.id.profileMenuPayment).setOnClickListener(v -> showPaymentMethodsScreen());
         findViewById(R.id.profileViewAllUpcoming).setOnClickListener(v -> {
         });
         findViewById(R.id.logoutButton).setOnClickListener(v -> logoutUser());
@@ -2401,6 +3472,29 @@ public class MainActivity extends AppCompatActivity {
         return getPasswordScore(password) == 5;
     }
 
+    private List<SeatZone> buildSeatZones(long capacity) {
+        int totalRows = Math.max(1, (int) Math.ceil(capacity / 16d));
+        List<SeatZone> zones = new ArrayList<>();
+        zones.add(new SeatZone("vip", "VIP", 1, Math.min(10, totalRows)));
+        if (totalRows <= 10) return zones;
+
+        int parterEnd = Math.min(30, totalRows);
+        zones.add(new SeatZone("parter", "Parter", 11, parterEnd));
+        if (totalRows <= 30) return zones;
+
+        int balconyStart = Math.max(31, totalRows - 19);
+        int start = 31;
+        int zoneNumber = 1;
+        while (start < balconyStart) {
+            int end = Math.min(start + 19, balconyStart - 1);
+            zones.add(new SeatZone("zone_" + zoneNumber, "Zona " + zoneNumber, start, end));
+            start = end + 1;
+            zoneNumber++;
+        }
+        zones.add(new SeatZone("balcony", "Balkon", balconyStart, totalRows));
+        return zones;
+    }
+
     private void applySystemBarPadding(View rootView) {
         ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -2431,6 +3525,53 @@ public class MainActivity extends AppCompatActivity {
 
         UserUpcomingTicket(String eventId) {
             this.eventId = eventId;
+        }
+    }
+
+    private static class UserTicketGroup {
+        String title = "";
+        String date = "";
+        String time = "";
+        String venue = "";
+        int quantity;
+        double totalPrice;
+        final List<String> seatDescriptions = new ArrayList<>();
+    }
+
+    private static class SeatZone {
+        final String key;
+        final String name;
+        final int startRow;
+        final int endRow;
+        double price;
+
+        SeatZone(String key, String name, int startRow, int endRow) {
+            this.key = key;
+            this.name = name;
+            this.startRow = startRow;
+            this.endRow = endRow;
+        }
+
+        boolean containsRow(int row) {
+            return row >= startRow && row <= endRow;
+        }
+    }
+
+    private static class SavedPaymentMethod {
+        final String id;
+        final String cardholder;
+        final String last4;
+        final String expiry;
+
+        SavedPaymentMethod(String id, String cardholder, String last4, String expiry) {
+            this.id = id;
+            this.cardholder = cardholder;
+            this.last4 = last4;
+            this.expiry = expiry;
+        }
+
+        String displayText() {
+            return "•••• " + last4 + " • " + expiry;
         }
     }
 

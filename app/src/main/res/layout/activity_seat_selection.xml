@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/seatSelectionRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/evently_very_light_lavender"
+    android:clipToPadding="false"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="18dp"
+        android:paddingTop="52dp"
+        android:paddingEnd="18dp"
+        android:paddingBottom="32dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/seatSelectionBack"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/admin_event_details_icon_button"
+                android:gravity="center"
+                android:text="‹"
+                android:textColor="@color/evently_ink"
+                android:textSize="30sp" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/seat_selection_title" android:textColor="@color/evently_ink" android:textSize="24sp" android:textStyle="bold" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="@string/seat_selection_subtitle" android:textColor="@color/evently_muted" android:textSize="13sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/seatSelectionEventTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:textColor="@color/evently_ink"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:orientation="horizontal">
+            <View android:layout_width="18dp" android:layout_height="18dp" android:background="@drawable/seat_free_background" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="@string/seat_free" android:textColor="@color/evently_muted" android:textSize="12sp" />
+            <View android:layout_width="18dp" android:layout_height="18dp" android:layout_marginStart="18dp" android:background="@drawable/seat_occupied_background" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="@string/seat_occupied" android:textColor="@color/evently_muted" android:textSize="12sp" />
+            <View android:layout_width="18dp" android:layout_height="18dp" android:layout_marginStart="18dp" android:background="@drawable/seat_selected_background" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="@string/seat_selected" android:textColor="@color/evently_muted" android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/venueOverviewContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/admin_event_card_background"
+            android:orientation="vertical"
+            android:padding="12dp">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/seat_map_hint"
+                android:textColor="@color/evently_muted"
+                android:textSize="13sp" />
+            <com.example.evently.VenueOverviewView
+                android:id="@+id/venueOverviewMap"
+                android:layout_width="match_parent"
+                android:layout_height="390dp"
+                android:layout_marginTop="4dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/seatDetailContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+            <TextView
+                android:id="@+id/seatZoneHeading"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:gravity="center"
+                android:textColor="@color/evently_ink"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginStart="54dp"
+                android:layout_marginTop="14dp"
+                android:layout_marginEnd="54dp"
+                android:background="@drawable/seat_stage_background"
+                android:gravity="center"
+                android:text="@string/seat_stage"
+                android:textColor="@color/white"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/admin_event_card_background"
+                android:fillViewport="true"
+                android:overScrollMode="never"
+                android:padding="12dp"
+                android:scrollbars="none">
+                <com.example.evently.SeatMapView
+                    android:id="@+id/seatMap"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </HorizontalScrollView>
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/seat_selected_title"
+            android:textColor="@color/evently_ink"
+            android:textSize="19sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/selectedSeatsList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical" />
+
+        <LinearLayout
+            android:id="@+id/seatSelectionTotalRow"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/admin_event_card_background"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:visibility="gone">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/ticket_purchase_total" android:textColor="@color/evently_ink" android:textSize="15sp" android:textStyle="bold" />
+            <TextView android:id="@+id/seatSelectionTotal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/evently_purple" android:textSize="18sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/seatSelectionContinue"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="20dp"
+            android:alpha="0.55"
+            android:background="@drawable/admin_events_primary_button"
+            android:enabled="false"
+            android:gravity="center"
+            android:text="@string/ticket_purchase_continue"
+            android:textColor="@color/white"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</ScrollView>
