@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/eventTicketsRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/evently_very_light_lavender"
+    android:clipToPadding="false">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingBottom="30dp">
+        <FrameLayout android:layout_width="match_parent" android:layout_height="230dp">
+            <ImageView android:id="@+id/eventTicketsHero" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/home_hero_background" android:scaleType="centerCrop" />
+            <TextView android:id="@+id/eventTicketsBack" android:layout_width="46dp" android:layout_height="46dp" android:layout_gravity="top|start" android:layout_marginStart="20dp" android:layout_marginTop="52dp" android:background="@drawable/admin_event_details_icon_button" android:gravity="center" android:text="‹" android:textColor="@color/evently_ink" android:textSize="30sp" />
+        </FrameLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="22dp" android:paddingTop="20dp">
+            <TextView android:id="@+id/eventTicketsEventTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/evently_ink" android:textSize="26sp" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="@string/event_tickets_subtitle" android:textColor="@color/evently_muted" android:textSize="14sp" />
+            <LinearLayout android:id="@+id/eventTicketsList" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:orientation="vertical" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

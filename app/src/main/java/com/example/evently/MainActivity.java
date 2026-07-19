@@ -3,6 +3,7 @@ package com.example.evently;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Bitmap;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -46,6 +47,9 @@ import com.google.firebase.auth.UserProfileChangeRequest;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.MultiFormatWriter;
+import com.google.zxing.common.BitMatrix;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -2083,6 +2087,7 @@ public class MainActivity extends AppCompatActivity {
                         UserTicketGroup group = groups.get(eventId);
                         if (group == null) {
                             group = new UserTicketGroup();
+                            group.eventId = eventId;
                             group.title = safeString(ticket.getString("eventTitle"), "Događaj");
                             group.date = safeString(ticket.getString("eventDate"), "");
                             group.time = safeString(ticket.getString("eventTime"), "");
@@ -2102,7 +2107,7 @@ public class MainActivity extends AppCompatActivity {
                         }
                     }
                     for (UserTicketGroup group : groups.values()) {
-                        addUserTicketCard(list, group.title, group.date, group.time, group.venue,
+                        addUserTicketCard(list, group.eventId, group.title, group.date, group.time, group.venue,
                                 group.quantity, group.totalPrice, group.seatDescriptions);
                     }
                 })
@@ -2121,7 +2126,7 @@ public class MainActivity extends AppCompatActivity {
         list.addView(empty);
     }
 
-    private void addUserTicketCard(LinearLayout list, String title, String date, String time,
+    private void addUserTicketCard(LinearLayout list, String eventId, String title, String date, String time,
                                    String venue, int quantity, Object totalValue,
                                    Object seatDescriptionsObject) {
         LinearLayout card = new LinearLayout(this);
@@ -2131,6 +2136,9 @@ public class MainActivity extends AppCompatActivity {
         card.setBackgroundResource(R.drawable.admin_event_card_background);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(18), dp(18), dp(18), dp(18));
+        card.setClickable(true);
+        card.setFocusable(true);
+        card.setOnClickListener(v -> showEventTicketsScreen(eventId));
         TextView titleView = userEventText(title, 19, R.color.evently_ink, true);
         TextView meta = userEventText(date + (time.isEmpty() ? "" : " • " + time)
                 + (venue.isEmpty() ? "" : "\n" + venue), 14, R.color.evently_muted, false);
@@ -2156,6 +2164,133 @@ public class MainActivity extends AppCompatActivity {
         if (seatsView != null) card.addView(seatsView);
         card.addView(footer);
         list.addView(card);
+    }
+
+    private void showEventTicketsScreen(String eventId) {
+        setContentView(R.layout.activity_event_tickets);
+        applySystemBarPadding(findViewById(R.id.eventTicketsRoot));
+        findViewById(R.id.eventTicketsBack).setOnClickListener(v -> showUserTicketsScreen());
+        firestore.collection("events").document(eventId).get()
+                .addOnSuccessListener(event -> {
+                    if (!event.exists()) {
+                        showUserTicketsScreen();
+                        return;
+                    }
+                    String title = safeString(event.getString("title"), "Događaj");
+                    String imageUri = event.getString("imageUri");
+                    String venue = safeString(event.getString("venueName"), "Lokacija nije dodata");
+                    String city = safeString(event.getString("venueCity"), "");
+                    String location = venue + (city.isEmpty() ? "" : ", " + city);
+                    int capacity = Math.max(1, readInteger(event.get("venueCapacity")));
+                    List<SeatZone> zones = buildSeatZones(capacity);
+                    ((TextView) findViewById(R.id.eventTicketsEventTitle)).setText(title);
+                    bindEventImage(findViewById(R.id.eventTicketsHero), imageUri, dp(36));
+                    loadIndividualTickets(eventId, title, imageUri, location, zones);
+                })
+                .addOnFailureListener(this::showFriendlyError);
+    }
+
+    private void loadIndividualTickets(String eventId, String title, String imageUri,
+                                       String location, List<SeatZone> zones) {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) return;
+        LinearLayout list = findViewById(R.id.eventTicketsList);
+        firestore.collection("tickets").whereEqualTo("userId", user.getUid()).get()
+                .addOnSuccessListener(snapshot -> {
+                    list.removeAllViews();
+                    int ticketNumber = 1;
+                    for (com.google.firebase.firestore.DocumentSnapshot document : snapshot.getDocuments()) {
+                        if (!eventId.equals(document.getString("eventId"))) continue;
+                        int quantity = Math.max(1, readInteger(document.get("quantity")));
+                        List<?> labels = document.get("seatLabels") instanceof List
+                                ? (List<?>) document.get("seatLabels") : new ArrayList<>();
+                        List<?> descriptions = document.get("seatDescriptions") instanceof List
+                                ? (List<?>) document.get("seatDescriptions") : new ArrayList<>();
+                        for (int i = 0; i < quantity; i++) {
+                            String label = i < labels.size() ? String.valueOf(labels.get(i)) : "";
+                            String description = i < descriptions.size()
+                                    ? String.valueOf(descriptions.get(i))
+                                    : getString(R.string.ticket_general_admission);
+                            int[] seatPosition = parseSeatPosition(label);
+                            String section = getString(R.string.ticket_general_admission);
+                            if (seatPosition[0] > 0) {
+                                SeatZone zone = seatZoneForRow(zones, seatPosition[0]);
+                                section = zone.name + " " + seatSectionLabel(seatPosition[1]);
+                            }
+                            IndividualTicket ticket = new IndividualTicket(
+                                    eventId, document.getId() + "-" + i, title, imageUri,
+                                    section, description, location, ticketNumber++
+                            );
+                            addIndividualTicketCard(list, ticket);
+                        }
+                    }
+                })
+                .addOnFailureListener(this::showFriendlyError);
+    }
+
+    private int[] parseSeatPosition(String label) {
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("R(\\d+)-S(\\d+)", java.util.regex.Pattern.CASE_INSENSITIVE)
+                .matcher(label);
+        if (!matcher.matches()) return new int[]{0, 0};
+        return new int[]{
+                Integer.parseInt(matcher.group(1)),
+                Integer.parseInt(matcher.group(2))
+        };
+    }
+
+    private void addIndividualTicketCard(LinearLayout list, IndividualTicket ticket) {
+        LinearLayout card = new LinearLayout(this);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(0, 0, 0, dp(12));
+        card.setLayoutParams(params);
+        card.setBackgroundResource(R.drawable.admin_event_card_background);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(18), dp(16), dp(18), dp(16));
+        card.setClickable(true);
+        card.setFocusable(true);
+        card.setOnClickListener(v -> showFullscreenTicket(ticket));
+        TextView number = userEventText(getString(R.string.ticket_number, ticket.number),
+                17, R.color.evently_ink, true);
+        TextView section = userEventText(ticket.section, 14, R.color.evently_purple, true);
+        section.setPadding(0, dp(8), 0, 0);
+        TextView seat = userEventText(ticket.seatDescription, 14, R.color.evently_muted, false);
+        seat.setPadding(0, dp(5), 0, 0);
+        card.addView(number);
+        card.addView(section);
+        card.addView(seat);
+        list.addView(card);
+    }
+
+    private void showFullscreenTicket(IndividualTicket ticket) {
+        setContentView(R.layout.activity_ticket_fullscreen);
+        applySystemBarPadding(findViewById(R.id.ticketFullscreenRoot));
+        findViewById(R.id.ticketFullscreenBack).setOnClickListener(v ->
+                showEventTicketsScreen(ticket.eventId));
+        bindEventImage(findViewById(R.id.ticketFullscreenHero), ticket.imageUri, dp(36));
+        ((TextView) findViewById(R.id.ticketFullscreenTitle)).setText(ticket.eventTitle);
+        ((TextView) findViewById(R.id.ticketFullscreenSection)).setText(ticket.section);
+        ((TextView) findViewById(R.id.ticketFullscreenSeat)).setText(ticket.seatDescription);
+        ((TextView) findViewById(R.id.ticketFullscreenLocation)).setText(
+                getString(R.string.ticket_location, ticket.location));
+        ((ImageView) findViewById(R.id.ticketQrCode)).setImageBitmap(
+                createQrBitmap("EVENTLY|" + ticket.eventId + "|" + ticket.uniqueCode, 720));
+    }
+
+    private Bitmap createQrBitmap(String content, int size) {
+        try {
+            BitMatrix matrix = new MultiFormatWriter().encode(
+                    content, BarcodeFormat.QR_CODE, size, size);
+            Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.RGB_565);
+            for (int x = 0; x < size; x++) {
+                for (int y = 0; y < size; y++) {
+                    bitmap.setPixel(x, y, matrix.get(x, y) ? Color.BLACK : Color.WHITE);
+                }
+            }
+            return bitmap;
+        } catch (Exception error) {
+            return Bitmap.createBitmap(1, 1, Bitmap.Config.RGB_565);
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -3644,6 +3779,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private static class UserTicketGroup {
+        String eventId = "";
         String title = "";
         String date = "";
         String time = "";
@@ -3651,6 +3787,29 @@ public class MainActivity extends AppCompatActivity {
         int quantity;
         double totalPrice;
         final List<String> seatDescriptions = new ArrayList<>();
+    }
+
+    private static class IndividualTicket {
+        final String eventId;
+        final String uniqueCode;
+        final String eventTitle;
+        final String imageUri;
+        final String section;
+        final String seatDescription;
+        final String location;
+        final int number;
+
+        IndividualTicket(String eventId, String uniqueCode, String eventTitle, String imageUri,
+                         String section, String seatDescription, String location, int number) {
+            this.eventId = eventId;
+            this.uniqueCode = uniqueCode;
+            this.eventTitle = eventTitle;
+            this.imageUri = imageUri;
+            this.section = section;
+            this.seatDescription = seatDescription;
+            this.location = location;
+            this.number = number;
+        }
     }
 
     private static class SeatZone {
