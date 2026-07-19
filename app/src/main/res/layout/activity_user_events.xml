@@ -122,7 +122,7 @@
         <include android:id="@+id/navUserEventsHome" layout="@layout/item_nav_home" />
         <include layout="@layout/item_nav_events_active" />
         <include android:id="@+id/navUserEventsTickets" layout="@layout/item_nav_tickets" />
-        <include layout="@layout/item_nav_favorites" />
+        <include android:id="@+id/navUserEventsFavorites" layout="@layout/item_nav_favorites" />
         <include android:id="@+id/navUserEventsProfile" layout="@layout/item_nav_profile" />
     </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

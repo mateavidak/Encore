@@ -338,6 +338,11 @@
     <string name="payment_method_saved">Kartica je sačuvana.</string>
     <string name="payment_method_deleted">Kartica je uklonjena.</string>
     <string name="payment_method_delete">Ukloni</string>
+    <string name="favorites_title">Omiljeno</string>
+    <string name="favorites_subtitle">Događaji koje želiš da sačuvaš.</string>
+    <string name="favorites_empty">Još nemaš omiljenih događaja.</string>
+    <string name="favorite_add">Dodaj u omiljeno</string>
+    <string name="favorite_remove">Ukloni iz omiljenog</string>
     <string-array name="event_categories">
         <item>koncert</item>
         <item>predstava</item>

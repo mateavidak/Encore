@@ -16,7 +16,7 @@
         <include android:id="@+id/navTicketsHome" layout="@layout/item_nav_home_inactive" />
         <include android:id="@+id/navTicketsEvents" layout="@layout/item_nav_search" />
         <include layout="@layout/item_nav_tickets_active" />
-        <include layout="@layout/item_nav_favorites" />
+        <include android:id="@+id/navTicketsFavorites" layout="@layout/item_nav_favorites" />
         <include android:id="@+id/navTicketsProfile" layout="@layout/item_nav_profile" />
     </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>
