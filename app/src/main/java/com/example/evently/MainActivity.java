@@ -1108,7 +1108,8 @@ public class MainActivity extends AppCompatActivity {
             }
             Set<Integer> occupiedSeats = parseOccupiedSeats(occupiedSeatsObject);
             buyButton.setOnClickListener(v -> showSeatSelectionScreen(
-                    eventId, title, Math.max(1, venueCapacity), seatZones, occupiedSeats));
+                    eventId, title, date, time, venue, Math.max(1, venueCapacity),
+                    seatZones, occupiedSeats, new java.util.HashSet<>()));
         } else {
             buyButton.setOnClickListener(v ->
                     Toast.makeText(this, R.string.user_event_buy_coming_soon, Toast.LENGTH_SHORT).show());
@@ -1138,8 +1139,10 @@ public class MainActivity extends AppCompatActivity {
         return occupied;
     }
 
-    private void showSeatSelectionScreen(String eventId, String title, int capacity,
-                                         List<SeatZone> seatZones, Set<Integer> occupiedSeats) {
+    private void showSeatSelectionScreen(String eventId, String title, String date, String time,
+                                         String venue, int capacity,
+                                         List<SeatZone> seatZones, Set<Integer> occupiedSeats,
+                                         Set<Integer> initialSelection) {
         setContentView(R.layout.activity_seat_selection);
         applySystemBarPadding(findViewById(R.id.seatSelectionRoot));
         findViewById(R.id.seatSelectionBack).setOnClickListener(v -> {
@@ -1154,8 +1157,14 @@ public class MainActivity extends AppCompatActivity {
         });
         ((TextView) findViewById(R.id.seatSelectionEventTitle)).setText(title);
         SeatMapView seatMap = findViewById(R.id.seatMap);
+        Set<Integer> currentSelection = new java.util.HashSet<>();
         seatMap.configure(capacity, occupiedSeats,
-                selectedSeats -> renderSelectedSeats(seatMap, selectedSeats, seatZones));
+                selectedSeats -> {
+                    currentSelection.clear();
+                    currentSelection.addAll(selectedSeats);
+                    renderSelectedSeats(seatMap, selectedSeats, seatZones);
+                });
+        seatMap.setSelectedSeats(initialSelection);
         VenueOverviewView overviewMap = findViewById(R.id.venueOverviewMap);
         List<String> zoneNames = new ArrayList<>();
         for (SeatZone zone : seatZones) zoneNames.add(zone.name);
@@ -1172,9 +1181,13 @@ public class MainActivity extends AppCompatActivity {
                     ((android.widget.ScrollView) findViewById(R.id.seatSelectionRoot))
                             .scrollTo(0, 0));
         });
-        renderSelectedSeats(seatMap, new java.util.HashSet<>(), seatZones);
-        findViewById(R.id.seatSelectionContinue).setOnClickListener(v ->
-                Toast.makeText(this, R.string.seat_continue_coming_soon, Toast.LENGTH_SHORT).show());
+        renderSelectedSeats(seatMap, currentSelection, seatZones);
+        findViewById(R.id.seatSelectionContinue).setOnClickListener(v -> {
+            if (!currentSelection.isEmpty()) {
+                showSeatedPaymentScreen(eventId, title, date, time, venue,
+                        capacity, seatZones, occupiedSeats, currentSelection);
+            }
+        });
     }
 
     private void renderSelectedSeats(SeatMapView seatMap, Set<Integer> selectedSeats,
@@ -1356,6 +1369,129 @@ public class MainActivity extends AppCompatActivity {
             buyButton.setAlpha(0.65f);
             buyButton.setText(R.string.payment_processing);
             completeTicketPurchase(eventId, title, date, time, venue, unitPrice, quantity);
+        });
+    }
+
+    private void showSeatedPaymentScreen(String eventId, String title, String date, String time,
+                                         String venue, int capacity, List<SeatZone> seatZones,
+                                         Set<Integer> occupiedSeats, Set<Integer> selectedSeats) {
+        setContentView(R.layout.activity_payment);
+        applySystemBarPadding(findViewById(R.id.paymentRoot));
+        Set<Integer> selectionCopy = new java.util.HashSet<>(selectedSeats);
+        findViewById(R.id.paymentBack).setOnClickListener(v ->
+                showSeatSelectionScreen(eventId, title, date, time, venue, capacity,
+                        seatZones, occupiedSeats, selectionCopy));
+
+        List<Integer> sortedSeats = new ArrayList<>(selectionCopy);
+        sortedSeats.sort(Integer::compareTo);
+        double total = 0;
+        StringBuilder seatSummary = new StringBuilder();
+        for (int seatIndex : sortedSeats) {
+            int row = seatIndex / 16 + 1;
+            int number = seatIndex % 16 + 1;
+            SeatZone zone = seatZoneForRow(seatZones, row);
+            total += zone.price;
+            if (seatSummary.length() > 0) seatSummary.append("\n");
+            seatSummary.append(getString(R.string.seat_row_number, row, number))
+                    .append(" • ").append(zone.name).append(" ")
+                    .append(seatSectionLabel(number));
+        }
+        final double orderTotal = total;
+        ((TextView) findViewById(R.id.paymentEventTitle)).setText(title);
+        ((TextView) findViewById(R.id.paymentOrderSummary)).setText(
+                getString(R.string.my_tickets_quantity, sortedSeats.size())
+                        + "\n" + getString(R.string.payment_selected_seats)
+                        + "\n" + seatSummary);
+        ((TextView) findViewById(R.id.paymentTotal)).setText(formatRsd(orderTotal));
+        setupExpiryDateFormatting();
+
+        TextView buyButton = findViewById(R.id.paymentBuyButton);
+        buyButton.setOnClickListener(v -> {
+            if (!validatePaymentForm()) return;
+            buyButton.setEnabled(false);
+            buyButton.setAlpha(0.65f);
+            buyButton.setText(R.string.payment_processing);
+            completeSeatedTicketPurchase(eventId, title, date, time, venue,
+                    seatZones, sortedSeats, orderTotal);
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private void completeSeatedTicketPurchase(String eventId, String title, String date, String time,
+                                              String venue, List<SeatZone> seatZones,
+                                              List<Integer> selectedSeats, double totalPrice) {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) {
+            handlePaymentFailure();
+            return;
+        }
+        com.google.firebase.firestore.DocumentReference eventRef =
+                firestore.collection("events").document(eventId);
+        com.google.firebase.firestore.DocumentReference ticketRef =
+                firestore.collection("tickets").document();
+        List<String> seatLabels = new ArrayList<>();
+        List<String> seatDescriptions = new ArrayList<>();
+        for (int seatIndex : selectedSeats) {
+            int row = seatIndex / 16 + 1;
+            int number = seatIndex % 16 + 1;
+            seatLabels.add("R" + row + "-S" + number);
+            seatDescriptions.add(getString(R.string.seat_row_number, row, number));
+        }
+
+        firestore.runTransaction(transaction -> {
+            com.google.firebase.firestore.DocumentSnapshot event = transaction.get(eventRef);
+            if (!event.exists() || !"published".equals(event.getString("status"))
+                    || isEventCompleted(event.getString("date"), event.getString("time"))) {
+                throw new FirebaseFirestoreException("Događaj više nije dostupan.",
+                        FirebaseFirestoreException.Code.ABORTED);
+            }
+            Map<String, Object> tickets = (Map<String, Object>) event.get("tickets");
+            if (tickets == null || !"seated".equals(String.valueOf(tickets.get("mode")))) {
+                throw new FirebaseFirestoreException("Pogrešan tip događaja.",
+                        FirebaseFirestoreException.Code.ABORTED);
+            }
+            Set<Integer> currentlyOccupied = parseOccupiedSeats(event.get("occupiedSeats"));
+            for (int seat : selectedSeats) {
+                if (currentlyOccupied.contains(seat)) {
+                    throw new FirebaseFirestoreException("Izabrano mesto je zauzeto.",
+                            FirebaseFirestoreException.Code.ABORTED);
+                }
+            }
+            List<String> updatedOccupied = new ArrayList<>();
+            Object occupiedObject = event.get("occupiedSeats");
+            if (occupiedObject instanceof List) {
+                for (Object value : (List<?>) occupiedObject) updatedOccupied.add(String.valueOf(value));
+            }
+            updatedOccupied.addAll(seatLabels);
+            int sold = Math.max(0, readInteger(event.get("soldTickets")));
+
+            Map<String, Object> purchase = new HashMap<>();
+            purchase.put("userId", user.getUid());
+            purchase.put("eventId", eventId);
+            purchase.put("eventTitle", title);
+            purchase.put("eventDate", date);
+            purchase.put("eventTime", time);
+            purchase.put("venueName", venue);
+            purchase.put("quantity", selectedSeats.size());
+            purchase.put("totalPrice", totalPrice);
+            purchase.put("seatLabels", seatLabels);
+            purchase.put("seatDescriptions", seatDescriptions);
+            purchase.put("status", "active");
+            purchase.put("purchasedAt", FieldValue.serverTimestamp());
+            transaction.update(eventRef,
+                    "soldTickets", sold + selectedSeats.size(),
+                    "occupiedSeats", updatedOccupied,
+                    "updatedAt", FieldValue.serverTimestamp());
+            transaction.set(ticketRef, purchase);
+            return null;
+        }).addOnSuccessListener(unused -> {
+            Toast.makeText(this, R.string.payment_success, Toast.LENGTH_LONG).show();
+            showUserTicketsScreen();
+        }).addOnFailureListener(error -> {
+            if (error.getMessage() != null && error.getMessage().contains("zauzeto")) {
+                Toast.makeText(this, R.string.payment_seat_unavailable, Toast.LENGTH_LONG).show();
+            }
+            handlePaymentFailure();
         });
     }
 
@@ -1563,7 +1699,8 @@ public class MainActivity extends AppCompatActivity {
                                 safeString(ticket.getString("eventTime"), ""),
                                 safeString(ticket.getString("venueName"), ""),
                                 Math.max(1, readInteger(ticket.get("quantity"))),
-                                ticket.get("totalPrice")
+                                ticket.get("totalPrice"),
+                                ticket.get("seatDescriptions")
                         );
                     }
                 })
@@ -1583,7 +1720,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void addUserTicketCard(LinearLayout list, String title, String date, String time,
-                                   String venue, int quantity, Object totalValue) {
+                                   String venue, int quantity, Object totalValue,
+                                   Object seatDescriptionsObject) {
         LinearLayout card = new LinearLayout(this);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.setMargins(0, 0, 0, dp(14));
@@ -1595,6 +1733,15 @@ public class MainActivity extends AppCompatActivity {
         TextView meta = userEventText(date + (time.isEmpty() ? "" : " • " + time)
                 + (venue.isEmpty() ? "" : "\n" + venue), 14, R.color.evently_muted, false);
         meta.setPadding(0, dp(8), 0, 0);
+        TextView seatsView = null;
+        if (seatDescriptionsObject instanceof List && !((List<?>) seatDescriptionsObject).isEmpty()) {
+            StringBuilder seats = new StringBuilder(getString(R.string.payment_selected_seats));
+            for (Object description : (List<?>) seatDescriptionsObject) {
+                seats.append("\n").append(String.valueOf(description));
+            }
+            seatsView = userEventText(seats.toString(), 13, R.color.evently_muted, false);
+            seatsView.setPadding(0, dp(10), 0, 0);
+        }
         LinearLayout footer = new LinearLayout(this);
         footer.setPadding(0, dp(16), 0, 0);
         TextView count = userEventText(getString(R.string.my_tickets_quantity, quantity), 14, R.color.evently_purple, true);
@@ -1604,6 +1751,7 @@ public class MainActivity extends AppCompatActivity {
         footer.addView(total);
         card.addView(titleView);
         card.addView(meta);
+        if (seatsView != null) card.addView(seatsView);
         card.addView(footer);
         list.addView(card);
     }

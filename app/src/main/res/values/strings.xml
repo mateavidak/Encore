@@ -322,6 +322,8 @@
     <string name="seat_zone_heading">%1$s — izbor sedišta</string>
     <string name="seat_zone_price_hint">%1$s (redovi %2$d–%3$d) — cena</string>
     <string name="seat_section_heading">%1$s %2$s — izbor sedišta</string>
+    <string name="payment_selected_seats">Izabrana mesta:</string>
+    <string name="payment_seat_unavailable">Jedno ili više izabranih mesta je u međuvremenu zauzeto. Karte nisu kupljene.</string>
     <string-array name="event_categories">
         <item>koncert</item>
         <item>predstava</item>

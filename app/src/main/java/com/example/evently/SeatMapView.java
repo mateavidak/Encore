@@ -124,6 +124,17 @@ public class SeatMapView extends View {
         invalidate();
     }
 
+    public void setSelectedSeats(Set<Integer> seats) {
+        selectedSeats.clear();
+        for (int seat : seats) {
+            if (seat >= 0 && seat < capacity && !occupiedSeats.contains(seat)) {
+                selectedSeats.add(seat);
+            }
+        }
+        invalidate();
+        if (listener != null) listener.onSeatSelectionChanged(new HashSet<>(selectedSeats));
+    }
+
     public int getTotalRows() {
         return Math.max(1, (int) Math.ceil(capacity / (double) columns));
     }
