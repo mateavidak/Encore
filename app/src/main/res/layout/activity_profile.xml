@@ -148,7 +148,8 @@
                     android:text="@string/profile_edit"
                     android:textColor="@color/evently_purple"
                     android:textSize="13sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:visibility="gone" />
             </FrameLayout>
 
             <LinearLayout
@@ -183,6 +184,7 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/profileStatLabelOne"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
@@ -210,6 +212,7 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/profileStatLabelTwo"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
@@ -237,6 +240,7 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/profileStatLabelThree"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
@@ -264,6 +268,7 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/profileStatLabelFour"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
@@ -274,6 +279,7 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/profileUpcomingHeader"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="22dp"
@@ -370,6 +376,7 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/profileUserMenuPrimary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="22dp"
@@ -388,6 +395,7 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/profileUserMenuSecondary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="22dp"
@@ -404,7 +412,65 @@
                 <include layout="@layout/item_profile_menu_personal" />
                 <include layout="@layout/item_profile_menu_notifications" />
                 <include layout="@layout/item_profile_menu_settings" />
+                <include
+                    android:id="@+id/profileUserMenuEdit"
+                    layout="@layout/item_profile_menu_edit" />
                 <include layout="@layout/item_profile_menu_help" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/profileAdminMenuActions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="22dp"
+                android:layout_marginTop="18dp"
+                android:layout_marginEnd="22dp"
+                android:background="@drawable/profile_menu_card"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="8dp"
+                android:visibility="gone">
+
+                <include
+                    android:id="@+id/adminProfileMenuEvents"
+                    layout="@layout/item_profile_menu_admin_events" />
+                <include
+                    android:id="@+id/adminProfileMenuCreateEvent"
+                    layout="@layout/item_profile_menu_admin_create_event" />
+                <include
+                    android:id="@+id/adminProfileMenuTickets"
+                    layout="@layout/item_profile_menu_admin_tickets" />
+                <include
+                    android:id="@+id/adminProfileMenuReports"
+                    layout="@layout/item_profile_menu_admin_reports" />
+                <include
+                    android:id="@+id/adminProfileMenuUsers"
+                    layout="@layout/item_profile_menu_admin_users" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/profileAdminMenuAccount"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="22dp"
+                android:layout_marginTop="14dp"
+                android:layout_marginEnd="22dp"
+                android:background="@drawable/profile_menu_card"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="8dp"
+                android:visibility="gone">
+
+                <include
+                    android:id="@+id/adminProfileMenuBlocked"
+                    layout="@layout/item_profile_menu_admin_blocked" />
+                <include
+                    android:id="@+id/adminProfileMenuEdit"
+                    layout="@layout/item_profile_menu_edit" />
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
@@ -449,5 +515,30 @@
         <include
             android:id="@+id/profileNavCurrent"
             layout="@layout/item_nav_profile_active" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/adminProfileBottomNav"
+        android:layout_width="0dp"
+        android:layout_height="108dp"
+        android:background="@drawable/home_bottom_nav_background"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingTop="8dp"
+        android:paddingBottom="32dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <include
+            android:id="@+id/adminProfileNavDashboard"
+            layout="@layout/item_nav_admin_dashboard_inactive" />
+        <include
+            android:id="@+id/adminProfileNavEvents"
+            layout="@layout/item_nav_admin_events" />
+        <include layout="@layout/item_nav_admin_tickets" />
+        <include layout="@layout/item_nav_admin_users" />
+        <include layout="@layout/item_nav_admin_profile" />
     </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

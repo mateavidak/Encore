@@ -60,6 +60,7 @@ public class MainActivity extends AppCompatActivity {
     private FirebaseFirestore firestore;
     private SharedPreferences preferences;
     private String currentFirstName = "Evently";
+    private String currentUserRole = "user";
     private final Calendar adminCalendar = Calendar.getInstance();
     private int createEventStep = 0;
     private final List<VenueOption> venueOptions = new ArrayList<>();
@@ -200,6 +201,7 @@ public class MainActivity extends AppCompatActivity {
                     String firstName = document.getString("firstName");
                     String displayName = firstName == null || firstName.isEmpty() ? "Evently" : firstName;
                     String role = document.getString("role");
+                    currentUserRole = "admin".equals(role) ? "admin" : "user";
                     if ("admin".equals(role)) {
                         showAdminHomeScreen(displayName);
                     } else {
@@ -245,6 +247,7 @@ public class MainActivity extends AppCompatActivity {
     private void showHomeScreen(String firstName) {
         setContentView(R.layout.activity_home);
         currentFirstName = firstName;
+        currentUserRole = "user";
 
         TextView userName = findViewById(R.id.homeUserName);
         TextView avatar = findViewById(R.id.profileAvatar);
@@ -258,6 +261,7 @@ public class MainActivity extends AppCompatActivity {
     private void showAdminHomeScreen(String firstName) {
         setContentView(R.layout.activity_admin_home);
         currentFirstName = firstName;
+        currentUserRole = "admin";
 
         TextView userName = findViewById(R.id.adminUserName);
         TextView avatar = findViewById(R.id.adminProfileAvatar);
@@ -1409,8 +1413,9 @@ public class MainActivity extends AppCompatActivity {
         bindUserProfileHeader(user);
         resetUserProfileStats();
         loadUserProfileData(user);
+        applyProfileMode();
 
-        findViewById(R.id.profileEditButton).setOnClickListener(v -> showEditProfileScreen());
+        findViewById(R.id.profileUserMenuEdit).setOnClickListener(v -> showEditProfileScreen());
         View homeNav = findViewById(R.id.profileNavHome);
         if (homeNav != null) {
             homeNav.setOnClickListener(v -> showHomeScreen(currentFirstName));
@@ -1418,6 +1423,55 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.profileViewAllUpcoming).setOnClickListener(v -> {
         });
         findViewById(R.id.logoutButton).setOnClickListener(v -> logoutUser());
+    }
+
+    private void applyProfileMode() {
+        if ("admin".equals(currentUserRole)) {
+            bindAdminProfileMode();
+        } else {
+            bindUserProfileMode();
+        }
+    }
+
+    private void bindUserProfileMode() {
+        findViewById(R.id.profileUpcomingHeader).setVisibility(View.VISIBLE);
+        findViewById(R.id.profileUpcomingCard).setVisibility(View.VISIBLE);
+        findViewById(R.id.profileUserMenuPrimary).setVisibility(View.VISIBLE);
+        findViewById(R.id.profileUserMenuSecondary).setVisibility(View.VISIBLE);
+        findViewById(R.id.profileAdminMenuActions).setVisibility(View.GONE);
+        findViewById(R.id.profileAdminMenuAccount).setVisibility(View.GONE);
+        findViewById(R.id.profileBottomNav).setVisibility(View.VISIBLE);
+        findViewById(R.id.adminProfileBottomNav).setVisibility(View.GONE);
+    }
+
+    private void bindAdminProfileMode() {
+        findViewById(R.id.profileUpcomingHeader).setVisibility(View.GONE);
+        findViewById(R.id.profileUpcomingCard).setVisibility(View.GONE);
+        findViewById(R.id.profileUserMenuPrimary).setVisibility(View.GONE);
+        findViewById(R.id.profileUserMenuSecondary).setVisibility(View.GONE);
+        findViewById(R.id.profileAdminMenuActions).setVisibility(View.VISIBLE);
+        findViewById(R.id.profileAdminMenuAccount).setVisibility(View.VISIBLE);
+        findViewById(R.id.profileBottomNav).setVisibility(View.INVISIBLE);
+        findViewById(R.id.adminProfileBottomNav).setVisibility(View.VISIBLE);
+
+        ((TextView) findViewById(R.id.profileTier)).setText(R.string.admin_profile_badge);
+        ((ImageView) findViewById(R.id.profileTierIcon)).setImageResource(R.drawable.ic_admin_crown);
+        ((TextView) findViewById(R.id.profileStatLabelOne)).setText(R.string.admin_profile_stat_events);
+        ((TextView) findViewById(R.id.profileStatLabelTwo)).setText(R.string.admin_profile_stat_drafts);
+        ((TextView) findViewById(R.id.profileStatLabelThree)).setText(R.string.admin_profile_stat_tickets);
+        ((TextView) findViewById(R.id.profileStatLabelFour)).setText(R.string.admin_profile_stat_users);
+
+        findViewById(R.id.adminProfileMenuEvents).setOnClickListener(v -> showAdminEventsScreen("all"));
+        findViewById(R.id.adminProfileMenuCreateEvent).setOnClickListener(v -> showCreateEventScreen());
+        findViewById(R.id.adminProfileMenuTickets).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
+        findViewById(R.id.adminProfileMenuReports).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
+        findViewById(R.id.adminProfileMenuUsers).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
+        findViewById(R.id.adminProfileMenuBlocked).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
+        findViewById(R.id.adminProfileMenuEdit).setOnClickListener(v -> showEditProfileScreen());
+        findViewById(R.id.adminProfileNavDashboard).setOnClickListener(v -> showAdminHomeScreen(currentFirstName));
+        findViewById(R.id.adminProfileNavEvents).setOnClickListener(v -> showAdminEventsScreen("all"));
+
+        loadAdminProfileStats();
     }
 
     private void bindUserProfileHeader(FirebaseUser user) {
@@ -1628,7 +1682,45 @@ public class MainActivity extends AppCompatActivity {
                 .addOnFailureListener(error -> {
                 });
 
-        loadUserTicketStats(user.getUid());
+        if ("admin".equals(currentUserRole)) {
+            loadAdminProfileStats();
+        } else {
+            loadUserTicketStats(user.getUid());
+        }
+    }
+
+    private void loadAdminProfileStats() {
+        firestore.collection("events")
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    int totalEvents = snapshot.size();
+                    int drafts = 0;
+                    for (com.google.firebase.firestore.DocumentSnapshot document : snapshot.getDocuments()) {
+                        if ("draft".equals(document.getString("status"))) {
+                            drafts++;
+                        }
+                    }
+                    ((TextView) findViewById(R.id.profileTicketsCount)).setText(String.valueOf(totalEvents));
+                    ((TextView) findViewById(R.id.profileFavoritesCount)).setText(String.valueOf(drafts));
+                })
+                .addOnFailureListener(error -> {
+                });
+
+        firestore.collection("tickets")
+                .get()
+                .addOnSuccessListener(snapshot ->
+                        ((TextView) findViewById(R.id.profileReviewsCount)).setText(String.valueOf(snapshot.size()))
+                )
+                .addOnFailureListener(error -> {
+                });
+
+        firestore.collection("users")
+                .get()
+                .addOnSuccessListener(snapshot ->
+                        ((TextView) findViewById(R.id.profileUpcomingCount)).setText(String.valueOf(snapshot.size()))
+                )
+                .addOnFailureListener(error -> {
+                });
     }
 
     private void loadUserTicketStats(String userId) {
