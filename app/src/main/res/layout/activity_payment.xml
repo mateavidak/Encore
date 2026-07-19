@@ -54,6 +54,19 @@
         </LinearLayout>
 
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:text="@string/payment_subtitle" android:textColor="@color/evently_ink" android:textSize="20sp" android:textStyle="bold" />
+        <LinearLayout
+            android:id="@+id/savedPaymentSelector"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/admin_event_card_background"
+            android:orientation="vertical"
+            android:padding="14dp"
+            android:visibility="gone">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/payment_saved_suggestion" android:textColor="@color/evently_ink" android:textSize="14sp" android:textStyle="bold" />
+            <TextView android:id="@+id/savedPaymentSelected" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:background="@drawable/create_event_input_background" android:drawableEnd="@drawable/ic_dropdown_arrow" android:gravity="center_vertical" android:paddingHorizontal="14dp" android:text="@string/payment_choose_saved" android:textColor="@color/evently_muted" android:textSize="14sp" />
+            <LinearLayout android:id="@+id/savedPaymentDropdown" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="vertical" android:visibility="gone" />
+        </LinearLayout>
         <EditText android:id="@+id/paymentCardholder" style="@style/EventlyAdminInput" android:layout_marginTop="16dp" android:hint="@string/payment_cardholder" android:inputType="textPersonName" />
         <EditText android:id="@+id/paymentCardNumber" style="@style/EventlyAdminInput" android:layout_marginTop="12dp" android:hint="@string/payment_card_number" android:inputType="number" android:maxLength="19" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="horizontal">

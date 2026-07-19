@@ -467,7 +467,9 @@
                 android:paddingEnd="16dp"
                 android:paddingBottom="8dp">
 
-                <include layout="@layout/item_profile_menu_payment" />
+                <include
+                    android:id="@+id/profileMenuPayment"
+                    layout="@layout/item_profile_menu_payment" />
                 <include layout="@layout/item_profile_menu_personal" />
                 <include layout="@layout/item_profile_menu_notifications" />
                 <include layout="@layout/item_profile_menu_settings" />

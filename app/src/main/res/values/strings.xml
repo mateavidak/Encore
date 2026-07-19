@@ -266,7 +266,7 @@
     <string name="user_event_details_title">Detalji događaja</string>
     <string name="user_event_buy_tickets">Kupi karte</string>
     <string name="user_event_buy_coming_soon">Kupovina karata biće dostupna uskoro.</string>
-    <string name="user_event_owned_tickets">Već imaš kupljeno %1$d karata za ovaj događaj. Karte možeš videti ovde.</string>
+    <string name="user_event_owned_tickets">Broj kupljenih karata: %1$d. Pogledaj karte ovde.</string>
     <string name="user_event_about">O događaju</string>
     <string name="user_event_ticket_prices">Cene karata</string>
     <string name="ticket_purchase_title">Kupovina karata</string>
@@ -308,7 +308,7 @@
     <string name="seat_occupied">Zauzeto</string>
     <string name="seat_selected">Izabrano</string>
     <string name="seat_selected_title">Izabrana mesta</string>
-    <string name="seat_selected_empty">Još nisi izabrao nijedno mesto.</string>
+    <string name="seat_selected_empty">Još nema izabranih sedišta.</string>
     <string name="seat_row_number">Red %1$d, sedište %2$d</string>
     <string name="seat_zone_vip">VIP</string>
     <string name="seat_zone_parter">Parter</string>
@@ -324,6 +324,20 @@
     <string name="seat_section_heading">%1$s %2$s — izbor sedišta</string>
     <string name="payment_selected_seats">Izabrana mesta:</string>
     <string name="payment_seat_unavailable">Jedno ili više izabranih mesta je u međuvremenu zauzeto. Karte nisu kupljene.</string>
+    <string name="payment_saved_suggestion">Koristi sačuvani način plaćanja</string>
+    <string name="payment_choose_saved">Izaberi sačuvanu karticu</string>
+    <string name="payment_use_new">Unesi novu karticu</string>
+    <string name="payment_save_question_title">Sačuvaj karticu?</string>
+    <string name="payment_save_question">Da li želiš da sačuvaš ovu karticu za buduće kupovine?</string>
+    <string name="payment_save_yes">Sačuvaj</string>
+    <string name="payment_save_no">Ne sada</string>
+    <string name="payment_methods_title">Načini plaćanja</string>
+    <string name="payment_methods_subtitle">Upravljaj sačuvanim karticama.</string>
+    <string name="payment_methods_add">+ Dodaj karticu</string>
+    <string name="payment_methods_empty">Nemaš sačuvanih kartica.</string>
+    <string name="payment_method_saved">Kartica je sačuvana.</string>
+    <string name="payment_method_deleted">Kartica je uklonjena.</string>
+    <string name="payment_method_delete">Ukloni</string>
     <string-array name="event_categories">
         <item>koncert</item>
         <item>predstava</item>
