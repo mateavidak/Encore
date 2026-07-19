@@ -32,10 +32,12 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.AuthCredential;
@@ -69,6 +71,8 @@ public class MainActivity extends AppCompatActivity {
     private static final long SPLASH_DURATION_MS = 1400L;
     private static final String PREFS_NAME = "evently_prefs";
     private static final String KEY_REMEMBER_ME = "remember_me";
+    private static final String KEY_DARK_MODE = "dark_mode";
+    private static final String KEY_REOPEN_SETTINGS = "reopen_settings";
     private FirebaseAuth auth;
     private FirebaseFirestore firestore;
     private SharedPreferences preferences;
@@ -95,11 +99,15 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        SharedPreferences startupPreferences = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        AppCompatDelegate.setDefaultNightMode(startupPreferences.getBoolean(KEY_DARK_MODE, false)
+                ? AppCompatDelegate.MODE_NIGHT_YES
+                : AppCompatDelegate.MODE_NIGHT_NO);
         setTheme(R.style.Theme_Evently);
         super.onCreate(savedInstanceState);
         auth = FirebaseAuth.getInstance();
         firestore = FirebaseFirestore.getInstance();
-        preferences = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        preferences = startupPreferences;
         eventImagePickerLauncher = registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
             if (uri == null) {
                 return;
@@ -122,7 +130,25 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
         applySystemBarPadding(findViewById(R.id.main));
 
+        if (preferences.getBoolean(KEY_REOPEN_SETTINGS, false)
+                && auth.getCurrentUser() != null) {
+            preferences.edit().remove(KEY_REOPEN_SETTINGS).apply();
+            restoreSettingsAfterThemeChange(auth.getCurrentUser());
+            return;
+        }
         new Handler(Looper.getMainLooper()).postDelayed(this::openInitialScreen, SPLASH_DURATION_MS);
+    }
+
+    private void restoreSettingsAfterThemeChange(FirebaseUser user) {
+        firestore.collection("users").document(user.getUid()).get()
+                .addOnSuccessListener(document -> {
+                    currentFirstName = safeString(document.getString("firstName"), "Evently");
+                    String role = document.getString("role");
+                    currentUserRole = "admin".equals(role) || "security".equals(role)
+                            ? role : "user";
+                    showSettingsScreen();
+                })
+                .addOnFailureListener(error -> showSettingsScreen());
     }
 
     private void openInitialScreen() {
@@ -656,13 +682,15 @@ public class MainActivity extends AppCompatActivity {
 
             TextView name = new TextView(this);
             name.setText(venue.name);
-            name.setTextColor(getColor(venue == selectedVenue ? R.color.white : R.color.evently_ink));
+            name.setTextColor(venue == selectedVenue
+                    ? Color.WHITE : getColor(R.color.evently_ink));
             name.setTextSize(14);
             name.setTypeface(null, android.graphics.Typeface.BOLD);
 
             TextView meta = new TextView(this);
             meta.setText(venue.metaText());
-            meta.setTextColor(getColor(venue == selectedVenue ? R.color.white : R.color.evently_muted));
+            meta.setTextColor(venue == selectedVenue
+                    ? Color.WHITE : getColor(R.color.evently_muted));
             meta.setTextSize(12);
             meta.setPadding(0, dp(4), 0, 0);
 
@@ -3043,6 +3071,9 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.profileNavTickets).setOnClickListener(v -> showUserTicketsScreen());
         findViewById(R.id.profileNavFavorites).setOnClickListener(v -> showUserFavoritesScreen());
         findViewById(R.id.profileMenuPayment).setOnClickListener(v -> showPaymentMethodsScreen());
+        findViewById(R.id.profileMenuSettings).setOnClickListener(v -> showSettingsScreen());
+        findViewById(R.id.securityProfileMenuSettings).setOnClickListener(v -> showSettingsScreen());
+        findViewById(R.id.adminProfileMenuSettings).setOnClickListener(v -> showSettingsScreen());
         findViewById(R.id.profileViewAllUpcoming).setOnClickListener(v -> {
         });
         findViewById(R.id.logoutButton).setOnClickListener(v -> logoutUser());
@@ -3125,8 +3156,34 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.profileSecurityHistoryCard).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
         findViewById(R.id.securityProfileMenuGuide).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
         findViewById(R.id.securityProfileMenuEdit).setOnClickListener(v -> showEditProfileScreen());
-        findViewById(R.id.securityProfileMenuSettings).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
+        findViewById(R.id.securityProfileMenuSettings).setOnClickListener(v -> showSettingsScreen());
         findViewById(R.id.securityProfileMenuHelp).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
+    }
+
+    private void showSettingsScreen() {
+        setContentView(R.layout.activity_settings);
+        applySystemBarPadding(findViewById(R.id.settingsRoot));
+        findViewById(R.id.settingsBack).setOnClickListener(v -> showProfileScreen());
+
+        boolean darkMode = preferences.getBoolean(KEY_DARK_MODE, false);
+        SwitchMaterial darkModeSwitch = findViewById(R.id.settingsDarkModeSwitch);
+        TextView description = findViewById(R.id.settingsThemeDescription);
+        darkModeSwitch.setChecked(darkMode);
+        description.setText(darkMode
+                ? R.string.settings_dark_active
+                : R.string.settings_light_active);
+        darkModeSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (checked == preferences.getBoolean(KEY_DARK_MODE, false)) {
+                return;
+            }
+            preferences.edit()
+                    .putBoolean(KEY_DARK_MODE, checked)
+                    .putBoolean(KEY_REOPEN_SETTINGS, true)
+                    .apply();
+            AppCompatDelegate.setDefaultNightMode(checked
+                    ? AppCompatDelegate.MODE_NIGHT_YES
+                    : AppCompatDelegate.MODE_NIGHT_NO);
+        });
     }
 
     private void bindUserProfileHeader(FirebaseUser user) {

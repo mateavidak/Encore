@@ -281,7 +281,7 @@
             <LinearLayout
                 android:id="@+id/profileSecurityHistoryCard"
                 android:layout_width="match_parent"
-                android:layout_height="116dp"
+                android:layout_height="130dp"
                 android:layout_marginStart="22dp"
                 android:layout_marginTop="22dp"
                 android:layout_marginEnd="22dp"
@@ -325,7 +325,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="28dp"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="7dp"
                         android:background="@drawable/profile_tier_badge_background"
                         android:gravity="center"
                         android:paddingStart="10dp"
@@ -372,7 +372,7 @@
             <LinearLayout
                 android:id="@+id/profileUpcomingCard"
                 android:layout_width="match_parent"
-                android:layout_height="116dp"
+                android:layout_height="128dp"
                 android:layout_marginStart="22dp"
                 android:layout_marginTop="10dp"
                 android:layout_marginEnd="22dp"
@@ -422,7 +422,7 @@
                         android:id="@+id/profileUpcomingTickets"
                         android:layout_width="wrap_content"
                         android:layout_height="28dp"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="7dp"
                         android:background="@drawable/profile_tier_badge_background"
                         android:gravity="center"
                         android:paddingStart="10dp"
@@ -472,7 +472,9 @@
                     layout="@layout/item_profile_menu_payment" />
                 <include layout="@layout/item_profile_menu_personal" />
                 <include layout="@layout/item_profile_menu_notifications" />
-                <include layout="@layout/item_profile_menu_settings" />
+                <include
+                    android:id="@+id/profileMenuSettings"
+                    layout="@layout/item_profile_menu_settings" />
                 <include
                     android:id="@+id/profileUserMenuEdit"
                     layout="@layout/item_profile_menu_edit" />
@@ -561,6 +563,9 @@
                 <include
                     android:id="@+id/adminProfileMenuEdit"
                     layout="@layout/item_profile_menu_edit" />
+                <include
+                    android:id="@+id/adminProfileMenuSettings"
+                    layout="@layout/item_profile_menu_settings" />
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton

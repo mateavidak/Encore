@@ -60,7 +60,7 @@
                 android:background="@drawable/admin_events_primary_button"
                 android:gravity="center"
                 android:text="@string/admin_events_create_button"
-                android:textColor="@color/white"
+                android:textColor="@android:color/white"
                 android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>

@@ -3,7 +3,7 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:statusBarColor">@color/evently_purple</item>
         <item name="android:navigationBarColor">@color/evently_very_light_lavender</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
     </style>
 
     <style name="Theme.Evently" parent="Base.Theme.Evently">
