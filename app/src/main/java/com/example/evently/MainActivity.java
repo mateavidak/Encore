@@ -55,6 +55,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
+import java.text.NumberFormat;
 
 public class MainActivity extends AppCompatActivity {
     private static final long SPLASH_DURATION_MS = 1400L;
@@ -962,8 +963,6 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.navUserDetailsHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
         findViewById(R.id.navUserDetailsEvents).setOnClickListener(v -> showUserEventsScreen(userEventsSelectedCategory));
         findViewById(R.id.navUserDetailsProfile).setOnClickListener(v -> showProfileScreen());
-        findViewById(R.id.userBuyTicketsButton).setOnClickListener(v ->
-                Toast.makeText(this, R.string.user_event_buy_coming_soon, Toast.LENGTH_SHORT).show());
 
         firestore.collection("events").document(eventId).get()
                 .addOnSuccessListener(document -> {
@@ -984,10 +983,126 @@ public class MainActivity extends AppCompatActivity {
                     ((TextView) findViewById(R.id.userDetailsVenue)).setText("Lokacija: " + venue + (city.isEmpty() ? "" : ", " + city));
                     ((TextView) findViewById(R.id.userDetailsDescription)).setText(
                             safeString(document.getString("description"), "Opis događaja nije dodat."));
-                    renderUserTicketPrices(document.get("tickets"));
+                    Object ticketsObject = document.get("tickets");
+                    renderUserTicketPrices(ticketsObject);
+                    setupUserBuyTicketsAction(
+                            eventId,
+                            safeString(document.getString("title"), "Događaj"),
+                            date,
+                            time,
+                            venue,
+                            ticketsObject,
+                            readInteger(document.get("soldTickets")),
+                            readInteger(document.get("venueCapacity"))
+                    );
                     loadOwnedTicketsForEvent(eventId);
                 })
                 .addOnFailureListener(this::showFriendlyError);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void setupUserBuyTicketsAction(String eventId, String title, String date, String time,
+                                           String venue, Object ticketsObject, int sold, int venueCapacity) {
+        View buyButton = findViewById(R.id.userBuyTicketsButton);
+        if (!(ticketsObject instanceof Map)) {
+            buyButton.setOnClickListener(v ->
+                    Toast.makeText(this, R.string.user_event_buy_coming_soon, Toast.LENGTH_SHORT).show());
+            return;
+        }
+        Map<String, Object> tickets = (Map<String, Object>) ticketsObject;
+        String mode = safeString(String.valueOf(tickets.get("mode")), "");
+        if ("standing".equals(mode)) {
+            double price = parseTicketPrice(tickets.get("price"));
+            int ticketCapacity = readInteger(tickets.get("capacity"));
+            int capacity = ticketCapacity > 0 ? ticketCapacity : venueCapacity;
+            int available = capacity > 0 ? Math.max(0, capacity - Math.max(0, sold)) : 9999;
+            buyButton.setOnClickListener(v -> showStandingTicketPurchaseScreen(
+                    eventId, title, date, time, venue, price, available));
+        } else {
+            buyButton.setOnClickListener(v ->
+                    Toast.makeText(this, R.string.user_event_buy_coming_soon, Toast.LENGTH_SHORT).show());
+        }
+    }
+
+    private void showStandingTicketPurchaseScreen(String eventId, String title, String date, String time,
+                                                  String venue, double unitPrice, int available) {
+        setContentView(R.layout.activity_user_ticket_purchase);
+        applySystemBarPadding(findViewById(R.id.ticketPurchaseRoot));
+
+        findViewById(R.id.ticketPurchaseBack).setOnClickListener(v -> showUserEventDetailsScreen(eventId));
+        ((TextView) findViewById(R.id.ticketPurchaseEventTitle)).setText(title);
+        ((TextView) findViewById(R.id.ticketPurchaseEventMeta)).setText(
+                date + (time.isEmpty() ? "" : " • " + time) + "\n" + venue);
+        ((TextView) findViewById(R.id.ticketPurchaseUnitPrice)).setText(formatRsd(unitPrice));
+
+        EditText quantityInput = findViewById(R.id.ticketPurchaseQuantity);
+        TextView continueButton = findViewById(R.id.ticketPurchaseContinue);
+        continueButton.setOnClickListener(v ->
+                Toast.makeText(this, R.string.ticket_purchase_next_coming_soon, Toast.LENGTH_SHORT).show());
+
+        if (available <= 0) {
+            quantityInput.setEnabled(false);
+            TextView error = findViewById(R.id.ticketPurchaseQuantityError);
+            error.setText(R.string.ticket_purchase_sold_out);
+            error.setVisibility(View.VISIBLE);
+        }
+
+        quantityInput.addTextChangedListener(new SimpleTextWatcher() {
+            @Override
+            public void afterTextChanged(Editable editable) {
+                updateStandingTicketSummary(title, unitPrice, available, editable.toString());
+            }
+        });
+    }
+
+    private void updateStandingTicketSummary(String title, double unitPrice, int available, String quantityText) {
+        LinearLayout summary = findViewById(R.id.ticketPurchaseSummaryCard);
+        TextView error = findViewById(R.id.ticketPurchaseQuantityError);
+        TextView continueButton = findViewById(R.id.ticketPurchaseContinue);
+        int quantity = readInteger(quantityText);
+        boolean valid = quantity >= 1 && quantity <= available;
+
+        error.setVisibility(!quantityText.isEmpty() && !valid ? View.VISIBLE : View.GONE);
+        if (!quantityText.isEmpty() && !valid) {
+            error.setText(getString(R.string.ticket_purchase_quantity_error, Math.max(0, available)));
+        }
+        summary.setVisibility(valid ? View.VISIBLE : View.GONE);
+        continueButton.setEnabled(valid);
+        continueButton.setAlpha(valid ? 1f : 0.55f);
+        if (!valid) {
+            return;
+        }
+
+        ((TextView) findViewById(R.id.ticketPurchaseLineName)).setText(quantity + " × " + title);
+        ((TextView) findViewById(R.id.ticketPurchaseLinePrice)).setText(
+                quantity + " × " + formatRsd(unitPrice));
+        ((TextView) findViewById(R.id.ticketPurchaseTotal)).setText(formatRsd(unitPrice * quantity));
+    }
+
+    private double parseTicketPrice(Object value) {
+        String price = cleanValue(value)
+                .replace("RSD", "")
+                .replace("rsd", "")
+                .replace(" ", "")
+                .trim();
+        if (price.isEmpty()) {
+            return 0;
+        }
+        if (price.contains(",")) {
+            price = price.replace(".", "").replace(",", ".");
+        }
+        try {
+            return Double.parseDouble(price);
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
+    }
+
+    private String formatRsd(double amount) {
+        NumberFormat format = NumberFormat.getNumberInstance(new Locale("sr", "RS"));
+        format.setMinimumFractionDigits(amount % 1 == 0 ? 0 : 2);
+        format.setMaximumFractionDigits(2);
+        return format.format(amount) + " RSD";
     }
 
     @SuppressWarnings("unchecked")

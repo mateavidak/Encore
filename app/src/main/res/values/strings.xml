@@ -269,6 +269,17 @@
     <string name="user_event_owned_tickets">Već imaš kupljeno %1$d karata za ovaj događaj. Karte možeš videti ovde.</string>
     <string name="user_event_about">O događaju</string>
     <string name="user_event_ticket_prices">Cene karata</string>
+    <string name="ticket_purchase_title">Kupovina karata</string>
+    <string name="ticket_purchase_subtitle">Izaberi broj karata</string>
+    <string name="ticket_purchase_unit_price">Cena jedne karte</string>
+    <string name="ticket_purchase_quantity">Broj karata</string>
+    <string name="ticket_purchase_quantity_hint">Unesi broj karata</string>
+    <string name="ticket_purchase_summary">Pregled kupovine</string>
+    <string name="ticket_purchase_total">Ukupno za plaćanje</string>
+    <string name="ticket_purchase_continue">Nastavi</string>
+    <string name="ticket_purchase_quantity_error">Unesi broj karata od 1 do %1$d.</string>
+    <string name="ticket_purchase_sold_out">Za ovaj događaj više nema dostupnih karata.</string>
+    <string name="ticket_purchase_next_coming_soon">Sledeći korak plaćanja biće dodat uskoro.</string>
     <string-array name="event_categories">
         <item>koncert</item>
         <item>predstava</item>
