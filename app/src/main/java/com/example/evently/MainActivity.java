@@ -34,6 +34,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.Insets;
+import androidx.core.os.LocaleListCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
@@ -55,6 +56,7 @@ import com.google.zxing.common.BitMatrix;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.text.DateFormatSymbols;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
@@ -73,6 +75,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String KEY_REMEMBER_ME = "remember_me";
     private static final String KEY_DARK_MODE = "dark_mode";
     private static final String KEY_REOPEN_SETTINGS = "reopen_settings";
+    private static final String KEY_LANGUAGE = "language";
     private FirebaseAuth auth;
     private FirebaseFirestore firestore;
     private SharedPreferences preferences;
@@ -100,6 +103,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         SharedPreferences startupPreferences = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(
+                startupPreferences.getString(KEY_LANGUAGE, "sr")));
         AppCompatDelegate.setDefaultNightMode(startupPreferences.getBoolean(KEY_DARK_MODE, false)
                 ? AppCompatDelegate.MODE_NIGHT_YES
                 : AppCompatDelegate.MODE_NIGHT_NO);
@@ -443,7 +448,8 @@ public class MainActivity extends AppCompatActivity {
                             safeString(document.getString("venueCity"), ""),
                             readInteger(document.get("venueCapacity"))
                     );
-                    selectedVenueInfo.setText("Izabrano: " + selectedVenue.displayText());
+                    selectedVenueInfo.setText(getString(R.string.venue_selected,
+                            localizedVenueDisplay(selectedVenue)));
                     selectedVenueInfo.setTextColor(getColor(R.color.evently_ink));
                     renderVenueList("", venueList, selectedVenueInfo);
                     updateTicketStep();
@@ -688,7 +694,7 @@ public class MainActivity extends AppCompatActivity {
             name.setTypeface(null, android.graphics.Typeface.BOLD);
 
             TextView meta = new TextView(this);
-            meta.setText(venue.metaText());
+            meta.setText(localizedVenueMeta(venue));
             meta.setTextColor(venue == selectedVenue
                     ? Color.WHITE : getColor(R.color.evently_muted));
             meta.setTextSize(12);
@@ -698,7 +704,7 @@ public class MainActivity extends AppCompatActivity {
             row.addView(meta);
             row.setOnClickListener(v -> {
                 selectedVenue = venue;
-                selectedVenueInfo.setText("Izabrano: " + venue.displayText());
+                selectedVenueInfo.setText(getString(R.string.venue_selected, localizedVenueDisplay(venue)));
                 selectedVenueInfo.setTextColor(getColor(R.color.evently_ink));
                 renderVenueList(query, venueList, selectedVenueInfo);
                 updateTicketStep();
@@ -730,8 +736,7 @@ public class MainActivity extends AppCompatActivity {
         }
 
         info.setText(selectedVenue.isSeated()
-                ? "Lokacija ima sedista. Unesi cene po zonama."
-                : "Lokacija je za stajanje. Unesi jednu cenu i kapacitet.");
+                ? R.string.ticket_info_seated : R.string.ticket_info_standing);
         standingGroup.setVisibility(selectedVenue.isSeated() ? View.GONE : View.VISIBLE);
         seatedGroup.setVisibility(selectedVenue.isSeated() ? View.VISIBLE : View.GONE);
         if (selectedVenue.isSeated()) {
@@ -755,7 +760,8 @@ public class MainActivity extends AppCompatActivity {
             params.setMargins(0, seatedZonePriceInputs.isEmpty() ? 0 : dp(12), 0, 0);
             input.setLayoutParams(params);
             input.setBackgroundResource(R.drawable.create_event_input_background);
-            input.setHint(getString(R.string.seat_zone_price_hint, zone.name, zone.startRow, zone.endRow));
+            input.setHint(getString(R.string.seat_zone_price_hint,
+                    localizedTicketName(zone.name), zone.startRow, zone.endRow));
             input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
                     | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
             input.setPadding(dp(16), 0, dp(16), 0);
@@ -784,16 +790,16 @@ public class MainActivity extends AppCompatActivity {
         TextView summary = findViewById(R.id.eventReviewSummary);
         String tickets = selectedVenue != null && selectedVenue.isSeated()
                 ? adminSeatZonePriceSummary()
-                : "Regularna karta: " + textOf(R.id.generalPriceInput) + " RSD\nKapacitet: " + textOf(R.id.standingCapacityInput);
+                : getString(R.string.review_regular, textOf(R.id.generalPriceInput),
+                textOf(R.id.standingCapacityInput));
 
-        summary.setText(
-                "Status: Draft\n\n"
-                        + "Naziv: " + textOf(R.id.eventTitleInput) + "\n"
-                        + "Kategorija: " + selectedCategoryText() + "\n"
-                        + "Datum: " + textOf(R.id.eventDateInput) + " u " + textOf(R.id.eventTimeInput) + "\n"
-                        + "Lokacija: " + (selectedVenue == null ? "" : selectedVenue.displayText()) + "\n\n"
-                        + tickets
-        );
+        summary.setText(getString(R.string.review_summary,
+                textOf(R.id.eventTitleInput),
+                localizedCategory(selectedCategoryText()),
+                textOf(R.id.eventDateInput),
+                textOf(R.id.eventTimeInput),
+                selectedVenue == null ? "" : localizedVenueDisplay(selectedVenue),
+                tickets));
     }
 
     private String adminSeatZonePriceSummary() {
@@ -801,9 +807,9 @@ public class MainActivity extends AppCompatActivity {
         for (SeatZone zone : adminSeatZones) {
             EditText input = seatedZonePriceInputs.get(zone.key);
             if (summary.length() > 0) summary.append("\n");
-            summary.append(zone.name).append(" (redovi ").append(zone.startRow).append("–")
-                    .append(zone.endRow).append("): ")
-                    .append(input == null ? "" : input.getText().toString().trim()).append(" RSD");
+            summary.append(getString(R.string.review_zone,
+                    localizedTicketName(zone.name), zone.startRow, zone.endRow,
+                    input == null ? "" : input.getText().toString().trim()));
         }
         return summary.toString();
     }
@@ -1150,7 +1156,7 @@ public class MainActivity extends AppCompatActivity {
         favorite.setOnClickListener(v -> toggleFavorite(eventId, favorite, favoritesPage));
         titleRow.addView(titleView);
         titleRow.addView(favorite);
-        TextView categoryView = userEventText(category, 13, R.color.evently_purple, true);
+        TextView categoryView = userEventText(localizedCategory(category), 13, R.color.evently_purple, true);
         categoryView.setPadding(0, dp(7), 0, 0);
         TextView dateView = userEventText(date + (time.isEmpty() ? "" : " • " + time), 13, R.color.evently_muted, false);
         dateView.setPadding(0, dp(7), 0, 0);
@@ -1198,13 +1204,18 @@ public class MainActivity extends AppCompatActivity {
                     }
                     bindEventImage(findViewById(R.id.userDetailsHero), document.getString("imageUri"), dp(42));
                     ((TextView) findViewById(R.id.userDetailsTitle)).setText(safeString(document.getString("title"), "Događaj"));
-                    ((TextView) findViewById(R.id.userDetailsCategory)).setText(safeString(document.getString("category"), "Događaj"));
+                    ((TextView) findViewById(R.id.userDetailsCategory)).setText(
+                            localizedCategory(safeString(document.getString("category"), "")));
                     String date = safeString(document.getString("date"), "Datum nije dodat");
                     String time = safeString(document.getString("time"), "");
-                    ((TextView) findViewById(R.id.userDetailsDate)).setText("Datum: " + date + (time.isEmpty() ? "" : ", " + time));
+                    ((TextView) findViewById(R.id.userDetailsDate)).setText(
+                            getString(R.string.event_date_value,
+                                    date + (time.isEmpty() ? "" : ", " + time)));
                     String venue = safeString(document.getString("venueName"), "Lokacija nije dodata");
                     String city = safeString(document.getString("venueCity"), "");
-                    ((TextView) findViewById(R.id.userDetailsVenue)).setText("Lokacija: " + venue + (city.isEmpty() ? "" : ", " + city));
+                    ((TextView) findViewById(R.id.userDetailsVenue)).setText(
+                            getString(R.string.event_location_value,
+                                    venue + (city.isEmpty() ? "" : ", " + city)));
                     ((TextView) findViewById(R.id.userDetailsDescription)).setText(
                             safeString(document.getString("description"), "Opis događaja nije dodat."));
                     Object ticketsObject = document.get("tickets");
@@ -2175,7 +2186,7 @@ public class MainActivity extends AppCompatActivity {
         if (seatDescriptionsObject instanceof List && !((List<?>) seatDescriptionsObject).isEmpty()) {
             StringBuilder seats = new StringBuilder(getString(R.string.payment_selected_seats));
             for (Object description : (List<?>) seatDescriptionsObject) {
-                seats.append("\n").append(String.valueOf(description));
+                seats.append("\n").append(localizedSeatDescription(String.valueOf(description)));
             }
             seatsView = userEventText(seats.toString(), 13, R.color.evently_muted, false);
             seatsView.setPadding(0, dp(10), 0, 0);
@@ -2237,7 +2248,7 @@ public class MainActivity extends AppCompatActivity {
                         for (int i = 0; i < quantity; i++) {
                             String label = i < labels.size() ? String.valueOf(labels.get(i)) : "";
                             String description = i < descriptions.size()
-                                    ? String.valueOf(descriptions.get(i))
+                                    ? localizedSeatDescription(String.valueOf(descriptions.get(i)))
                                     : getString(R.string.ticket_general_admission);
                             int[] seatPosition = parseSeatPosition(label);
                             String section = getString(R.string.ticket_general_admission);
@@ -2326,7 +2337,8 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout list = findViewById(R.id.userDetailsTicketsList);
         list.removeAllViews();
         if (!(ticketsObject instanceof Map)) {
-            addTicketDetailRowTo(list, "Karte", "Cena nije dodata");
+            addTicketDetailRowTo(list, getString(R.string.ticket_generic),
+                    getString(R.string.ticket_price_missing));
             return;
         }
         Map<String, Object> tickets = (Map<String, Object>) ticketsObject;
@@ -2343,16 +2355,17 @@ public class MainActivity extends AppCompatActivity {
                     int startRow = readInteger(definition.get("startRow"));
                     int endRow = readInteger(definition.get("endRow"));
                     addTicketDetailRowTo(list,
-                            name + " (" + startRow + "–" + endRow + ". red)",
+                            getString(R.string.ticket_zone_rows,
+                                    localizedTicketName(name), startRow, endRow),
                             priceText(prices.get(key)));
                 }
             } else {
-                addTicketDetailRowTo(list, "VIP", priceText(prices.get("vip"), prices.get("VIP")));
-                addTicketDetailRowTo(list, "Parter", priceText(prices.get("parter"), prices.get("Parter")));
-                addTicketDetailRowTo(list, "Balkon", priceText(prices.get("balcony"), prices.get("Balkon")));
+                addTicketDetailRowTo(list, localizedTicketName("VIP"), priceText(prices.get("vip"), prices.get("VIP")));
+                addTicketDetailRowTo(list, localizedTicketName("Parter"), priceText(prices.get("parter"), prices.get("Parter")));
+                addTicketDetailRowTo(list, localizedTicketName("Balkon"), priceText(prices.get("balcony"), prices.get("Balkon")));
             }
         } else {
-            addTicketDetailRowTo(list, "Regularna karta", priceText(tickets.get("price")));
+            addTicketDetailRowTo(list, getString(R.string.ticket_regular), priceText(tickets.get("price")));
         }
     }
 
@@ -2607,14 +2620,14 @@ public class MainActivity extends AppCompatActivity {
         bindEventImage(poster, imageUri, dp(14));
 
         ((TextView) findViewById(R.id.detailsTitle)).setText(title);
-        ((TextView) findViewById(R.id.detailsCategory)).setText(category);
-        ((TextView) findViewById(R.id.detailsDate)).setText("Datum: " + date + (time.isEmpty() ? "" : ", " + time));
-        ((TextView) findViewById(R.id.detailsVenue)).setText("Lokacija: " + venueName);
+        ((TextView) findViewById(R.id.detailsCategory)).setText(localizedCategory(category));
+        ((TextView) findViewById(R.id.detailsDate)).setText(getString(R.string.event_date_value, date + (time.isEmpty() ? "" : ", " + time)));
+        ((TextView) findViewById(R.id.detailsVenue)).setText(getString(R.string.event_location_value, venueName));
         ((TextView) findViewById(R.id.detailsDescription)).setText(description);
-        ((TextView) findViewById(R.id.detailsDateRowValue)).setText("Datum i vreme: " + date + (time.isEmpty() ? "" : ", " + time));
-        ((TextView) findViewById(R.id.detailsLocationRowValue)).setText("Lokacija: " + venueName + (venueCity.isEmpty() ? "" : ", " + venueCity));
-        ((TextView) findViewById(R.id.detailsCategoryRowValue)).setText("Kategorija: " + category);
-        ((TextView) findViewById(R.id.detailsVenueTypeRowValue)).setText("Tip prostora: " + venueTypeLabel(venueType));
+        ((TextView) findViewById(R.id.detailsDateRowValue)).setText(getString(R.string.event_date_time_value, date + (time.isEmpty() ? "" : ", " + time)));
+        ((TextView) findViewById(R.id.detailsLocationRowValue)).setText(getString(R.string.event_location_value, venueName + (venueCity.isEmpty() ? "" : ", " + venueCity)));
+        ((TextView) findViewById(R.id.detailsCategoryRowValue)).setText(getString(R.string.event_category_value, localizedCategory(category)));
+        ((TextView) findViewById(R.id.detailsVenueTypeRowValue)).setText(getString(R.string.event_venue_type_value, venueTypeLabel(venueType)));
 
         TextView statusView = findViewById(R.id.detailsStatus);
         statusView.setText(statusLabel(status));
@@ -2658,7 +2671,7 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout list = findViewById(R.id.detailsTicketsList);
         list.removeAllViews();
         if (!(ticketsObject instanceof Map)) {
-            addTicketDetailRow(list, "Karte", "Cena nije dodata");
+            addTicketDetailRow(list, getString(R.string.ticket_generic), getString(R.string.ticket_price_missing));
             return;
         }
 
@@ -2666,16 +2679,16 @@ public class MainActivity extends AppCompatActivity {
         String mode = safeString((String) tickets.get("mode"), "");
         if ("seated".equals(mode) && tickets.get("zonePrices") instanceof Map) {
             Map<String, Object> zonePrices = (Map<String, Object>) tickets.get("zonePrices");
-            addTicketDetailRow(list, "VIP", priceText(zonePrices.get("vip"), zonePrices.get("VIP")));
-            addTicketDetailRow(list, "Parter", priceText(zonePrices.get("parter"), zonePrices.get("Parter")));
-            addTicketDetailRow(list, "Balkon", priceText(zonePrices.get("balcony"), zonePrices.get("Balkon")));
+            addTicketDetailRow(list, localizedTicketName("VIP"), priceText(zonePrices.get("vip"), zonePrices.get("VIP")));
+            addTicketDetailRow(list, localizedTicketName("Parter"), priceText(zonePrices.get("parter"), zonePrices.get("Parter")));
+            addTicketDetailRow(list, localizedTicketName("Balkon"), priceText(zonePrices.get("balcony"), zonePrices.get("Balkon")));
             return;
         }
 
-        addTicketDetailRow(list, "Regularna karta", priceText(tickets.get("price")));
+        addTicketDetailRow(list, getString(R.string.ticket_regular), priceText(tickets.get("price")));
         String capacity = safeString(String.valueOf(tickets.get("capacity")), "");
         if (!capacity.isEmpty() && !"null".equals(capacity)) {
-            addTicketDetailRow(list, "Kapacitet", capacity);
+            addTicketDetailRow(list, getString(R.string.ticket_capacity), capacity);
         }
     }
 
@@ -2803,12 +2816,12 @@ public class MainActivity extends AppCompatActivity {
 
     private String venueTypeLabel(String venueType) {
         if ("seated".equals(venueType)) {
-            return "Sedenje";
+            return getString(R.string.venue_seated);
         }
         if ("standing".equals(venueType)) {
-            return "Stajanje";
+            return getString(R.string.venue_standing);
         }
-        return "Nije definisano";
+        return "";
     }
 
     private void addAdminEventRow(LinearLayout list, String eventId, String title, String category, String date, String time, String venueName, String imageUri, String status) {
@@ -2877,7 +2890,7 @@ public class MainActivity extends AppCompatActivity {
         titleRow.addView(statusView);
 
         TextView dateView = new TextView(this);
-        dateView.setText("Datum: " + date + (time.isEmpty() ? "" : ", " + time));
+        dateView.setText(getString(R.string.event_date_value, date + (time.isEmpty() ? "" : ", " + time)));
         dateView.setTextColor(getColor(R.color.evently_muted));
         dateView.setTextSize(13);
         dateView.setPadding(0, dp(6), 0, 0);
@@ -2885,7 +2898,7 @@ public class MainActivity extends AppCompatActivity {
         dateView.setEllipsize(TextUtils.TruncateAt.END);
 
         TextView venueView = new TextView(this);
-        venueView.setText("Lokacija: " + venueName);
+        venueView.setText(getString(R.string.event_location_value, venueName));
         venueView.setTextColor(getColor(R.color.evently_muted));
         venueView.setTextSize(13);
         venueView.setPadding(0, dp(5), 0, 0);
@@ -2893,7 +2906,7 @@ public class MainActivity extends AppCompatActivity {
         venueView.setEllipsize(TextUtils.TruncateAt.END);
 
         TextView metaView = new TextView(this);
-        metaView.setText("Kategorija: " + category);
+        metaView.setText(getString(R.string.event_category_value, localizedCategory(category)));
         metaView.setTextColor(getColor(R.color.evently_muted));
         metaView.setTextSize(13);
         metaView.setPadding(0, dp(5), 0, 0);
@@ -2962,31 +2975,81 @@ public class MainActivity extends AppCompatActivity {
     private String statusMetric(String status) {
         switch (status) {
             case "published":
-                return "Prodaja i prihod ce biti prikazani ovde";
+                return getString(R.string.metric_published);
             case "completed":
-                return "Dogadjaj je zavrsen";
+                return getString(R.string.metric_completed);
             case "archived":
-                return "Dogadjaj je arhiviran";
+                return getString(R.string.metric_archived);
             default:
-                return "Nije objavljen jos";
+                return getString(R.string.metric_draft);
         }
     }
 
     private String statusLabel(String status) {
         switch (status) {
             case "published":
-                return "Objavljen";
+                return getString(R.string.status_published);
             case "completed":
-                return "Zavrsen";
+                return getString(R.string.status_completed);
             case "archived":
-                return "Arhiva";
+                return getString(R.string.status_archived);
             default:
-                return "Draft";
+                return getString(R.string.status_draft);
         }
     }
 
     private String safeString(String value, String fallback) {
         return value == null || value.trim().isEmpty() ? fallback : value;
+    }
+
+    private String localizedCategory(String value) {
+        if ("koncert".equalsIgnoreCase(value) || "concert".equalsIgnoreCase(value)) {
+            return getString(R.string.category_concert);
+        }
+        if ("predstava".equalsIgnoreCase(value) || "theatre".equalsIgnoreCase(value)) {
+            return getString(R.string.category_theatre);
+        }
+        if ("utakmica".equalsIgnoreCase(value) || "match".equalsIgnoreCase(value)) {
+            return getString(R.string.category_match);
+        }
+        return value;
+    }
+
+    private String localizedTicketName(String value) {
+        if ("Regularna karta".equalsIgnoreCase(value) || "Regular ticket".equalsIgnoreCase(value)) {
+            return getString(R.string.ticket_regular);
+        }
+        if ("Parter".equalsIgnoreCase(value) || "Floor".equalsIgnoreCase(value)) {
+            return getString(R.string.seat_zone_parter);
+        }
+        if ("Balkon".equalsIgnoreCase(value) || "Balcony".equalsIgnoreCase(value)) {
+            return getString(R.string.seat_zone_balcony);
+        }
+        return value;
+    }
+
+    private String localizedSeatDescription(String value) {
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("(?:Red|Row)\\s+(\\d+),\\s*(?:sedište|sediste|seat)\\s+(\\d+)",
+                        java.util.regex.Pattern.CASE_INSENSITIVE)
+                .matcher(value);
+        if (!matcher.matches()) return value;
+        return getString(R.string.seat_row_number,
+                Integer.parseInt(matcher.group(1)),
+                Integer.parseInt(matcher.group(2)));
+    }
+
+    private String localizedVenueMeta(VenueOption venue) {
+        return getString(R.string.venue_capacity, venue.city,
+                venue.isSeated() ? getString(R.string.venue_seated)
+                        : getString(R.string.venue_standing),
+                venue.capacity);
+    }
+
+    private String localizedVenueDisplay(VenueOption venue) {
+        return venue.name + " - " + venue.city + " - "
+                + (venue.isSeated() ? getString(R.string.venue_seated)
+                : getString(R.string.venue_standing));
     }
 
     private int dp(int value) {
@@ -3009,10 +3072,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateAdminCalendar() {
-        String[] monthNames = {
-                "Januar", "Februar", "Mart", "April", "Maj", "Jun",
-                "Jul", "Avgust", "Septembar", "Oktobar", "Novembar", "Decembar"
-        };
+        String[] monthNames = new DateFormatSymbols(Locale.getDefault()).getMonths();
         int month = adminCalendar.get(Calendar.MONTH);
         int year = adminCalendar.get(Calendar.YEAR);
         TextView title = findViewById(R.id.adminCalendarTitle);
@@ -3184,6 +3244,29 @@ public class MainActivity extends AppCompatActivity {
                     ? AppCompatDelegate.MODE_NIGHT_YES
                     : AppCompatDelegate.MODE_NIGHT_NO);
         });
+
+        String language = preferences.getString(KEY_LANGUAGE, "sr");
+        bindLanguageOption(findViewById(R.id.settingsLanguageSerbian), "sr".equals(language));
+        bindLanguageOption(findViewById(R.id.settingsLanguageEnglish), "en".equals(language));
+        findViewById(R.id.settingsLanguageSerbian).setOnClickListener(v -> changeLanguage("sr"));
+        findViewById(R.id.settingsLanguageEnglish).setOnClickListener(v -> changeLanguage("en"));
+    }
+
+    private void bindLanguageOption(TextView option, boolean selected) {
+        option.setBackgroundResource(selected
+                ? R.drawable.admin_events_filter_selected
+                : R.drawable.admin_events_filter_unselected);
+        option.setTextColor(selected ? Color.WHITE : getColor(R.color.evently_ink));
+    }
+
+    private void changeLanguage(String languageTag) {
+        if (languageTag.equals(preferences.getString(KEY_LANGUAGE, "sr"))) return;
+        preferences.edit()
+                .putString(KEY_LANGUAGE, languageTag)
+                .putBoolean(KEY_REOPEN_SETTINGS, true)
+                .apply();
+        AppCompatDelegate.setApplicationLocales(
+                LocaleListCompat.forLanguageTags(languageTag));
     }
 
     private void bindUserProfileHeader(FirebaseUser user) {
@@ -3506,7 +3589,8 @@ public class MainActivity extends AppCompatActivity {
     private void bindClosestUpcomingEvent(UserUpcomingTicket event) {
         ((TextView) findViewById(R.id.profileUpcomingName)).setText(event.title);
         ((TextView) findViewById(R.id.profileUpcomingMeta)).setText(event.date + (event.time.isEmpty() ? "" : ", " + event.time) + "\n" + event.venue);
-        ((TextView) findViewById(R.id.profileUpcomingTickets)).setText(event.ticketCount + (event.ticketCount == 1 ? " karta" : " karte"));
+        ((TextView) findViewById(R.id.profileUpcomingTickets)).setText(
+                getString(R.string.profile_ticket_count, event.ticketCount));
         bindEventImage(findViewById(R.id.profileUpcomingImage), event.imageUri, dp(10));
     }
 

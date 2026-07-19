@@ -7,7 +7,7 @@
     </style>
 
     <style name="Theme.Evently" parent="Base.Theme.Evently">
-        <item name="android:windowBackground">@drawable/splash_gradient</item>
+        <item name="android:windowBackground">@color/evently_very_light_lavender</item>
         <item name="android:windowNoTitle">true</item>
     </style>
 
