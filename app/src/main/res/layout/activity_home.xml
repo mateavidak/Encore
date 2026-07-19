@@ -261,7 +261,9 @@
             android:id="@+id/navEvents"
             layout="@layout/item_nav_search" />
 
-        <include layout="@layout/item_nav_tickets" />
+        <include
+            android:id="@+id/navMyTickets"
+            layout="@layout/item_nav_tickets" />
 
         <include layout="@layout/item_nav_favorites" />
 

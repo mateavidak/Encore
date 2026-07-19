@@ -600,7 +600,9 @@
         <include
             android:id="@+id/profileNavEvents"
             layout="@layout/item_nav_search" />
-        <include layout="@layout/item_nav_tickets" />
+        <include
+            android:id="@+id/profileNavTickets"
+            layout="@layout/item_nav_tickets" />
         <include layout="@layout/item_nav_favorites" />
         <include
             android:id="@+id/profileNavCurrent"
