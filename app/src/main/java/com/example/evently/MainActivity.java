@@ -11,6 +11,10 @@ import android.os.Looper;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.method.LinkMovementMethod;
+import android.text.style.ClickableSpan;
 import android.util.Patterns;
 import android.view.Gravity;
 import android.view.View;
@@ -68,6 +72,8 @@ public class MainActivity extends AppCompatActivity {
     private Uri selectedEventImageUri;
     private String adminEventsSearchTerm = "";
     private String adminEventsSelectedStatus = "all";
+    private String userEventsSearchTerm = "";
+    private String userEventsSelectedCategory = "all";
     private String editingEventId;
     private Uri selectedProfileImageUri;
     private ActivityResultLauncher<String[]> eventImagePickerLauncher;
@@ -257,6 +263,7 @@ public class MainActivity extends AppCompatActivity {
         avatar.setText(firstName.substring(0, 1).toUpperCase());
 
         avatar.setOnClickListener(v -> showProfileScreen());
+        findViewById(R.id.navEvents).setOnClickListener(v -> showUserEventsScreen("all"));
         findViewById(R.id.navProfile).setOnClickListener(v -> showProfileScreen());
     }
 
@@ -766,6 +773,298 @@ public class MainActivity extends AppCompatActivity {
                     })
                     .addOnFailureListener(this::showFriendlyError);
         }
+    }
+
+    private void showUserEventsScreen(String selectedCategory) {
+        userEventsSelectedCategory = selectedCategory;
+        setContentView(R.layout.activity_user_events);
+        applySystemBarPadding(findViewById(R.id.userEventsRoot));
+
+        EditText searchInput = findViewById(R.id.userEventsSearchInput);
+        searchInput.setText(userEventsSearchTerm);
+        searchInput.setSelection(searchInput.length());
+        searchInput.addTextChangedListener(new SimpleTextWatcher() {
+            @Override
+            public void afterTextChanged(Editable editable) {
+                userEventsSearchTerm = editable.toString();
+                loadUserEvents();
+            }
+        });
+
+        setupUserEventFilter(R.id.userFilterAll, "all");
+        setupUserEventFilter(R.id.userFilterConcert, "koncert");
+        setupUserEventFilter(R.id.userFilterTheatre, "predstava");
+        setupUserEventFilter(R.id.userFilterMatch, "utakmica");
+        scrollToSelectedUserEventFilter();
+        findViewById(R.id.navUserEventsHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
+        findViewById(R.id.navUserEventsProfile).setOnClickListener(v -> showProfileScreen());
+        loadUserEvents();
+    }
+
+    private void setupUserEventFilter(int chipId, String category) {
+        TextView chip = findViewById(chipId);
+        boolean selected = category.equals(userEventsSelectedCategory);
+        chip.setBackgroundResource(selected ? R.drawable.admin_events_filter_selected : R.drawable.admin_events_filter_unselected);
+        chip.setTextColor(getColor(selected ? R.color.white : R.color.evently_ink));
+        chip.setOnClickListener(v -> showUserEventsScreen(category));
+    }
+
+    private void scrollToSelectedUserEventFilter() {
+        HorizontalScrollView filterScroll = findViewById(R.id.userEventsFilterScroll);
+        int selectedChipId;
+        switch (userEventsSelectedCategory) {
+            case "koncert":
+                selectedChipId = R.id.userFilterConcert;
+                break;
+            case "predstava":
+                selectedChipId = R.id.userFilterTheatre;
+                break;
+            case "utakmica":
+                selectedChipId = R.id.userFilterMatch;
+                break;
+            default:
+                selectedChipId = R.id.userFilterAll;
+                break;
+        }
+        View selectedChip = findViewById(selectedChipId);
+        filterScroll.post(() -> {
+            int viewportWidth = filterScroll.getWidth()
+                    - filterScroll.getPaddingLeft()
+                    - filterScroll.getPaddingRight();
+            int targetX = Math.max(0,
+                    selectedChip.getLeft() - (viewportWidth - selectedChip.getWidth()) / 2);
+            filterScroll.scrollTo(targetX, 0);
+        });
+    }
+
+    private void loadUserEvents() {
+        LinearLayout list = findViewById(R.id.userEventsList);
+        if (list == null) {
+            return;
+        }
+        list.removeAllViews();
+        firestore.collection("events").get()
+                .addOnSuccessListener(snapshot -> {
+                    if (findViewById(R.id.userEventsList) != list) {
+                        return;
+                    }
+                    int count = 0;
+                    for (com.google.firebase.firestore.DocumentSnapshot document : snapshot.getDocuments()) {
+                        String status = safeString(document.getString("status"), "draft");
+                        String date = safeString(document.getString("date"), "");
+                        String time = safeString(document.getString("time"), "");
+                        if (!"published".equals(status) || isEventCompleted(date, time)) {
+                            continue;
+                        }
+                        String title = safeString(document.getString("title"), "Događaj bez naziva");
+                        String category = safeString(document.getString("category"), "Bez kategorije");
+                        String venue = safeString(document.getString("venueName"), "Lokacija nije dodata");
+                        if (!"all".equals(userEventsSelectedCategory)
+                                && !userEventsSelectedCategory.equalsIgnoreCase(category)) {
+                            continue;
+                        }
+                        if (!matchesUserEventSearch(title, category, venue)) {
+                            continue;
+                        }
+                        addUserEventRow(list, document.getId(), title, category, date, time, venue, document.getString("imageUri"));
+                        count++;
+                    }
+                    if (count == 0) {
+                        addUserEventsEmptyState(list);
+                    }
+                })
+                .addOnFailureListener(error -> {
+                    addUserEventsEmptyState(list);
+                    showFriendlyError(error);
+                });
+    }
+
+    private boolean matchesUserEventSearch(String title, String category, String venue) {
+        String term = userEventsSearchTerm == null ? "" : userEventsSearchTerm.trim().toLowerCase(Locale.ROOT);
+        return term.isEmpty()
+                || title.toLowerCase(Locale.ROOT).contains(term)
+                || category.toLowerCase(Locale.ROOT).contains(term)
+                || venue.toLowerCase(Locale.ROOT).contains(term);
+    }
+
+    private void addUserEventsEmptyState(LinearLayout list) {
+        list.removeAllViews();
+        TextView empty = new TextView(this);
+        empty.setText(R.string.user_events_empty);
+        empty.setBackgroundResource(R.drawable.admin_event_card_background);
+        empty.setGravity(Gravity.CENTER);
+        empty.setPadding(dp(20), dp(34), dp(20), dp(34));
+        empty.setTextColor(getColor(R.color.evently_muted));
+        empty.setTextSize(15);
+        list.addView(empty);
+    }
+
+    private void addUserEventRow(LinearLayout list, String eventId, String title, String category,
+                                 String date, String time, String venue, String imageUri) {
+        LinearLayout card = new LinearLayout(this);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(0, 0, 0, dp(14));
+        card.setLayoutParams(params);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(12), dp(12), dp(14), dp(12));
+        card.setBackgroundResource(R.drawable.admin_event_card_background);
+        card.setClickable(true);
+        card.setFocusable(true);
+        card.setOnClickListener(v -> showUserEventDetailsScreen(eventId));
+
+        ImageView image = new ImageView(this);
+        LinearLayout.LayoutParams imageParams = new LinearLayout.LayoutParams(dp(104), dp(116));
+        imageParams.setMargins(0, 0, dp(14), 0);
+        image.setLayoutParams(imageParams);
+        image.setBackgroundResource(R.drawable.admin_event_thumbnail_background);
+        image.setClipToOutline(true);
+        bindEventImage(image, imageUri, dp(14));
+
+        LinearLayout content = new LinearLayout(this);
+        content.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+        content.setOrientation(LinearLayout.VERTICAL);
+        TextView titleView = userEventText(title, 18, R.color.evently_ink, true);
+        titleView.setSingleLine(true);
+        titleView.setEllipsize(TextUtils.TruncateAt.END);
+        TextView categoryView = userEventText(category, 13, R.color.evently_purple, true);
+        categoryView.setPadding(0, dp(7), 0, 0);
+        TextView dateView = userEventText(date + (time.isEmpty() ? "" : " • " + time), 13, R.color.evently_muted, false);
+        dateView.setPadding(0, dp(7), 0, 0);
+        TextView venueView = userEventText(venue, 13, R.color.evently_muted, false);
+        venueView.setPadding(0, dp(5), 0, 0);
+        venueView.setSingleLine(true);
+        venueView.setEllipsize(TextUtils.TruncateAt.END);
+        content.addView(titleView);
+        content.addView(categoryView);
+        content.addView(dateView);
+        content.addView(venueView);
+        card.addView(image);
+        card.addView(content);
+        list.addView(card);
+    }
+
+    private TextView userEventText(String value, int size, int color, boolean bold) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(size);
+        view.setTextColor(getColor(color));
+        if (bold) {
+            view.setTypeface(null, android.graphics.Typeface.BOLD);
+        }
+        return view;
+    }
+
+    private void showUserEventDetailsScreen(String eventId) {
+        setContentView(R.layout.activity_user_event_details);
+        applySystemBarPadding(findViewById(R.id.userEventDetailsRoot));
+        findViewById(R.id.userDetailsBack).setOnClickListener(v -> showUserEventsScreen(userEventsSelectedCategory));
+        findViewById(R.id.navUserDetailsHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
+        findViewById(R.id.navUserDetailsEvents).setOnClickListener(v -> showUserEventsScreen(userEventsSelectedCategory));
+        findViewById(R.id.navUserDetailsProfile).setOnClickListener(v -> showProfileScreen());
+        findViewById(R.id.userBuyTicketsButton).setOnClickListener(v ->
+                Toast.makeText(this, R.string.user_event_buy_coming_soon, Toast.LENGTH_SHORT).show());
+
+        firestore.collection("events").document(eventId).get()
+                .addOnSuccessListener(document -> {
+                    if (!document.exists()
+                            || !"published".equals(safeString(document.getString("status"), "draft"))
+                            || isEventCompleted(document.getString("date"), document.getString("time"))) {
+                        showUserEventsScreen(userEventsSelectedCategory);
+                        return;
+                    }
+                    bindEventImage(findViewById(R.id.userDetailsHero), document.getString("imageUri"), dp(42));
+                    ((TextView) findViewById(R.id.userDetailsTitle)).setText(safeString(document.getString("title"), "Događaj"));
+                    ((TextView) findViewById(R.id.userDetailsCategory)).setText(safeString(document.getString("category"), "Događaj"));
+                    String date = safeString(document.getString("date"), "Datum nije dodat");
+                    String time = safeString(document.getString("time"), "");
+                    ((TextView) findViewById(R.id.userDetailsDate)).setText("Datum: " + date + (time.isEmpty() ? "" : ", " + time));
+                    String venue = safeString(document.getString("venueName"), "Lokacija nije dodata");
+                    String city = safeString(document.getString("venueCity"), "");
+                    ((TextView) findViewById(R.id.userDetailsVenue)).setText("Lokacija: " + venue + (city.isEmpty() ? "" : ", " + city));
+                    ((TextView) findViewById(R.id.userDetailsDescription)).setText(
+                            safeString(document.getString("description"), "Opis događaja nije dodat."));
+                    renderUserTicketPrices(document.get("tickets"));
+                    loadOwnedTicketsForEvent(eventId);
+                })
+                .addOnFailureListener(this::showFriendlyError);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void renderUserTicketPrices(Object ticketsObject) {
+        LinearLayout list = findViewById(R.id.userDetailsTicketsList);
+        list.removeAllViews();
+        if (!(ticketsObject instanceof Map)) {
+            addTicketDetailRowTo(list, "Karte", "Cena nije dodata");
+            return;
+        }
+        Map<String, Object> tickets = (Map<String, Object>) ticketsObject;
+        if ("seated".equals(safeString((String) tickets.get("mode"), ""))
+                && tickets.get("zonePrices") instanceof Map) {
+            Map<String, Object> prices = (Map<String, Object>) tickets.get("zonePrices");
+            addTicketDetailRowTo(list, "VIP", priceText(prices.get("vip"), prices.get("VIP")));
+            addTicketDetailRowTo(list, "Parter", priceText(prices.get("parter"), prices.get("Parter")));
+            addTicketDetailRowTo(list, "Balkon", priceText(prices.get("balcony"), prices.get("Balkon")));
+        } else {
+            addTicketDetailRowTo(list, "Regularna karta", priceText(tickets.get("price")));
+        }
+    }
+
+    private void addTicketDetailRowTo(LinearLayout list, String title, String value) {
+        LinearLayout row = new LinearLayout(this);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(0, 0, 0, dp(9));
+        row.setLayoutParams(params);
+        row.setBackgroundResource(R.drawable.admin_event_card_background);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16), dp(14), dp(16), dp(14));
+        TextView name = userEventText(title, 14, R.color.evently_ink, true);
+        name.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView price = userEventText(value, 14, R.color.evently_purple, true);
+        row.addView(name);
+        row.addView(price);
+        list.addView(row);
+    }
+
+    private void loadOwnedTicketsForEvent(String eventId) {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) {
+            return;
+        }
+        firestore.collection("tickets").whereEqualTo("userId", user.getUid()).get()
+                .addOnSuccessListener(snapshot -> {
+                    int count = 0;
+                    for (com.google.firebase.firestore.DocumentSnapshot ticket : snapshot.getDocuments()) {
+                        if (eventId.equals(ticket.getString("eventId"))) {
+                            count += Math.max(1, readInteger(ticket.get("quantity")));
+                        }
+                    }
+                    if (count > 0) {
+                        showOwnedTicketsMessage(count);
+                    }
+                });
+    }
+
+    private void showOwnedTicketsMessage(int count) {
+        TextView message = findViewById(R.id.userOwnedTicketsMessage);
+        if (message == null) {
+            return;
+        }
+        String text = getString(R.string.user_event_owned_tickets, count);
+        int start = text.lastIndexOf("ovde");
+        SpannableString spannable = new SpannableString(text);
+        if (start >= 0) {
+            spannable.setSpan(new ClickableSpan() {
+                @Override
+                public void onClick(View widget) {
+                    Toast.makeText(MainActivity.this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show();
+                }
+            }, start, start + 4, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        message.setText(spannable);
+        message.setMovementMethod(LinkMovementMethod.getInstance());
+        message.setHighlightColor(Color.TRANSPARENT);
+        message.setVisibility(View.VISIBLE);
     }
 
     private void showAdminEventsScreen(String selectedStatus) {

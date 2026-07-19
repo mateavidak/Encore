@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/userEventDetailsRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/white">
+
+    <ScrollView
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        app:layout_constraintBottom_toTopOf="@id/userDetailsBottomNav"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="28dp">
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="270dp">
+                <ImageView
+                    android:id="@+id/userDetailsHero"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/home_hero_background"
+                    android:scaleType="centerCrop" />
+                <TextView
+                    android:id="@+id/userDetailsBack"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="top|start"
+                    android:layout_marginStart="18dp"
+                    android:layout_marginTop="52dp"
+                    android:background="@drawable/admin_event_details_icon_button"
+                    android:gravity="center"
+                    android:text="‹"
+                    android:textColor="@color/evently_ink"
+                    android:textSize="32sp" />
+            </FrameLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="22dp"
+                android:paddingTop="22dp"
+                android:orientation="vertical">
+                <TextView android:id="@+id/userDetailsCategory" android:layout_width="wrap_content" android:layout_height="34dp" android:background="@drawable/admin_events_status_published" android:gravity="center" android:paddingHorizontal="14dp" android:textColor="#087A46" android:textStyle="bold" />
+                <TextView android:id="@+id/userDetailsTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:textColor="@color/evently_ink" android:textSize="28sp" android:textStyle="bold" />
+                <TextView android:id="@+id/userDetailsDate" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textColor="@color/evently_muted" android:textSize="15sp" />
+                <TextView android:id="@+id/userDetailsVenue" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:textColor="@color/evently_muted" android:textSize="15sp" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:text="@string/user_event_about" android:textColor="@color/evently_ink" android:textSize="19sp" android:textStyle="bold" />
+                <TextView android:id="@+id/userDetailsDescription" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:lineSpacingExtra="3dp" android:textColor="@color/evently_muted" android:textSize="15sp" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="26dp" android:text="@string/user_event_ticket_prices" android:textColor="@color/evently_ink" android:textSize="19sp" android:textStyle="bold" />
+                <LinearLayout android:id="@+id/userDetailsTicketsList" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical" />
+                <TextView android:id="@+id/userOwnedTicketsMessage" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:gravity="center" android:lineSpacingExtra="2dp" android:textColor="@color/evently_muted" android:textSize="14sp" android:visibility="gone" />
+                <TextView android:id="@+id/userBuyTicketsButton" android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="14dp" android:background="@drawable/admin_events_primary_button" android:gravity="center" android:text="@string/user_event_buy_tickets" android:textColor="@color/white" android:textSize="16sp" android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/userDetailsBottomNav"
+        android:layout_width="0dp"
+        android:layout_height="108dp"
+        android:background="@drawable/home_bottom_nav_background"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingTop="8dp"
+        android:paddingBottom="32dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+        <include android:id="@+id/navUserDetailsHome" layout="@layout/item_nav_home" />
+        <include android:id="@+id/navUserDetailsEvents" layout="@layout/item_nav_events_active" />
+        <include layout="@layout/item_nav_tickets" />
+        <include layout="@layout/item_nav_favorites" />
+        <include android:id="@+id/navUserDetailsProfile" layout="@layout/item_nav_profile" />
+    </LinearLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>
