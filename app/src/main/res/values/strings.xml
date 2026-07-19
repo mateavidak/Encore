@@ -343,6 +343,15 @@
     <string name="favorites_empty">Još nemaš omiljenih događaja.</string>
     <string name="favorite_add">Dodaj u omiljeno</string>
     <string name="favorite_remove">Ukloni iz omiljenog</string>
+    <string name="event_tickets_title">Karte za događaj</string>
+    <string name="event_tickets_subtitle">Izaberi kartu da prikažeš QR kod.</string>
+    <string name="ticket_general_admission">Opšta ulaznica</string>
+    <string name="ticket_number">Karta %1$d</string>
+    <string name="ticket_qr_hint">Prikaži ovaj QR kod prilikom ulaska.</string>
+    <string name="ticket_section">Sekcija</string>
+    <string name="ticket_seat">Mesto</string>
+    <string name="ticket_valid">Važeća karta</string>
+    <string name="ticket_location">%1$s</string>
     <string-array name="event_categories">
         <item>koncert</item>
         <item>predstava</item>
