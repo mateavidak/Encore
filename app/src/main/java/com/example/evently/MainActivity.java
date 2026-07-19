@@ -32,9 +32,12 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.android.material.button.MaterialButton;
+import com.google.firebase.auth.AuthCredential;
+import com.google.firebase.auth.EmailAuthProvider;
 import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.UserProfileChangeRequest;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
@@ -57,6 +60,7 @@ public class MainActivity extends AppCompatActivity {
     private FirebaseFirestore firestore;
     private SharedPreferences preferences;
     private String currentFirstName = "Evently";
+    private String currentUserRole = "user";
     private final Calendar adminCalendar = Calendar.getInstance();
     private int createEventStep = 0;
     private final List<VenueOption> venueOptions = new ArrayList<>();
@@ -65,7 +69,9 @@ public class MainActivity extends AppCompatActivity {
     private String adminEventsSearchTerm = "";
     private String adminEventsSelectedStatus = "all";
     private String editingEventId;
+    private Uri selectedProfileImageUri;
     private ActivityResultLauncher<String[]> eventImagePickerLauncher;
+    private ActivityResultLauncher<String[]> profileImagePickerLauncher;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -82,6 +88,15 @@ public class MainActivity extends AppCompatActivity {
             getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
             selectedEventImageUri = uri;
             updateEventImageUploadState();
+        });
+        profileImagePickerLauncher = registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
+            if (uri == null) {
+                return;
+            }
+
+            getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            selectedProfileImageUri = uri;
+            bindEditProfileImage(uri.toString());
         });
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
@@ -186,6 +201,7 @@ public class MainActivity extends AppCompatActivity {
                     String firstName = document.getString("firstName");
                     String displayName = firstName == null || firstName.isEmpty() ? "Evently" : firstName;
                     String role = document.getString("role");
+                    currentUserRole = "admin".equals(role) || "security".equals(role) ? role : "user";
                     if ("admin".equals(role)) {
                         showAdminHomeScreen(displayName);
                     } else {
@@ -231,6 +247,9 @@ public class MainActivity extends AppCompatActivity {
     private void showHomeScreen(String firstName) {
         setContentView(R.layout.activity_home);
         currentFirstName = firstName;
+        if (!"security".equals(currentUserRole)) {
+            currentUserRole = "user";
+        }
 
         TextView userName = findViewById(R.id.homeUserName);
         TextView avatar = findViewById(R.id.profileAvatar);
@@ -244,6 +263,7 @@ public class MainActivity extends AppCompatActivity {
     private void showAdminHomeScreen(String firstName) {
         setContentView(R.layout.activity_admin_home);
         currentFirstName = firstName;
+        currentUserRole = "admin";
 
         TextView userName = findViewById(R.id.adminUserName);
         TextView avatar = findViewById(R.id.adminProfileAvatar);
@@ -1391,12 +1411,449 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_profile);
         applySystemBarPadding(findViewById(R.id.profileRoot));
 
-        TextView userName = findViewById(R.id.profileUserName);
-        TextView avatar = findViewById(R.id.profileScreenAvatar);
-        userName.setText(currentFirstName);
-        avatar.setText(currentFirstName.substring(0, 1).toUpperCase());
+        FirebaseUser user = auth.getCurrentUser();
+        bindUserProfileHeader(user);
+        resetUserProfileStats();
+        loadUserProfileData(user);
+        applyProfileMode();
 
+        findViewById(R.id.profileUserMenuEdit).setOnClickListener(v -> showEditProfileScreen());
+        View homeNav = findViewById(R.id.profileNavHome);
+        if (homeNav != null) {
+            homeNav.setOnClickListener(v -> showHomeScreen(currentFirstName));
+        }
+        findViewById(R.id.profileViewAllUpcoming).setOnClickListener(v -> {
+        });
         findViewById(R.id.logoutButton).setOnClickListener(v -> logoutUser());
+    }
+
+    private void applyProfileMode() {
+        if ("admin".equals(currentUserRole)) {
+            bindAdminProfileMode();
+        } else if ("security".equals(currentUserRole)) {
+            bindSecurityProfileMode();
+        } else {
+            bindUserProfileMode();
+        }
+    }
+
+    private void bindUserProfileMode() {
+        findViewById(R.id.profileUpcomingHeader).setVisibility(View.VISIBLE);
+        findViewById(R.id.profileUpcomingCard).setVisibility(View.VISIBLE);
+        findViewById(R.id.profileUserMenuPrimary).setVisibility(View.VISIBLE);
+        findViewById(R.id.profileUserMenuSecondary).setVisibility(View.VISIBLE);
+        findViewById(R.id.profileSecurityHistoryCard).setVisibility(View.GONE);
+        findViewById(R.id.profileSecurityMenu).setVisibility(View.GONE);
+        findViewById(R.id.profileAdminMenuActions).setVisibility(View.GONE);
+        findViewById(R.id.profileAdminMenuAccount).setVisibility(View.GONE);
+        findViewById(R.id.profileBottomNav).setVisibility(View.VISIBLE);
+        findViewById(R.id.adminProfileBottomNav).setVisibility(View.GONE);
+    }
+
+    private void bindAdminProfileMode() {
+        findViewById(R.id.profileUpcomingHeader).setVisibility(View.GONE);
+        findViewById(R.id.profileUpcomingCard).setVisibility(View.GONE);
+        findViewById(R.id.profileUserMenuPrimary).setVisibility(View.GONE);
+        findViewById(R.id.profileUserMenuSecondary).setVisibility(View.GONE);
+        findViewById(R.id.profileSecurityHistoryCard).setVisibility(View.GONE);
+        findViewById(R.id.profileSecurityMenu).setVisibility(View.GONE);
+        findViewById(R.id.profileAdminMenuActions).setVisibility(View.VISIBLE);
+        findViewById(R.id.profileAdminMenuAccount).setVisibility(View.VISIBLE);
+        findViewById(R.id.profileBottomNav).setVisibility(View.INVISIBLE);
+        findViewById(R.id.adminProfileBottomNav).setVisibility(View.VISIBLE);
+
+        ((TextView) findViewById(R.id.profileTier)).setText(R.string.admin_profile_badge);
+        ((ImageView) findViewById(R.id.profileTierIcon)).setImageResource(R.drawable.ic_admin_crown);
+        ((TextView) findViewById(R.id.profileStatLabelOne)).setText(R.string.admin_profile_stat_events);
+        ((TextView) findViewById(R.id.profileStatLabelTwo)).setText(R.string.admin_profile_stat_drafts);
+        ((TextView) findViewById(R.id.profileStatLabelThree)).setText(R.string.admin_profile_stat_tickets);
+        ((TextView) findViewById(R.id.profileStatLabelFour)).setText(R.string.admin_profile_stat_users);
+
+        findViewById(R.id.adminProfileMenuEvents).setOnClickListener(v -> showAdminEventsScreen("all"));
+        findViewById(R.id.adminProfileMenuCreateEvent).setOnClickListener(v -> showCreateEventScreen());
+        findViewById(R.id.adminProfileMenuTickets).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
+        findViewById(R.id.adminProfileMenuReports).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
+        findViewById(R.id.adminProfileMenuUsers).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
+        findViewById(R.id.adminProfileMenuBlocked).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
+        findViewById(R.id.adminProfileMenuEdit).setOnClickListener(v -> showEditProfileScreen());
+        findViewById(R.id.adminProfileNavDashboard).setOnClickListener(v -> showAdminHomeScreen(currentFirstName));
+        findViewById(R.id.adminProfileNavEvents).setOnClickListener(v -> showAdminEventsScreen("all"));
+
+        loadAdminProfileStats();
+    }
+
+    private void bindSecurityProfileMode() {
+        findViewById(R.id.profileUpcomingHeader).setVisibility(View.GONE);
+        findViewById(R.id.profileUpcomingCard).setVisibility(View.GONE);
+        findViewById(R.id.profileUserMenuPrimary).setVisibility(View.GONE);
+        findViewById(R.id.profileUserMenuSecondary).setVisibility(View.GONE);
+        findViewById(R.id.profileSecurityHistoryCard).setVisibility(View.VISIBLE);
+        findViewById(R.id.profileSecurityMenu).setVisibility(View.VISIBLE);
+        findViewById(R.id.profileAdminMenuActions).setVisibility(View.GONE);
+        findViewById(R.id.profileAdminMenuAccount).setVisibility(View.GONE);
+        findViewById(R.id.profileBottomNav).setVisibility(View.VISIBLE);
+        findViewById(R.id.adminProfileBottomNav).setVisibility(View.GONE);
+
+        ((TextView) findViewById(R.id.profileTier)).setText(R.string.security_profile_badge);
+        ((ImageView) findViewById(R.id.profileTierIcon)).setImageResource(R.drawable.ic_security_badge);
+        ((TextView) findViewById(R.id.profileStatLabelOne)).setText(R.string.security_profile_stat_events_today);
+        ((TextView) findViewById(R.id.profileStatLabelTwo)).setText(R.string.security_profile_stat_scanned);
+        ((TextView) findViewById(R.id.profileStatLabelThree)).setText(R.string.security_profile_stat_valid);
+        ((TextView) findViewById(R.id.profileStatLabelFour)).setText(R.string.security_profile_stat_denied);
+
+        findViewById(R.id.profileSecurityHistoryCard).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
+        findViewById(R.id.securityProfileMenuGuide).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
+        findViewById(R.id.securityProfileMenuEdit).setOnClickListener(v -> showEditProfileScreen());
+        findViewById(R.id.securityProfileMenuSettings).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
+        findViewById(R.id.securityProfileMenuHelp).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
+    }
+
+    private void bindUserProfileHeader(FirebaseUser user) {
+        TextView userName = findViewById(R.id.profileUserName);
+        TextView email = findViewById(R.id.profileEmail);
+        TextView avatar = findViewById(R.id.profileScreenAvatar);
+
+        String displayName = currentFirstName == null || currentFirstName.trim().isEmpty() ? "Evently" : currentFirstName;
+        userName.setText(displayName);
+        avatar.setText(displayName.substring(0, 1).toUpperCase());
+        email.setText(user != null && user.getEmail() != null ? user.getEmail() : "");
+        if (user != null && user.getPhotoUrl() != null) {
+            bindProfileImage(user.getPhotoUrl().toString());
+        }
+        bindUserTier(0);
+    }
+
+    private void bindProfileImage(String imageUri) {
+        ImageView image = findViewById(R.id.profileAvatarImage);
+        TextView letter = findViewById(R.id.profileScreenAvatar);
+        if (image == null || letter == null || imageUri == null || imageUri.trim().isEmpty()) {
+            return;
+        }
+        image.setImageURI(Uri.parse(imageUri));
+        image.setVisibility(View.VISIBLE);
+        letter.setVisibility(View.GONE);
+    }
+
+    private void showEditProfileScreen() {
+        setContentView(R.layout.activity_edit_profile);
+        applySystemBarPadding(findViewById(R.id.editProfileRoot));
+
+        FirebaseUser user = auth.getCurrentUser();
+        selectedProfileImageUri = user != null ? user.getPhotoUrl() : null;
+        String displayName = ((TextView) findViewById(R.id.profileUserName)) == null
+                ? currentFirstName
+                : currentFirstName;
+
+        ((EditText) findViewById(R.id.editProfileNameInput)).setText(displayName);
+        ((TextView) findViewById(R.id.editProfileAvatarLetter)).setText(
+                displayName == null || displayName.trim().isEmpty() ? "U" : displayName.substring(0, 1).toUpperCase()
+        );
+        if (selectedProfileImageUri != null) {
+            bindEditProfileImage(selectedProfileImageUri.toString());
+        }
+
+        if (user != null) {
+            firestore.collection("users").document(user.getUid())
+                    .get()
+                    .addOnSuccessListener(document -> {
+                        String firstName = safeString(document.getString("firstName"), currentFirstName);
+                        String lastName = safeString(document.getString("lastName"), "");
+                        String fullName = (firstName + " " + lastName).trim();
+                        if (!fullName.isEmpty()) {
+                            ((EditText) findViewById(R.id.editProfileNameInput)).setText(fullName);
+                            ((TextView) findViewById(R.id.editProfileAvatarLetter)).setText(firstName.substring(0, 1).toUpperCase());
+                        }
+                        String profileImageUri = document.getString("profileImageUri");
+                        if (profileImageUri != null && !profileImageUri.trim().isEmpty()) {
+                            selectedProfileImageUri = Uri.parse(profileImageUri);
+                            bindEditProfileImage(profileImageUri);
+                        }
+                    });
+        }
+
+        findViewById(R.id.editProfileBack).setOnClickListener(v -> showProfileScreen());
+        findViewById(R.id.editProfileImageButton).setOnClickListener(v ->
+                profileImagePickerLauncher.launch(new String[]{"image/*"})
+        );
+        findViewById(R.id.editProfileSaveButton).setOnClickListener(v -> saveProfileChanges());
+    }
+
+    private void bindEditProfileImage(String imageUri) {
+        ImageView image = findViewById(R.id.editProfileAvatarImage);
+        TextView letter = findViewById(R.id.editProfileAvatarLetter);
+        if (image == null || letter == null || imageUri == null || imageUri.trim().isEmpty()) {
+            return;
+        }
+        image.setImageURI(Uri.parse(imageUri));
+        image.setVisibility(View.VISIBLE);
+        letter.setVisibility(View.GONE);
+    }
+
+    private void saveProfileChanges() {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) {
+            showLoginScreen();
+            return;
+        }
+
+        EditText nameInput = findViewById(R.id.editProfileNameInput);
+        EditText oldPasswordInput = findViewById(R.id.editOldPasswordInput);
+        EditText newPasswordInput = findViewById(R.id.editNewPasswordInput);
+        EditText confirmPasswordInput = findViewById(R.id.editConfirmPasswordInput);
+
+        String displayName = nameInput.getText().toString().trim();
+        String oldPassword = oldPasswordInput.getText().toString();
+        String newPassword = newPasswordInput.getText().toString();
+        String confirmPassword = confirmPasswordInput.getText().toString();
+
+        if (displayName.isEmpty()) {
+            Toast.makeText(this, R.string.required_field_error, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (!newPassword.isEmpty() || !confirmPassword.isEmpty()) {
+            if (oldPassword.isEmpty()) {
+                Toast.makeText(this, R.string.edit_profile_old_password_required, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (!newPassword.equals(confirmPassword)) {
+                Toast.makeText(this, R.string.confirm_password_error, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (!isPasswordValid(newPassword)) {
+                Toast.makeText(this, R.string.password_error, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            reauthenticateAndSaveProfile(user, oldPassword, newPassword, displayName);
+            return;
+        }
+
+        saveProfileData(user, displayName, null);
+    }
+
+    private void reauthenticateAndSaveProfile(FirebaseUser user, String oldPassword, String newPassword, String displayName) {
+        String email = user.getEmail();
+        if (email == null || email.trim().isEmpty()) {
+            Toast.makeText(this, R.string.auth_error_generic, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        AuthCredential credential = EmailAuthProvider.getCredential(email, oldPassword);
+        user.reauthenticate(credential)
+                .addOnSuccessListener(unused -> saveProfileData(user, displayName, newPassword))
+                .addOnFailureListener(this::showFriendlyError);
+    }
+
+    private void saveProfileData(FirebaseUser user, String displayName, String newPassword) {
+        String[] parts = displayName.trim().split("\\s+", 2);
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("firstName", parts[0]);
+        updates.put("lastName", parts.length > 1 ? parts[1] : "");
+        updates.put("displayName", displayName);
+        updates.put("updatedAt", FieldValue.serverTimestamp());
+        if (selectedProfileImageUri != null) {
+            updates.put("profileImageUri", selectedProfileImageUri.toString());
+        }
+
+        UserProfileChangeRequest.Builder profileBuilder = new UserProfileChangeRequest.Builder()
+                .setDisplayName(displayName);
+        if (selectedProfileImageUri != null) {
+            profileBuilder.setPhotoUri(selectedProfileImageUri);
+        }
+
+        user.updateProfile(profileBuilder.build())
+                .addOnSuccessListener(profileUnused -> firestore.collection("users").document(user.getUid())
+                        .update(updates)
+                        .addOnSuccessListener(unused -> {
+                            if (newPassword == null) {
+                                finishProfileSave(displayName);
+                            } else {
+                                user.updatePassword(newPassword)
+                                        .addOnSuccessListener(passwordUnused -> finishProfileSave(displayName))
+                                        .addOnFailureListener(this::showFriendlyError);
+                            }
+                        })
+                        .addOnFailureListener(this::showFriendlyError))
+                .addOnFailureListener(this::showFriendlyError);
+    }
+
+    private void finishProfileSave(String displayName) {
+        currentFirstName = displayName.split("\\s+")[0];
+        Toast.makeText(this, R.string.edit_profile_saved, Toast.LENGTH_SHORT).show();
+        showProfileScreen();
+    }
+
+    private void resetUserProfileStats() {
+        ((TextView) findViewById(R.id.profileTicketsCount)).setText("0");
+        ((TextView) findViewById(R.id.profileFavoritesCount)).setText("0");
+        ((TextView) findViewById(R.id.profileReviewsCount)).setText("0");
+        ((TextView) findViewById(R.id.profileUpcomingCount)).setText("0");
+        ((TextView) findViewById(R.id.profileUpcomingName)).setText(R.string.profile_no_upcoming_title);
+        ((TextView) findViewById(R.id.profileUpcomingMeta)).setText(R.string.profile_no_upcoming_subtitle);
+        ((TextView) findViewById(R.id.profileUpcomingTickets)).setText(R.string.profile_no_tickets);
+    }
+
+    private void loadUserProfileData(FirebaseUser user) {
+        if (user == null) {
+            return;
+        }
+
+        firestore.collection("users").document(user.getUid())
+                .get()
+                .addOnSuccessListener(document -> {
+                    String firstName = safeString(document.getString("firstName"), currentFirstName);
+                    String lastName = safeString(document.getString("lastName"), "");
+                    String fullName = (firstName + " " + lastName).trim();
+                    if (!fullName.isEmpty()) {
+                        currentFirstName = firstName;
+                        ((TextView) findViewById(R.id.profileUserName)).setText(fullName);
+                        ((TextView) findViewById(R.id.profileScreenAvatar)).setText(firstName.substring(0, 1).toUpperCase());
+                    }
+                    String email = safeString(document.getString("email"), user.getEmail() == null ? "" : user.getEmail());
+                    ((TextView) findViewById(R.id.profileEmail)).setText(email);
+                    bindProfileImage(document.getString("profileImageUri"));
+                })
+                .addOnFailureListener(error -> {
+                });
+
+        if ("admin".equals(currentUserRole)) {
+            loadAdminProfileStats();
+        } else if ("security".equals(currentUserRole)) {
+            loadSecurityProfileStats();
+        } else {
+            loadUserTicketStats(user.getUid());
+        }
+    }
+
+    private void loadSecurityProfileStats() {
+        ((TextView) findViewById(R.id.profileTicketsCount)).setText("0");
+        ((TextView) findViewById(R.id.profileFavoritesCount)).setText("0");
+        ((TextView) findViewById(R.id.profileReviewsCount)).setText("0");
+        ((TextView) findViewById(R.id.profileUpcomingCount)).setText("0");
+    }
+
+    private void loadAdminProfileStats() {
+        firestore.collection("events")
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    int totalEvents = snapshot.size();
+                    int drafts = 0;
+                    for (com.google.firebase.firestore.DocumentSnapshot document : snapshot.getDocuments()) {
+                        if ("draft".equals(document.getString("status"))) {
+                            drafts++;
+                        }
+                    }
+                    ((TextView) findViewById(R.id.profileTicketsCount)).setText(String.valueOf(totalEvents));
+                    ((TextView) findViewById(R.id.profileFavoritesCount)).setText(String.valueOf(drafts));
+                })
+                .addOnFailureListener(error -> {
+                });
+
+        firestore.collection("tickets")
+                .get()
+                .addOnSuccessListener(snapshot ->
+                        ((TextView) findViewById(R.id.profileReviewsCount)).setText(String.valueOf(snapshot.size()))
+                )
+                .addOnFailureListener(error -> {
+                });
+
+        firestore.collection("users")
+                .get()
+                .addOnSuccessListener(snapshot ->
+                        ((TextView) findViewById(R.id.profileUpcomingCount)).setText(String.valueOf(snapshot.size()))
+                )
+                .addOnFailureListener(error -> {
+                });
+    }
+
+    private void loadUserTicketStats(String userId) {
+        firestore.collection("tickets")
+                .whereEqualTo("userId", userId)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    int ticketCount = snapshot.size();
+                    Map<String, UserUpcomingTicket> byEvent = new HashMap<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot ticket : snapshot.getDocuments()) {
+                        String eventId = safeString(ticket.getString("eventId"), ticket.getId());
+                        UserUpcomingTicket summary = byEvent.get(eventId);
+                        if (summary == null) {
+                            summary = new UserUpcomingTicket(eventId);
+                            byEvent.put(eventId, summary);
+                        }
+                        summary.ticketCount += Math.max(1, readInteger(ticket.get("quantity")));
+                    }
+
+                    int eventCount = byEvent.size();
+                    ((TextView) findViewById(R.id.profileTicketsCount)).setText(String.valueOf(ticketCount));
+                    ((TextView) findViewById(R.id.profileUpcomingCount)).setText(String.valueOf(eventCount));
+                    bindUserTier(eventCount);
+                    loadClosestUpcomingEvent(byEvent);
+                })
+                .addOnFailureListener(error -> bindUserTier(0));
+    }
+
+    private void loadClosestUpcomingEvent(Map<String, UserUpcomingTicket> byEvent) {
+        if (byEvent.isEmpty()) {
+            return;
+        }
+
+        final UserUpcomingTicket[] closest = {null};
+        final int[] remaining = {byEvent.size()};
+        for (UserUpcomingTicket summary : byEvent.values()) {
+            firestore.collection("events").document(summary.eventId)
+                    .get()
+                    .addOnSuccessListener(document -> {
+                        if (document.exists()) {
+                            summary.title = safeString(document.getString("title"), "Dogadjaj bez naziva");
+                            summary.date = safeString(document.getString("date"), "");
+                            summary.time = safeString(document.getString("time"), "");
+                            summary.venue = safeString(document.getString("venueName"), "");
+                            summary.imageUri = document.getString("imageUri");
+                            summary.eventDate = parseEventDate(summary.date, summary.time);
+                            if (summary.eventDate != null && !summary.eventDate.before(new Date())
+                                    && (closest[0] == null || summary.eventDate.before(closest[0].eventDate))) {
+                                closest[0] = summary;
+                            }
+                        }
+                    })
+                    .addOnCompleteListener(task -> {
+                        remaining[0]--;
+                        if (remaining[0] == 0 && closest[0] != null) {
+                            bindClosestUpcomingEvent(closest[0]);
+                        }
+                    });
+        }
+    }
+
+    private void bindClosestUpcomingEvent(UserUpcomingTicket event) {
+        ((TextView) findViewById(R.id.profileUpcomingName)).setText(event.title);
+        ((TextView) findViewById(R.id.profileUpcomingMeta)).setText(event.date + (event.time.isEmpty() ? "" : ", " + event.time) + "\n" + event.venue);
+        ((TextView) findViewById(R.id.profileUpcomingTickets)).setText(event.ticketCount + (event.ticketCount == 1 ? " karta" : " karte"));
+        bindEventImage(findViewById(R.id.profileUpcomingImage), event.imageUri, dp(10));
+    }
+
+    private void bindUserTier(int boughtEventCount) {
+        TextView tier = findViewById(R.id.profileTier);
+        ImageView icon = findViewById(R.id.profileTierIcon);
+        if (boughtEventCount >= 50) {
+            tier.setText(R.string.profile_tier_platinum);
+            icon.setImageResource(R.drawable.ic_tier_platinum);
+        } else if (boughtEventCount >= 20) {
+            tier.setText(R.string.profile_tier_diamond);
+            icon.setImageResource(R.drawable.ic_tier_diamond);
+        } else if (boughtEventCount >= 10) {
+            tier.setText(R.string.profile_tier_gold);
+            icon.setImageResource(R.drawable.ic_tier_gold);
+        } else if (boughtEventCount >= 5) {
+            tier.setText(R.string.profile_tier_silver);
+            icon.setImageResource(R.drawable.ic_tier_silver);
+        } else if (boughtEventCount >= 1) {
+            tier.setText(R.string.profile_tier_bronze);
+            icon.setImageResource(R.drawable.ic_tier_bronze);
+        } else {
+            tier.setText(R.string.profile_tier_basic);
+            icon.setImageResource(R.drawable.ic_tier_basic);
+        }
     }
 
     private void logoutUser() {
@@ -1659,6 +2116,21 @@ public class MainActivity extends AppCompatActivity {
 
         @Override
         public void onTextChanged(CharSequence s, int start, int before, int count) {
+        }
+    }
+
+    private static class UserUpcomingTicket {
+        final String eventId;
+        int ticketCount = 0;
+        String title = "";
+        String date = "";
+        String time = "";
+        String venue = "";
+        String imageUri;
+        Date eventDate;
+
+        UserUpcomingTicket(String eventId) {
+            this.eventId = eventId;
         }
     }
 
