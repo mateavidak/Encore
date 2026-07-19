@@ -1721,6 +1721,7 @@ public class MainActivity extends AppCompatActivity {
         if (homeNav != null) {
             homeNav.setOnClickListener(v -> showHomeScreen(currentFirstName));
         }
+        findViewById(R.id.profileNavEvents).setOnClickListener(v -> showUserEventsScreen("all"));
         findViewById(R.id.profileViewAllUpcoming).setOnClickListener(v -> {
         });
         findViewById(R.id.logoutButton).setOnClickListener(v -> logoutUser());

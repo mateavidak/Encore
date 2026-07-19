@@ -597,7 +597,9 @@
         <include
             android:id="@+id/profileNavHome"
             layout="@layout/item_nav_home_inactive" />
-        <include layout="@layout/item_nav_search" />
+        <include
+            android:id="@+id/profileNavEvents"
+            layout="@layout/item_nav_search" />
         <include layout="@layout/item_nav_tickets" />
         <include layout="@layout/item_nav_favorites" />
         <include

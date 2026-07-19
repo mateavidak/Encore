@@ -4,12 +4,13 @@
     android:id="@+id/userEventsRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white">
+    android:background="@color/evently_very_light_lavender">
 
     <LinearLayout
         android:id="@+id/userEventsHeader"
         android:layout_width="0dp"
         android:layout_height="286dp"
+        android:background="@color/evently_very_light_lavender"
         android:orientation="vertical"
         android:paddingStart="20dp"
         android:paddingTop="56dp"
@@ -89,7 +90,7 @@
     <ScrollView
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:background="@drawable/admin_events_page_background"
+        android:background="@color/evently_very_light_lavender"
         android:clipToPadding="false"
         android:paddingHorizontal="20dp"
         android:paddingTop="20dp"
