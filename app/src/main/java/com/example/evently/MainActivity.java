@@ -55,6 +55,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
+import java.util.Set;
+import java.util.LinkedHashMap;
 import java.text.NumberFormat;
 
 public class MainActivity extends AppCompatActivity {
@@ -69,6 +71,8 @@ public class MainActivity extends AppCompatActivity {
     private final Calendar adminCalendar = Calendar.getInstance();
     private int createEventStep = 0;
     private final List<VenueOption> venueOptions = new ArrayList<>();
+    private final Map<String, EditText> seatedZonePriceInputs = new LinkedHashMap<>();
+    private List<SeatZone> adminSeatZones = new ArrayList<>();
     private VenueOption selectedVenue;
     private Uri selectedEventImageUri;
     private String adminEventsSearchTerm = "";
@@ -413,9 +417,7 @@ public class MainActivity extends AppCompatActivity {
                         Map<String, Object> tickets = (Map<String, Object>) ticketsObject;
                         if (selectedVenue.isSeated() && tickets.get("zonePrices") instanceof Map) {
                             Map<String, Object> zonePrices = (Map<String, Object>) tickets.get("zonePrices");
-                            ((EditText) findViewById(R.id.vipPriceInput)).setText(cleanValue(zonePrices.get("vip"), zonePrices.get("VIP")));
-                            ((EditText) findViewById(R.id.parterPriceInput)).setText(cleanValue(zonePrices.get("parter"), zonePrices.get("Parter")));
-                            ((EditText) findViewById(R.id.balconyPriceInput)).setText(cleanValue(zonePrices.get("balcony"), zonePrices.get("Balkon")));
+                            bindAdminZonePrices(zonePrices);
                         } else {
                             ((EditText) findViewById(R.id.generalPriceInput)).setText(cleanValue(tickets.get("price")));
                             ((EditText) findViewById(R.id.standingCapacityInput)).setText(cleanValue(tickets.get("capacity")));
@@ -528,9 +530,14 @@ public class MainActivity extends AppCompatActivity {
             }
 
             if (selectedVenue.isSeated()) {
-                return hasText(R.id.vipPriceInput)
-                        && hasText(R.id.parterPriceInput)
-                        && hasText(R.id.balconyPriceInput);
+                if (seatedZonePriceInputs.isEmpty()) return false;
+                for (EditText input : seatedZonePriceInputs.values()) {
+                    if (input.getText().toString().trim().isEmpty()) {
+                        input.setError(getString(R.string.required_field_error));
+                        return false;
+                    }
+                }
+                return true;
             }
 
             return hasText(R.id.generalPriceInput) && hasText(R.id.standingCapacityInput);
@@ -689,12 +696,56 @@ public class MainActivity extends AppCompatActivity {
                 : "Lokacija je za stajanje. Unesi jednu cenu i kapacitet.");
         standingGroup.setVisibility(selectedVenue.isSeated() ? View.GONE : View.VISIBLE);
         seatedGroup.setVisibility(selectedVenue.isSeated() ? View.VISIBLE : View.GONE);
+        if (selectedVenue.isSeated()) {
+            renderAdminSeatZonePriceInputs();
+        }
+    }
+
+    private void renderAdminSeatZonePriceInputs() {
+        LinearLayout group = findViewById(R.id.seatedTicketGroup);
+        if (group == null || selectedVenue == null) return;
+        Map<String, String> previous = new HashMap<>();
+        for (Map.Entry<String, EditText> entry : seatedZonePriceInputs.entrySet()) {
+            previous.put(entry.getKey(), entry.getValue().getText().toString());
+        }
+        group.removeAllViews();
+        seatedZonePriceInputs.clear();
+        adminSeatZones = buildSeatZones(selectedVenue.capacity);
+        for (SeatZone zone : adminSeatZones) {
+            EditText input = new EditText(this);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(54));
+            params.setMargins(0, seatedZonePriceInputs.isEmpty() ? 0 : dp(12), 0, 0);
+            input.setLayoutParams(params);
+            input.setBackgroundResource(R.drawable.create_event_input_background);
+            input.setHint(getString(R.string.seat_zone_price_hint, zone.name, zone.startRow, zone.endRow));
+            input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
+                    | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            input.setPadding(dp(16), 0, dp(16), 0);
+            input.setTextColor(getColor(R.color.evently_ink));
+            input.setHintTextColor(getColor(R.color.evently_muted));
+            input.setTextSize(14);
+            input.setText(previous.get(zone.key));
+            group.addView(input);
+            seatedZonePriceInputs.put(zone.key, input);
+        }
+    }
+
+    private void bindAdminZonePrices(Map<String, Object> prices) {
+        for (SeatZone zone : adminSeatZones) {
+            EditText input = seatedZonePriceInputs.get(zone.key);
+            if (input == null) continue;
+            Object value = prices.get(zone.key);
+            if (value == null && "vip".equals(zone.key)) value = prices.get("VIP");
+            if (value == null && "parter".equals(zone.key)) value = prices.get("Parter");
+            if (value == null && "balcony".equals(zone.key)) value = prices.get("Balkon");
+            input.setText(cleanValue(value));
+        }
     }
 
     private void updateEventReview() {
         TextView summary = findViewById(R.id.eventReviewSummary);
         String tickets = selectedVenue != null && selectedVenue.isSeated()
-                ? "VIP: " + textOf(R.id.vipPriceInput) + " RSD\nParter: " + textOf(R.id.parterPriceInput) + " RSD\nBalkon: " + textOf(R.id.balconyPriceInput) + " RSD"
+                ? adminSeatZonePriceSummary()
                 : "Regularna karta: " + textOf(R.id.generalPriceInput) + " RSD\nKapacitet: " + textOf(R.id.standingCapacityInput);
 
         summary.setText(
@@ -705,6 +756,18 @@ public class MainActivity extends AppCompatActivity {
                         + "Lokacija: " + (selectedVenue == null ? "" : selectedVenue.displayText()) + "\n\n"
                         + tickets
         );
+    }
+
+    private String adminSeatZonePriceSummary() {
+        StringBuilder summary = new StringBuilder();
+        for (SeatZone zone : adminSeatZones) {
+            EditText input = seatedZonePriceInputs.get(zone.key);
+            if (summary.length() > 0) summary.append("\n");
+            summary.append(zone.name).append(" (redovi ").append(zone.startRow).append("–")
+                    .append(zone.endRow).append("): ")
+                    .append(input == null ? "" : input.getText().toString().trim()).append(" RSD");
+        }
+        return summary.toString();
     }
 
     private String textOf(int inputId) {
@@ -745,11 +808,20 @@ public class MainActivity extends AppCompatActivity {
         Map<String, Object> tickets = new HashMap<>();
         if (selectedVenue.isSeated()) {
             Map<String, Object> zonePrices = new HashMap<>();
-            zonePrices.put("vip", textOf(R.id.vipPriceInput));
-            zonePrices.put("parter", textOf(R.id.parterPriceInput));
-            zonePrices.put("balcony", textOf(R.id.balconyPriceInput));
+            List<Map<String, Object>> zoneDefinitions = new ArrayList<>();
+            for (SeatZone zone : adminSeatZones) {
+                EditText input = seatedZonePriceInputs.get(zone.key);
+                zonePrices.put(zone.key, input == null ? "" : input.getText().toString().trim());
+                Map<String, Object> definition = new HashMap<>();
+                definition.put("key", zone.key);
+                definition.put("name", zone.name);
+                definition.put("startRow", zone.startRow);
+                definition.put("endRow", zone.endRow);
+                zoneDefinitions.add(definition);
+            }
             tickets.put("mode", "seated");
             tickets.put("zonePrices", zonePrices);
+            tickets.put("zoneDefinitions", zoneDefinitions);
         } else {
             tickets.put("mode", "standing");
             tickets.put("price", textOf(R.id.generalPriceInput));
@@ -996,7 +1068,8 @@ public class MainActivity extends AppCompatActivity {
                             venue,
                             ticketsObject,
                             readInteger(document.get("soldTickets")),
-                            readInteger(document.get("venueCapacity"))
+                            readInteger(document.get("venueCapacity")),
+                            document.get("occupiedSeats")
                     );
                     loadOwnedTicketsForEvent(eventId);
                 })
@@ -1005,7 +1078,8 @@ public class MainActivity extends AppCompatActivity {
 
     @SuppressWarnings("unchecked")
     private void setupUserBuyTicketsAction(String eventId, String title, String date, String time,
-                                           String venue, Object ticketsObject, int sold, int venueCapacity) {
+                                           String venue, Object ticketsObject, int sold, int venueCapacity,
+                                           Object occupiedSeatsObject) {
         View buyButton = findViewById(R.id.userBuyTicketsButton);
         if (!(ticketsObject instanceof Map)) {
             buyButton.setOnClickListener(v ->
@@ -1021,10 +1095,159 @@ public class MainActivity extends AppCompatActivity {
             int available = capacity > 0 ? Math.max(0, capacity - Math.max(0, sold)) : 9999;
             buyButton.setOnClickListener(v -> showStandingTicketPurchaseScreen(
                     eventId, title, date, time, venue, price, available));
+        } else if ("seated".equals(mode) && tickets.get("zonePrices") instanceof Map) {
+            Map<String, Object> zonePrices = (Map<String, Object>) tickets.get("zonePrices");
+            List<SeatZone> seatZones = buildSeatZones(Math.max(1, venueCapacity));
+            for (SeatZone zone : seatZones) {
+                Object value = zonePrices.get(zone.key);
+                if (value == null && zone.key.startsWith("zone_")) value = zonePrices.get("parter");
+                if (value == null && "vip".equals(zone.key)) value = zonePrices.get("VIP");
+                if (value == null && "parter".equals(zone.key)) value = zonePrices.get("Parter");
+                if (value == null && "balcony".equals(zone.key)) value = zonePrices.get("Balkon");
+                zone.price = parseTicketPrice(value);
+            }
+            Set<Integer> occupiedSeats = parseOccupiedSeats(occupiedSeatsObject);
+            buyButton.setOnClickListener(v -> showSeatSelectionScreen(
+                    eventId, title, Math.max(1, venueCapacity), seatZones, occupiedSeats));
         } else {
             buyButton.setOnClickListener(v ->
                     Toast.makeText(this, R.string.user_event_buy_coming_soon, Toast.LENGTH_SHORT).show());
         }
+    }
+
+    private Set<Integer> parseOccupiedSeats(Object occupiedSeatsObject) {
+        Set<Integer> occupied = new java.util.HashSet<>();
+        if (!(occupiedSeatsObject instanceof List)) {
+            return occupied;
+        }
+        for (Object value : (List<?>) occupiedSeatsObject) {
+            if (value instanceof Number) {
+                occupied.add(((Number) value).intValue());
+                continue;
+            }
+            String label = String.valueOf(value);
+            java.util.regex.Matcher matcher = java.util.regex.Pattern
+                    .compile("R(\\d+)-S(\\d+)", java.util.regex.Pattern.CASE_INSENSITIVE)
+                    .matcher(label);
+            if (matcher.matches()) {
+                int row = Integer.parseInt(matcher.group(1));
+                int seat = Integer.parseInt(matcher.group(2));
+                occupied.add((row - 1) * 16 + seat - 1);
+            }
+        }
+        return occupied;
+    }
+
+    private void showSeatSelectionScreen(String eventId, String title, int capacity,
+                                         List<SeatZone> seatZones, Set<Integer> occupiedSeats) {
+        setContentView(R.layout.activity_seat_selection);
+        applySystemBarPadding(findViewById(R.id.seatSelectionRoot));
+        findViewById(R.id.seatSelectionBack).setOnClickListener(v -> {
+            View detail = findViewById(R.id.seatDetailContainer);
+            if (detail.getVisibility() == View.VISIBLE) {
+                detail.setVisibility(View.GONE);
+                findViewById(R.id.venueOverviewContainer).setVisibility(View.VISIBLE);
+                ((android.widget.ScrollView) findViewById(R.id.seatSelectionRoot)).scrollTo(0, 0);
+            } else {
+                showUserEventDetailsScreen(eventId);
+            }
+        });
+        ((TextView) findViewById(R.id.seatSelectionEventTitle)).setText(title);
+        SeatMapView seatMap = findViewById(R.id.seatMap);
+        seatMap.configure(capacity, occupiedSeats,
+                selectedSeats -> renderSelectedSeats(seatMap, selectedSeats, seatZones));
+        VenueOverviewView overviewMap = findViewById(R.id.venueOverviewMap);
+        List<String> zoneNames = new ArrayList<>();
+        for (SeatZone zone : seatZones) zoneNames.add(zone.name);
+        overviewMap.configure(zoneNames, (zoneIndex, sectionIndex) -> {
+            SeatZone zone = seatZones.get(zoneIndex);
+            seatMap.showRows(zone.startRow, zone.endRow);
+            seatMap.showColumns(sectionIndex);
+            findViewById(R.id.venueOverviewContainer).setVisibility(View.GONE);
+            findViewById(R.id.seatDetailContainer).setVisibility(View.VISIBLE);
+            ((TextView) findViewById(R.id.seatZoneHeading)).setText(
+                    getString(R.string.seat_section_heading, zone.name,
+                            String.valueOf((char) ('A' + sectionIndex))));
+            findViewById(R.id.seatDetailContainer).post(() ->
+                    ((android.widget.ScrollView) findViewById(R.id.seatSelectionRoot))
+                            .scrollTo(0, 0));
+        });
+        renderSelectedSeats(seatMap, new java.util.HashSet<>(), seatZones);
+        findViewById(R.id.seatSelectionContinue).setOnClickListener(v ->
+                Toast.makeText(this, R.string.seat_continue_coming_soon, Toast.LENGTH_SHORT).show());
+    }
+
+    private void renderSelectedSeats(SeatMapView seatMap, Set<Integer> selectedSeats,
+                                     List<SeatZone> seatZones) {
+        LinearLayout list = findViewById(R.id.selectedSeatsList);
+        list.removeAllViews();
+        TextView continueButton = findViewById(R.id.seatSelectionContinue);
+        View totalRow = findViewById(R.id.seatSelectionTotalRow);
+        boolean hasSelection = !selectedSeats.isEmpty();
+        continueButton.setEnabled(hasSelection);
+        continueButton.setAlpha(hasSelection ? 1f : 0.55f);
+        totalRow.setVisibility(hasSelection ? View.VISIBLE : View.GONE);
+
+        if (!hasSelection) {
+            TextView empty = userEventText(getString(R.string.seat_selected_empty), 14,
+                    R.color.evently_muted, false);
+            empty.setBackgroundResource(R.drawable.admin_event_card_background);
+            empty.setPadding(dp(16), dp(18), dp(16), dp(18));
+            list.addView(empty);
+            return;
+        }
+
+        List<Integer> sortedSeats = new ArrayList<>(selectedSeats);
+        sortedSeats.sort(Integer::compareTo);
+        double total = 0;
+        for (int seatIndex : sortedSeats) {
+            int rowNumber = seatMap.rowForSeat(seatIndex);
+            SeatZone zone = seatZoneForRow(seatZones, rowNumber);
+            total += zone.price;
+            addSelectedSeatRow(
+                    list,
+                    getString(R.string.seat_row_number,
+                            rowNumber, seatMap.numberInRow(seatIndex)),
+                    zone.name + " " + seatSectionLabel(seatMap.numberInRow(seatIndex)),
+                    zone.price
+            );
+        }
+        ((TextView) findViewById(R.id.seatSelectionTotal)).setText(formatRsd(total));
+    }
+
+    private void addSelectedSeatRow(LinearLayout list, String seatLabel, String zoneLabel, double price) {
+        LinearLayout row = new LinearLayout(this);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(0, 0, 0, dp(8));
+        row.setLayoutParams(params);
+        row.setBackgroundResource(R.drawable.admin_event_card_background);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16), dp(13), dp(16), dp(13));
+        LinearLayout labelColumn = new LinearLayout(this);
+        labelColumn.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+        labelColumn.setOrientation(LinearLayout.VERTICAL);
+        TextView seat = userEventText(seatLabel, 14, R.color.evently_ink, true);
+        TextView zone = userEventText(zoneLabel, 12, R.color.evently_muted, false);
+        zone.setPadding(0, dp(3), 0, 0);
+        labelColumn.addView(seat);
+        labelColumn.addView(zone);
+        TextView priceView = userEventText(formatRsd(price), 15, R.color.evently_purple, true);
+        row.addView(labelColumn);
+        row.addView(priceView);
+        list.addView(row);
+    }
+
+    private SeatZone seatZoneForRow(List<SeatZone> zones, int row) {
+        for (SeatZone zone : zones) {
+            if (zone.containsRow(row)) return zone;
+        }
+        return zones.get(zones.size() - 1);
+    }
+
+    private String seatSectionLabel(int seatNumber) {
+        if (seatNumber <= 5) return "A";
+        if (seatNumber <= 11) return "B";
+        return "C";
     }
 
     private void showStandingTicketPurchaseScreen(String eventId, String title, String date, String time,
@@ -1397,9 +1620,24 @@ public class MainActivity extends AppCompatActivity {
         if ("seated".equals(safeString((String) tickets.get("mode"), ""))
                 && tickets.get("zonePrices") instanceof Map) {
             Map<String, Object> prices = (Map<String, Object>) tickets.get("zonePrices");
-            addTicketDetailRowTo(list, "VIP", priceText(prices.get("vip"), prices.get("VIP")));
-            addTicketDetailRowTo(list, "Parter", priceText(prices.get("parter"), prices.get("Parter")));
-            addTicketDetailRowTo(list, "Balkon", priceText(prices.get("balcony"), prices.get("Balkon")));
+            Object definitionsObject = tickets.get("zoneDefinitions");
+            if (definitionsObject instanceof List) {
+                for (Object item : (List<?>) definitionsObject) {
+                    if (!(item instanceof Map)) continue;
+                    Map<String, Object> definition = (Map<String, Object>) item;
+                    String key = cleanValue(definition.get("key"));
+                    String name = cleanValue(definition.get("name"));
+                    int startRow = readInteger(definition.get("startRow"));
+                    int endRow = readInteger(definition.get("endRow"));
+                    addTicketDetailRowTo(list,
+                            name + " (" + startRow + "–" + endRow + ". red)",
+                            priceText(prices.get(key)));
+                }
+            } else {
+                addTicketDetailRowTo(list, "VIP", priceText(prices.get("vip"), prices.get("VIP")));
+                addTicketDetailRowTo(list, "Parter", priceText(prices.get("parter"), prices.get("Parter")));
+                addTicketDetailRowTo(list, "Balkon", priceText(prices.get("balcony"), prices.get("Balkon")));
+            }
         } else {
             addTicketDetailRowTo(list, "Regularna karta", priceText(tickets.get("price")));
         }
@@ -2797,6 +3035,29 @@ public class MainActivity extends AppCompatActivity {
         return getPasswordScore(password) == 5;
     }
 
+    private List<SeatZone> buildSeatZones(long capacity) {
+        int totalRows = Math.max(1, (int) Math.ceil(capacity / 16d));
+        List<SeatZone> zones = new ArrayList<>();
+        zones.add(new SeatZone("vip", "VIP", 1, Math.min(10, totalRows)));
+        if (totalRows <= 10) return zones;
+
+        int parterEnd = Math.min(30, totalRows);
+        zones.add(new SeatZone("parter", "Parter", 11, parterEnd));
+        if (totalRows <= 30) return zones;
+
+        int balconyStart = Math.max(31, totalRows - 19);
+        int start = 31;
+        int zoneNumber = 1;
+        while (start < balconyStart) {
+            int end = Math.min(start + 19, balconyStart - 1);
+            zones.add(new SeatZone("zone_" + zoneNumber, "Zona " + zoneNumber, start, end));
+            start = end + 1;
+            zoneNumber++;
+        }
+        zones.add(new SeatZone("balcony", "Balkon", balconyStart, totalRows));
+        return zones;
+    }
+
     private void applySystemBarPadding(View rootView) {
         ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -2827,6 +3088,25 @@ public class MainActivity extends AppCompatActivity {
 
         UserUpcomingTicket(String eventId) {
             this.eventId = eventId;
+        }
+    }
+
+    private static class SeatZone {
+        final String key;
+        final String name;
+        final int startRow;
+        final int endRow;
+        double price;
+
+        SeatZone(String key, String name, int startRow, int endRow) {
+            this.key = key;
+            this.name = name;
+            this.startRow = startRow;
+            this.endRow = endRow;
+        }
+
+        boolean containsRow(int row) {
+            return row >= startRow && row <= endRow;
         }
     }
 

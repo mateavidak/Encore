@@ -301,6 +301,27 @@
     <string name="my_tickets_subtitle">Sve tvoje kupljene karte na jednom mestu.</string>
     <string name="my_tickets_empty">Još nemaš kupljenih karata.</string>
     <string name="my_tickets_quantity">Broj karata: %1$d</string>
+    <string name="seat_selection_title">Izaberi sedišta</string>
+    <string name="seat_selection_subtitle">Dodirni slobodna mesta koja želiš.</string>
+    <string name="seat_stage">BINA</string>
+    <string name="seat_free">Slobodno</string>
+    <string name="seat_occupied">Zauzeto</string>
+    <string name="seat_selected">Izabrano</string>
+    <string name="seat_selected_title">Izabrana mesta</string>
+    <string name="seat_selected_empty">Još nisi izabrao nijedno mesto.</string>
+    <string name="seat_row_number">Red %1$d, sedište %2$d</string>
+    <string name="seat_zone_vip">VIP</string>
+    <string name="seat_zone_parter">Parter</string>
+    <string name="seat_zone_balcony">Balkon</string>
+    <string name="seat_continue_coming_soon">Plaćanje izabranih sedišta biće povezano u sledećem koraku.</string>
+    <string name="seat_previous_rows">‹ Prethodni</string>
+    <string name="seat_next_rows">Sledeći ›</string>
+    <string name="seat_rows_page">Redovi %1$d–%2$d od %3$d</string>
+    <string name="seat_map_hint">Dodirni sektor da uvećaš prikaz sedišta.</string>
+    <string name="seat_back_to_map">‹ Nazad na mapu sale</string>
+    <string name="seat_zone_heading">%1$s — izbor sedišta</string>
+    <string name="seat_zone_price_hint">%1$s (redovi %2$d–%3$d) — cena</string>
+    <string name="seat_section_heading">%1$s %2$s — izbor sedišta</string>
     <string-array name="event_categories">
         <item>koncert</item>
         <item>predstava</item>

@@ -541,28 +541,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <EditText
-                        android:id="@+id/vipPriceInput"
-                        style="@style/EventlyAdminInput"
-                        android:hint="@string/vip_price_hint"
-                        android:inputType="numberDecimal" />
-
-                    <EditText
-                        android:id="@+id/parterPriceInput"
-                        style="@style/EventlyAdminInput"
-                        android:layout_marginTop="12dp"
-                        android:hint="@string/parter_price_hint"
-                        android:inputType="numberDecimal" />
-
-                    <EditText
-                        android:id="@+id/balconyPriceInput"
-                        style="@style/EventlyAdminInput"
-                        android:layout_marginTop="12dp"
-                        android:hint="@string/balcony_price_hint"
-                        android:inputType="numberDecimal" />
-                </LinearLayout>
+                    android:visibility="gone" />
             </LinearLayout>
 
             <LinearLayout
