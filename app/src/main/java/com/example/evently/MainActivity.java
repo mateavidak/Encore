@@ -201,7 +201,7 @@ public class MainActivity extends AppCompatActivity {
                     String firstName = document.getString("firstName");
                     String displayName = firstName == null || firstName.isEmpty() ? "Evently" : firstName;
                     String role = document.getString("role");
-                    currentUserRole = "admin".equals(role) ? "admin" : "user";
+                    currentUserRole = "admin".equals(role) || "security".equals(role) ? role : "user";
                     if ("admin".equals(role)) {
                         showAdminHomeScreen(displayName);
                     } else {
@@ -247,7 +247,9 @@ public class MainActivity extends AppCompatActivity {
     private void showHomeScreen(String firstName) {
         setContentView(R.layout.activity_home);
         currentFirstName = firstName;
-        currentUserRole = "user";
+        if (!"security".equals(currentUserRole)) {
+            currentUserRole = "user";
+        }
 
         TextView userName = findViewById(R.id.homeUserName);
         TextView avatar = findViewById(R.id.profileAvatar);
@@ -1428,6 +1430,8 @@ public class MainActivity extends AppCompatActivity {
     private void applyProfileMode() {
         if ("admin".equals(currentUserRole)) {
             bindAdminProfileMode();
+        } else if ("security".equals(currentUserRole)) {
+            bindSecurityProfileMode();
         } else {
             bindUserProfileMode();
         }
@@ -1438,6 +1442,8 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.profileUpcomingCard).setVisibility(View.VISIBLE);
         findViewById(R.id.profileUserMenuPrimary).setVisibility(View.VISIBLE);
         findViewById(R.id.profileUserMenuSecondary).setVisibility(View.VISIBLE);
+        findViewById(R.id.profileSecurityHistoryCard).setVisibility(View.GONE);
+        findViewById(R.id.profileSecurityMenu).setVisibility(View.GONE);
         findViewById(R.id.profileAdminMenuActions).setVisibility(View.GONE);
         findViewById(R.id.profileAdminMenuAccount).setVisibility(View.GONE);
         findViewById(R.id.profileBottomNav).setVisibility(View.VISIBLE);
@@ -1449,6 +1455,8 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.profileUpcomingCard).setVisibility(View.GONE);
         findViewById(R.id.profileUserMenuPrimary).setVisibility(View.GONE);
         findViewById(R.id.profileUserMenuSecondary).setVisibility(View.GONE);
+        findViewById(R.id.profileSecurityHistoryCard).setVisibility(View.GONE);
+        findViewById(R.id.profileSecurityMenu).setVisibility(View.GONE);
         findViewById(R.id.profileAdminMenuActions).setVisibility(View.VISIBLE);
         findViewById(R.id.profileAdminMenuAccount).setVisibility(View.VISIBLE);
         findViewById(R.id.profileBottomNav).setVisibility(View.INVISIBLE);
@@ -1472,6 +1480,32 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.adminProfileNavEvents).setOnClickListener(v -> showAdminEventsScreen("all"));
 
         loadAdminProfileStats();
+    }
+
+    private void bindSecurityProfileMode() {
+        findViewById(R.id.profileUpcomingHeader).setVisibility(View.GONE);
+        findViewById(R.id.profileUpcomingCard).setVisibility(View.GONE);
+        findViewById(R.id.profileUserMenuPrimary).setVisibility(View.GONE);
+        findViewById(R.id.profileUserMenuSecondary).setVisibility(View.GONE);
+        findViewById(R.id.profileSecurityHistoryCard).setVisibility(View.VISIBLE);
+        findViewById(R.id.profileSecurityMenu).setVisibility(View.VISIBLE);
+        findViewById(R.id.profileAdminMenuActions).setVisibility(View.GONE);
+        findViewById(R.id.profileAdminMenuAccount).setVisibility(View.GONE);
+        findViewById(R.id.profileBottomNav).setVisibility(View.VISIBLE);
+        findViewById(R.id.adminProfileBottomNav).setVisibility(View.GONE);
+
+        ((TextView) findViewById(R.id.profileTier)).setText(R.string.security_profile_badge);
+        ((ImageView) findViewById(R.id.profileTierIcon)).setImageResource(R.drawable.ic_security_badge);
+        ((TextView) findViewById(R.id.profileStatLabelOne)).setText(R.string.security_profile_stat_events_today);
+        ((TextView) findViewById(R.id.profileStatLabelTwo)).setText(R.string.security_profile_stat_scanned);
+        ((TextView) findViewById(R.id.profileStatLabelThree)).setText(R.string.security_profile_stat_valid);
+        ((TextView) findViewById(R.id.profileStatLabelFour)).setText(R.string.security_profile_stat_denied);
+
+        findViewById(R.id.profileSecurityHistoryCard).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
+        findViewById(R.id.securityProfileMenuGuide).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
+        findViewById(R.id.securityProfileMenuEdit).setOnClickListener(v -> showEditProfileScreen());
+        findViewById(R.id.securityProfileMenuSettings).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
+        findViewById(R.id.securityProfileMenuHelp).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
     }
 
     private void bindUserProfileHeader(FirebaseUser user) {
@@ -1684,9 +1718,18 @@ public class MainActivity extends AppCompatActivity {
 
         if ("admin".equals(currentUserRole)) {
             loadAdminProfileStats();
+        } else if ("security".equals(currentUserRole)) {
+            loadSecurityProfileStats();
         } else {
             loadUserTicketStats(user.getUid());
         }
+    }
+
+    private void loadSecurityProfileStats() {
+        ((TextView) findViewById(R.id.profileTicketsCount)).setText("0");
+        ((TextView) findViewById(R.id.profileFavoritesCount)).setText("0");
+        ((TextView) findViewById(R.id.profileReviewsCount)).setText("0");
+        ((TextView) findViewById(R.id.profileUpcomingCount)).setText("0");
     }
 
     private void loadAdminProfileStats() {

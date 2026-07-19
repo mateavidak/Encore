@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/ProfileMenuRow">
+    <ImageView style="@style/ProfileMenuIcon" android:src="@drawable/ic_security_guide" />
+    <TextView style="@style/ProfileMenuText" android:text="@string/security_profile_menu_guide" />
+    <ImageView style="@style/ProfileMenuChevron" />
+</LinearLayout>

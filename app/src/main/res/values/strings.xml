@@ -100,6 +100,16 @@
     <string name="edit_profile_saved">Profil je sacuvan.</string>
     <string name="edit_profile_old_password_required">Unesi staru lozinku da bi promenila lozinku.</string>
     <string name="admin_profile_badge">Admin</string>
+    <string name="security_profile_badge">Security</string>
+    <string name="security_profile_stat_events_today">Dogadjaji danas</string>
+    <string name="security_profile_stat_scanned">Skenirano</string>
+    <string name="security_profile_stat_valid">Validne</string>
+    <string name="security_profile_stat_denied">Odbijene</string>
+    <string name="security_profile_history_title">Istorija skeniranja</string>
+    <string name="security_profile_history_subtitle">Ovde ce biti prikazane poslednje provere karata.</string>
+    <string name="security_profile_history_empty">Jos nema skeniranja</string>
+    <string name="security_profile_menu_history">Istorija skeniranja</string>
+    <string name="security_profile_menu_guide">Uputstvo za proveru karata</string>
     <string name="admin_profile_my_events">Moji dogadjaji</string>
     <string name="admin_profile_create_event">Dodaj novi dogadjaj</string>
     <string name="admin_profile_tickets">Karte</string>
