@@ -77,6 +77,7 @@ public class MainActivity extends AppCompatActivity {
     private List<SeatZone> adminSeatZones = new ArrayList<>();
     private final List<SavedPaymentMethod> savedPaymentMethods = new ArrayList<>();
     private SavedPaymentMethod selectedSavedPaymentMethod;
+    private final Set<String> favoriteEventIds = new java.util.HashSet<>();
     private VenueOption selectedVenue;
     private Uri selectedEventImageUri;
     private String adminEventsSearchTerm = "";
@@ -274,6 +275,7 @@ public class MainActivity extends AppCompatActivity {
         avatar.setOnClickListener(v -> showProfileScreen());
         findViewById(R.id.navEvents).setOnClickListener(v -> showUserEventsScreen("all"));
         findViewById(R.id.navMyTickets).setOnClickListener(v -> showUserTicketsScreen());
+        findViewById(R.id.navFavorites).setOnClickListener(v -> showUserFavoritesScreen());
         findViewById(R.id.navProfile).setOnClickListener(v -> showProfileScreen());
     }
 
@@ -876,8 +878,9 @@ public class MainActivity extends AppCompatActivity {
         scrollToSelectedUserEventFilter();
         findViewById(R.id.navUserEventsHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
         findViewById(R.id.navUserEventsTickets).setOnClickListener(v -> showUserTicketsScreen());
+        findViewById(R.id.navUserEventsFavorites).setOnClickListener(v -> showUserFavoritesScreen());
         findViewById(R.id.navUserEventsProfile).setOnClickListener(v -> showProfileScreen());
-        loadUserEvents();
+        loadFavoriteEventIds(this::loadUserEvents);
     }
 
     private void setupUserEventFilter(int chipId, String category) {
@@ -945,7 +948,8 @@ public class MainActivity extends AppCompatActivity {
                         if (!matchesUserEventSearch(title, category, venue)) {
                             continue;
                         }
-                        addUserEventRow(list, document.getId(), title, category, date, time, venue, document.getString("imageUri"));
+                        addUserEventRow(list, document.getId(), title, category, date, time, venue,
+                                document.getString("imageUri"), false);
                         count++;
                     }
                     if (count == 0) {
@@ -978,8 +982,106 @@ public class MainActivity extends AppCompatActivity {
         list.addView(empty);
     }
 
+    private void loadFavoriteEventIds(Runnable onComplete) {
+        favoriteEventIds.clear();
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) {
+            onComplete.run();
+            return;
+        }
+        firestore.collection("favorites").whereEqualTo("userId", user.getUid()).get()
+                .addOnSuccessListener(snapshot -> {
+                    for (com.google.firebase.firestore.DocumentSnapshot document : snapshot.getDocuments()) {
+                        String eventId = document.getString("eventId");
+                        if (eventId != null) favoriteEventIds.add(eventId);
+                    }
+                    onComplete.run();
+                })
+                .addOnFailureListener(error -> onComplete.run());
+    }
+
+    private void bindFavoriteIcon(ImageView icon, String eventId) {
+        boolean favorite = favoriteEventIds.contains(eventId);
+        icon.setImageResource(favorite ? R.drawable.ic_heart_filled : R.drawable.ic_heart);
+        icon.setContentDescription(getString(favorite
+                ? R.string.favorite_remove : R.string.favorite_add));
+    }
+
+    private void toggleFavorite(String eventId, ImageView icon, boolean favoritesPage) {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) return;
+        String documentId = user.getUid() + "_" + eventId;
+        if (favoriteEventIds.contains(eventId)) {
+            firestore.collection("favorites").document(documentId).delete()
+                    .addOnSuccessListener(unused -> {
+                        favoriteEventIds.remove(eventId);
+                        if (favoritesPage) showUserFavoritesScreen();
+                        else bindFavoriteIcon(icon, eventId);
+                    })
+                    .addOnFailureListener(this::showFriendlyError);
+        } else {
+            Map<String, Object> favorite = new HashMap<>();
+            favorite.put("userId", user.getUid());
+            favorite.put("eventId", eventId);
+            favorite.put("createdAt", FieldValue.serverTimestamp());
+            firestore.collection("favorites").document(documentId).set(favorite)
+                    .addOnSuccessListener(unused -> {
+                        favoriteEventIds.add(eventId);
+                        bindFavoriteIcon(icon, eventId);
+                    })
+                    .addOnFailureListener(this::showFriendlyError);
+        }
+    }
+
+    private void showUserFavoritesScreen() {
+        setContentView(R.layout.activity_user_favorites);
+        applySystemBarPadding(findViewById(R.id.userFavoritesRoot));
+        findViewById(R.id.navFavoritesHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
+        findViewById(R.id.navFavoritesEvents).setOnClickListener(v -> showUserEventsScreen("all"));
+        findViewById(R.id.navFavoritesTickets).setOnClickListener(v -> showUserTicketsScreen());
+        findViewById(R.id.navFavoritesProfile).setOnClickListener(v -> showProfileScreen());
+        loadFavoriteEventIds(this::loadFavoriteEvents);
+    }
+
+    private void loadFavoriteEvents() {
+        LinearLayout list = findViewById(R.id.userFavoritesList);
+        list.removeAllViews();
+        if (favoriteEventIds.isEmpty()) {
+            addFavoritesEmptyState(list);
+            return;
+        }
+        firestore.collection("events").get().addOnSuccessListener(snapshot -> {
+            int count = 0;
+            for (com.google.firebase.firestore.DocumentSnapshot document : snapshot.getDocuments()) {
+                if (!favoriteEventIds.contains(document.getId())) continue;
+                String date = safeString(document.getString("date"), "");
+                String time = safeString(document.getString("time"), "");
+                if (!"published".equals(safeString(document.getString("status"), "draft"))
+                        || isEventCompleted(date, time)) continue;
+                addUserEventRow(list, document.getId(),
+                        safeString(document.getString("title"), "Događaj"),
+                        safeString(document.getString("category"), "Bez kategorije"),
+                        date, time,
+                        safeString(document.getString("venueName"), "Lokacija nije dodata"),
+                        document.getString("imageUri"), true);
+                count++;
+            }
+            if (count == 0) addFavoritesEmptyState(list);
+        }).addOnFailureListener(this::showFriendlyError);
+    }
+
+    private void addFavoritesEmptyState(LinearLayout list) {
+        TextView empty = userEventText(getString(R.string.favorites_empty), 15,
+                R.color.evently_muted, false);
+        empty.setBackgroundResource(R.drawable.admin_event_card_background);
+        empty.setGravity(Gravity.CENTER);
+        empty.setPadding(dp(20), dp(34), dp(20), dp(34));
+        list.addView(empty);
+    }
+
     private void addUserEventRow(LinearLayout list, String eventId, String title, String category,
-                                 String date, String time, String venue, String imageUri) {
+                                 String date, String time, String venue, String imageUri,
+                                 boolean favoritesPage) {
         LinearLayout card = new LinearLayout(this);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.setMargins(0, 0, 0, dp(14));
@@ -1003,9 +1105,19 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout content = new LinearLayout(this);
         content.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
         content.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView titleView = userEventText(title, 18, R.color.evently_ink, true);
+        titleView.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
         titleView.setSingleLine(true);
         titleView.setEllipsize(TextUtils.TruncateAt.END);
+        ImageView favorite = new ImageView(this);
+        favorite.setLayoutParams(new LinearLayout.LayoutParams(dp(38), dp(38)));
+        favorite.setPadding(dp(7), dp(7), dp(7), dp(7));
+        bindFavoriteIcon(favorite, eventId);
+        favorite.setOnClickListener(v -> toggleFavorite(eventId, favorite, favoritesPage));
+        titleRow.addView(titleView);
+        titleRow.addView(favorite);
         TextView categoryView = userEventText(category, 13, R.color.evently_purple, true);
         categoryView.setPadding(0, dp(7), 0, 0);
         TextView dateView = userEventText(date + (time.isEmpty() ? "" : " • " + time), 13, R.color.evently_muted, false);
@@ -1014,7 +1126,7 @@ public class MainActivity extends AppCompatActivity {
         venueView.setPadding(0, dp(5), 0, 0);
         venueView.setSingleLine(true);
         venueView.setEllipsize(TextUtils.TruncateAt.END);
-        content.addView(titleView);
+        content.addView(titleRow);
         content.addView(categoryView);
         content.addView(dateView);
         content.addView(venueView);
@@ -1041,6 +1153,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.navUserDetailsHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
         findViewById(R.id.navUserDetailsEvents).setOnClickListener(v -> showUserEventsScreen(userEventsSelectedCategory));
         findViewById(R.id.navUserDetailsTickets).setOnClickListener(v -> showUserTicketsScreen());
+        findViewById(R.id.navUserDetailsFavorites).setOnClickListener(v -> showUserFavoritesScreen());
         findViewById(R.id.navUserDetailsProfile).setOnClickListener(v -> showProfileScreen());
 
         firestore.collection("events").document(eventId).get()
@@ -1945,6 +2058,7 @@ public class MainActivity extends AppCompatActivity {
         applySystemBarPadding(findViewById(R.id.userTicketsRoot));
         findViewById(R.id.navTicketsHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
         findViewById(R.id.navTicketsEvents).setOnClickListener(v -> showUserEventsScreen("all"));
+        findViewById(R.id.navTicketsFavorites).setOnClickListener(v -> showUserFavoritesScreen());
         findViewById(R.id.navTicketsProfile).setOnClickListener(v -> showProfileScreen());
         loadUserTickets();
     }
@@ -2792,6 +2906,7 @@ public class MainActivity extends AppCompatActivity {
         }
         findViewById(R.id.profileNavEvents).setOnClickListener(v -> showUserEventsScreen("all"));
         findViewById(R.id.profileNavTickets).setOnClickListener(v -> showUserTicketsScreen());
+        findViewById(R.id.profileNavFavorites).setOnClickListener(v -> showUserFavoritesScreen());
         findViewById(R.id.profileMenuPayment).setOnClickListener(v -> showPaymentMethodsScreen());
         findViewById(R.id.profileViewAllUpcoming).setOnClickListener(v -> {
         });

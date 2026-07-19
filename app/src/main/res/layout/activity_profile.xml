@@ -605,7 +605,7 @@
         <include
             android:id="@+id/profileNavTickets"
             layout="@layout/item_nav_tickets" />
-        <include layout="@layout/item_nav_favorites" />
+        <include android:id="@+id/profileNavFavorites" layout="@layout/item_nav_favorites" />
         <include
             android:id="@+id/profileNavCurrent"
             layout="@layout/item_nav_profile_active" />

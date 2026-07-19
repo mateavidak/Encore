@@ -265,7 +265,7 @@
             android:id="@+id/navMyTickets"
             layout="@layout/item_nav_tickets" />
 
-        <include layout="@layout/item_nav_favorites" />
+        <include android:id="@+id/navFavorites" layout="@layout/item_nav_favorites" />
 
         <include
             android:id="@+id/navProfile"
