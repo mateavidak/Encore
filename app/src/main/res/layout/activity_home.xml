@@ -257,7 +257,9 @@
 
         <include layout="@layout/item_nav_home" />
 
-        <include layout="@layout/item_nav_search" />
+        <include
+            android:id="@+id/navEvents"
+            layout="@layout/item_nav_search" />
 
         <include layout="@layout/item_nav_tickets" />
 

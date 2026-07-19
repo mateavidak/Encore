@@ -57,7 +57,7 @@
     <string name="home_for_you">Za tebe</string>
     <string name="home_see_all">Vidi sve</string>
     <string name="nav_home">Početna</string>
-    <string name="nav_search">Pretraga</string>
+    <string name="nav_search">Događaji</string>
     <string name="nav_tickets">Moje karte</string>
     <string name="nav_favorites">Omiljeno</string>
     <string name="nav_profile">Profil</string>
@@ -259,6 +259,16 @@
     <string name="category_concert">koncert</string>
     <string name="category_theatre">predstava</string>
     <string name="category_match">utakmica</string>
+    <string name="user_events_title">Događaji</string>
+    <string name="user_events_subtitle">Pronađi sledeći događaj za sebe.</string>
+    <string name="user_events_search_hint">Pretraži po nazivu, mestu ili kategoriji...</string>
+    <string name="user_events_empty">Nema predstojećih događaja za ovu pretragu.</string>
+    <string name="user_event_details_title">Detalji događaja</string>
+    <string name="user_event_buy_tickets">Kupi karte</string>
+    <string name="user_event_buy_coming_soon">Kupovina karata biće dostupna uskoro.</string>
+    <string name="user_event_owned_tickets">Već imaš kupljeno %1$d karata za ovaj događaj. Karte možeš videti ovde.</string>
+    <string name="user_event_about">O događaju</string>
+    <string name="user_event_ticket_prices">Cene karata</string>
     <string-array name="event_categories">
         <item>koncert</item>
         <item>predstava</item>
