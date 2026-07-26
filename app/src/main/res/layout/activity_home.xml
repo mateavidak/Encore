@@ -58,7 +58,7 @@
             android:background="@drawable/home_profile_avatar"
             android:gravity="center"
             android:text="@string/profile_placeholder"
-            android:textColor="@color/white"
+            android:textColor="@android:color/white"
             android:textSize="20sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -130,7 +130,7 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-medium"
                             android:text="@string/home_featured_title"
-                            android:textColor="@color/white"
+                            android:textColor="@android:color/white"
                             android:textSize="34sp"
                             android:textStyle="bold" />
 
@@ -157,7 +157,7 @@
                             android:background="@drawable/login_button_background"
                             android:gravity="center"
                             android:text="@string/home_buy_ticket"
-                            android:textColor="@color/white"
+                            android:textColor="@android:color/white"
                             android:textSize="14sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -175,7 +175,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/home_trending"
-                        android:textColor="@color/white"
+                        android:textColor="@android:color/white"
                         android:textSize="20sp"
                         android:textStyle="bold" />
 
@@ -223,7 +223,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/home_for_you"
-                        android:textColor="@color/white"
+                        android:textColor="@android:color/white"
                         android:textSize="20sp"
                         android:textStyle="bold" />
 

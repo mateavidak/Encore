@@ -274,7 +274,7 @@
             android:insetBottom="0dp"
             android:text="@string/register_button"
             android:textAllCaps="false"
-            android:textColor="@color/white"
+            android:textColor="@android:color/white"
             android:textSize="16sp"
             app:backgroundTint="@null"
             app:cornerRadius="14dp" />

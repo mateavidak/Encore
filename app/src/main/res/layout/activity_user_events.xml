@@ -80,9 +80,9 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
                 <TextView android:id="@+id/userFilterAll" style="@style/AdminFilterChip" android:layout_height="52dp" android:text="@string/filter_all" />
-                <TextView android:id="@+id/userFilterConcert" style="@style/AdminFilterChip" android:layout_height="52dp" android:text="Koncerti" />
-                <TextView android:id="@+id/userFilterTheatre" style="@style/AdminFilterChip" android:layout_height="52dp" android:text="Predstave" />
-                <TextView android:id="@+id/userFilterMatch" style="@style/AdminFilterChip" android:layout_height="52dp" android:text="Utakmice" />
+                <TextView android:id="@+id/userFilterConcert" style="@style/AdminFilterChip" android:layout_height="52dp" android:text="@string/filter_concerts" />
+                <TextView android:id="@+id/userFilterTheatre" style="@style/AdminFilterChip" android:layout_height="52dp" android:text="@string/filter_theatre" />
+                <TextView android:id="@+id/userFilterMatch" style="@style/AdminFilterChip" android:layout_height="52dp" android:text="@string/filter_matches" />
             </LinearLayout>
         </HorizontalScrollView>
     </LinearLayout>

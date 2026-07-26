@@ -3,11 +3,11 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:statusBarColor">@color/evently_purple</item>
         <item name="android:navigationBarColor">@color/evently_very_light_lavender</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
     </style>
 
     <style name="Theme.Evently" parent="Base.Theme.Evently">
-        <item name="android:windowBackground">@drawable/splash_gradient</item>
+        <item name="android:windowBackground">@color/evently_very_light_lavender</item>
         <item name="android:windowNoTitle">true</item>
     </style>
 

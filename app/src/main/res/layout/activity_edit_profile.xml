@@ -80,7 +80,7 @@
                     android:background="@drawable/home_profile_avatar"
                     android:gravity="center"
                     android:text="@string/profile_placeholder"
-                    android:textColor="@color/white"
+                    android:textColor="@android:color/white"
                     android:textSize="34sp"
                     android:textStyle="bold" />
             </FrameLayout>
@@ -157,7 +157,7 @@
             android:insetBottom="0dp"
             android:text="@string/edit_profile_save"
             android:textAllCaps="false"
-            android:textColor="@color/white"
+            android:textColor="@android:color/white"
             android:textSize="16sp"
             app:backgroundTint="@null"
             app:cornerRadius="16dp" />
