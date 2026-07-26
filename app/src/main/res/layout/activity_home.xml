@@ -96,6 +96,7 @@
             android:paddingBottom="26dp">
 
             <LinearLayout
+                android:id="@+id/homeMainContent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
@@ -119,8 +120,9 @@
                         android:scaleType="centerCrop"
                         android:src="@drawable/splash_sparkles" />
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
+            <LinearLayout
+                android:id="@+id/homeMainContent"
+                android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:gravity="bottom"
                         android:orientation="vertical">
@@ -163,8 +165,9 @@
                     </LinearLayout>
                 </FrameLayout>
 
-                <LinearLayout
-                    android:layout_width="match_parent"
+            <LinearLayout
+                android:id="@+id/homeMainContent"
+                android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="24dp"
                     android:gravity="center_vertical"
@@ -197,8 +200,9 @@
                     android:overScrollMode="never"
                     android:scrollbars="none">
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
+            <LinearLayout
+                android:id="@+id/homeMainContent"
+                android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:weightSum="3">
@@ -269,6 +273,29 @@
 
         <include
             android:id="@+id/navProfile"
+            layout="@layout/item_nav_profile" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/securityHomeBottomNav"
+        android:layout_width="0dp"
+        android:layout_height="108dp"
+        android:background="@drawable/home_bottom_nav_background"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingTop="8dp"
+        android:paddingBottom="32dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <include layout="@layout/item_nav_security_home_active" />
+        <include
+            android:id="@+id/securityHomeNavScan"
+            layout="@layout/item_nav_security_scan" />
+        <include
+            android:id="@+id/securityHomeNavProfile"
             layout="@layout/item_nav_profile" />
     </LinearLayout>
 

@@ -5,6 +5,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Bitmap;
 import android.content.Intent;
+import android.app.DatePickerDialog;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -20,6 +21,8 @@ import android.util.Patterns;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.CalendarView;
+import android.widget.GridLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -53,6 +56,8 @@ import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.MultiFormatWriter;
 import com.google.zxing.common.BitMatrix;
+import com.journeyapps.barcodescanner.ScanContract;
+import com.journeyapps.barcodescanner.ScanOptions;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -93,12 +98,17 @@ public class MainActivity extends AppCompatActivity {
     private Uri selectedEventImageUri;
     private String adminEventsSearchTerm = "";
     private String adminEventsSelectedStatus = "all";
+    private String adminEventsDateFilter = "";
     private String userEventsSearchTerm = "";
     private String userEventsSelectedCategory = "all";
+    private String userEventsDateFilter = "";
+    private String userTicketsDateFilter = "";
+    private String securityEventsDateFilter = "";
     private String editingEventId;
     private Uri selectedProfileImageUri;
     private ActivityResultLauncher<String[]> eventImagePickerLauncher;
     private ActivityResultLauncher<String[]> profileImagePickerLauncher;
+    private ActivityResultLauncher<ScanOptions> qrScannerLauncher;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -130,6 +140,12 @@ public class MainActivity extends AppCompatActivity {
             getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
             selectedProfileImageUri = uri;
             bindEditProfileImage(uri.toString());
+        });
+        qrScannerLauncher = registerForActivityResult(new ScanContract(), result -> {
+            if (result.getContents() == null) {
+                return;
+            }
+            validateScannedTicket(result.getContents());
         });
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
@@ -312,6 +328,156 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.navMyTickets).setOnClickListener(v -> showUserTicketsScreen());
         findViewById(R.id.navFavorites).setOnClickListener(v -> showUserFavoritesScreen());
         findViewById(R.id.navProfile).setOnClickListener(v -> showProfileScreen());
+        if ("security".equals(currentUserRole)) {
+            findViewById(R.id.homeBottomNav).setVisibility(View.INVISIBLE);
+            findViewById(R.id.securityHomeBottomNav).setVisibility(View.VISIBLE);
+            findViewById(R.id.securityHomeNavScan).setOnClickListener(v -> showSecurityScanScreen());
+            findViewById(R.id.securityHomeNavProfile).setOnClickListener(v -> showProfileScreen());
+            loadSecurityHomeEvents();
+        }
+    }
+
+    private void loadSecurityHomeEvents() {
+        LinearLayout content = findViewById(R.id.homeMainContent);
+        if (content == null) return;
+        content.removeAllViews();
+        TextView heading = userEventText(getString(R.string.security_events_title),
+                25, R.color.white, true);
+        TextView subtitle = userEventText(getString(R.string.security_events_subtitle),
+                14, R.color.white, false);
+        subtitle.setPadding(0, dp(6), 0, dp(18));
+        content.addView(heading);
+        content.addView(subtitle);
+        EditText dateFilter = new EditText(this);
+        dateFilter.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(52)));
+        dateFilter.setBackgroundResource(R.drawable.admin_events_search_background);
+        dateFilter.setHint(R.string.date_filter_hint);
+        dateFilter.setText(securityEventsDateFilter);
+        dateFilter.setFocusable(false);
+        dateFilter.setClickable(true);
+        dateFilter.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                0, 0, R.drawable.ic_calendar_outline, 0);
+        dateFilter.setCompoundDrawablePadding(dp(12));
+        dateFilter.setPadding(dp(16), 0, dp(16), 0);
+        dateFilter.setTextColor(getColor(R.color.evently_ink));
+        dateFilter.setHintTextColor(getColor(R.color.evently_muted));
+        dateFilter.setOnClickListener(v -> showCalendarFilterDialog(dateFilter, 2));
+        LinearLayout.LayoutParams filterParams = new LinearLayout.LayoutParams(-1, dp(52));
+        filterParams.setMargins(0, 0, 0, dp(18));
+        dateFilter.setLayoutParams(filterParams);
+        content.addView(dateFilter);
+        firestore.collection("events").get()
+                .addOnSuccessListener(snapshot -> {
+                    if (findViewById(R.id.homeMainContent) != content) return;
+                    for (com.google.firebase.firestore.DocumentSnapshot event
+                            : sortedEventDocuments(snapshot.getDocuments())) {
+                        if (!"published".equals(event.getString("status"))) continue;
+                        if (!matchesDateFilter(event.getString("date"), event.getString("time"),
+                                securityEventsDateFilter)) continue;
+                        addSecurityEventCard(content, event.getId(),
+                                safeString(event.getString("title"), "Događaj"),
+                                safeString(event.getString("date"), ""),
+                                safeString(event.getString("time"), ""),
+                                safeString(event.getString("venueName"), ""),
+                                Math.max(0, readInteger(event.get("soldTickets"))));
+                    }
+                }).addOnFailureListener(this::showFriendlyError);
+    }
+
+    private void addSecurityEventCard(LinearLayout list, String eventId, String title,
+                                      String date, String time, String venue, int soldTickets) {
+        LinearLayout card = new LinearLayout(this);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(0, 0, 0, dp(13));
+        card.setLayoutParams(params);
+        card.setBackgroundResource(R.drawable.admin_event_card_background);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(18), dp(16), dp(18), dp(16));
+        TextView titleView = userEventText(title, 18, R.color.evently_ink, true);
+        TextView meta = userEventText(date + (time.isEmpty() ? "" : " • " + time)
+                + (venue.isEmpty() ? "" : "\n" + venue), 13, R.color.evently_muted, false);
+        meta.setPadding(0, dp(7), 0, 0);
+        card.addView(titleView);
+        card.addView(meta);
+        card.setOnClickListener(v -> showSecurityEventDetails(eventId, title,
+                date, time, venue, soldTickets));
+        list.addView(card);
+    }
+
+    private void showSecurityEventDetails(String eventId, String title, String date,
+                                          String time, String venue, int soldTickets) {
+        setContentView(R.layout.activity_security_event_details);
+        applySystemBarPadding(findViewById(R.id.securityEventDetailsRoot));
+        ((TextView) findViewById(R.id.securityEventTitle)).setText(title);
+        ((TextView) findViewById(R.id.securityEventMeta)).setText(
+                date + (time.isEmpty() ? "" : " • " + time)
+                        + (venue.isEmpty() ? "" : "\n" + venue));
+        findViewById(R.id.securityEventBack).setOnClickListener(v -> showHomeScreen(currentFirstName));
+        findViewById(R.id.securityEventNavHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
+        findViewById(R.id.securityEventNavScan).setOnClickListener(v -> showSecurityScanScreen());
+        findViewById(R.id.securityEventNavProfile).setOnClickListener(v -> showProfileScreen());
+        ((TextView) findViewById(R.id.securityEventScanProgress)).setText(
+                getString(R.string.security_event_scan_progress, 0, soldTickets));
+        loadSecurityEventScans(eventId, soldTickets);
+    }
+
+    private void loadSecurityEventScans(String eventId, int soldTickets) {
+        FirebaseUser user = auth.getCurrentUser();
+        LinearLayout list = findViewById(R.id.securityEventScansList);
+        if (user == null || list == null) return;
+        firestore.collection("scanHistory")
+                .whereEqualTo("eventId", eventId)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (findViewById(R.id.securityEventScansList) != list) return;
+                    list.removeAllViews();
+                    int totalScanned = 0;
+                    int ownScanned = 0;
+                    for (com.google.firebase.firestore.DocumentSnapshot scan : snapshot.getDocuments()) {
+                        if (!eventId.equals(scan.getString("eventId"))) continue;
+                        totalScanned++;
+                        if (user.getUid().equals(scan.getString("securityId"))) {
+                            ownScanned++;
+                            addScanHistoryRow(list, scan);
+                        }
+                    }
+                    ((TextView) findViewById(R.id.securityEventScanProgress)).setText(
+                            getString(R.string.security_event_scan_progress,
+                                    totalScanned, soldTickets));
+                    if (ownScanned == 0) {
+                        TextView empty = userEventText(getString(R.string.security_event_no_scans),
+                                15, R.color.evently_muted, false);
+                        empty.setGravity(Gravity.CENTER);
+                        empty.setPadding(dp(18), dp(32), dp(18), dp(32));
+                        empty.setBackgroundResource(R.drawable.admin_event_card_background);
+                        list.addView(empty);
+                    }
+                }).addOnFailureListener(this::showFriendlyError);
+    }
+
+    private void addScanHistoryRow(LinearLayout list,
+                                   com.google.firebase.firestore.DocumentSnapshot scan) {
+        LinearLayout card = new LinearLayout(this);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(0, 0, 0, dp(12));
+        card.setLayoutParams(params);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(17), dp(15), dp(17), dp(15));
+        card.setBackgroundResource(R.drawable.admin_event_card_background);
+        TextView status = userEventText(getString(R.string.security_scan_success),
+                15, R.color.evently_success, true);
+        TextView place = userEventText(
+                getString(R.string.security_scan_section,
+                        safeString(scan.getString("section"), getString(R.string.ticket_general_admission)))
+                        + "\n" + getString(R.string.security_scan_row,
+                        safeString(scan.getString("row"), "—"))
+                        + "  " + getString(R.string.security_scan_seat,
+                        safeString(scan.getString("seat"), "—")),
+                14, R.color.evently_muted, false);
+        place.setPadding(0, dp(7), 0, 0);
+        card.addView(status);
+        card.addView(place);
+        list.addView(card);
     }
 
     private void showAdminHomeScreen(String firstName) {
@@ -908,6 +1074,9 @@ public class MainActivity extends AppCompatActivity {
                 loadUserEvents();
             }
         });
+        EditText dateFilter = findViewById(R.id.userEventsDateFilter);
+        dateFilter.setText(userEventsDateFilter);
+        dateFilter.setOnClickListener(v -> showCalendarFilterDialog(dateFilter, false));
 
         setupUserEventFilter(R.id.userFilterAll, "all");
         setupUserEventFilter(R.id.userFilterConcert, "koncert");
@@ -969,7 +1138,9 @@ public class MainActivity extends AppCompatActivity {
                         return;
                     }
                     int count = 0;
-                    for (com.google.firebase.firestore.DocumentSnapshot document : snapshot.getDocuments()) {
+                    List<com.google.firebase.firestore.DocumentSnapshot> documents =
+                            sortedEventDocuments(snapshot.getDocuments());
+                    for (com.google.firebase.firestore.DocumentSnapshot document : documents) {
                         String status = safeString(document.getString("status"), "draft");
                         String date = safeString(document.getString("date"), "");
                         String time = safeString(document.getString("time"), "");
@@ -984,6 +1155,9 @@ public class MainActivity extends AppCompatActivity {
                             continue;
                         }
                         if (!matchesUserEventSearch(title, category, venue)) {
+                            continue;
+                        }
+                        if (!matchesDateFilter(date, time, userEventsDateFilter)) {
                             continue;
                         }
                         addUserEventRow(list, document.getId(), title, category, date, time, venue,
@@ -2103,6 +2277,9 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.navTicketsEvents).setOnClickListener(v -> showUserEventsScreen("all"));
         findViewById(R.id.navTicketsFavorites).setOnClickListener(v -> showUserFavoritesScreen());
         findViewById(R.id.navTicketsProfile).setOnClickListener(v -> showProfileScreen());
+        EditText dateFilter = findViewById(R.id.userTicketsDateFilter);
+        dateFilter.setText(userTicketsDateFilter);
+        dateFilter.setOnClickListener(v -> showCalendarFilterDialog(dateFilter, true));
         loadUserTickets();
     }
 
@@ -2145,10 +2322,19 @@ public class MainActivity extends AppCompatActivity {
                             }
                         }
                     }
-                    for (UserTicketGroup group : groups.values()) {
+                    List<UserTicketGroup> sortedGroups = new ArrayList<>(groups.values());
+                    sortedGroups.sort((first, second) -> compareEventDates(
+                            first.date, first.time, second.date, second.time));
+                    int rendered = 0;
+                    for (UserTicketGroup group : sortedGroups) {
+                        if (!matchesDateFilter(group.date, group.time, userTicketsDateFilter)) {
+                            continue;
+                        }
                         addUserTicketCard(list, group.eventId, group.title, group.date, group.time, group.venue,
                                 group.quantity, group.totalPrice, group.seatDescriptions);
+                        rendered++;
                     }
+                    if (rendered == 0) addUserTicketsEmptyState(list);
                 })
                 .addOnFailureListener(error -> {
                     addUserTicketsEmptyState(list);
@@ -2245,6 +2431,8 @@ public class MainActivity extends AppCompatActivity {
                                 ? (List<?>) document.get("seatLabels") : new ArrayList<>();
                         List<?> descriptions = document.get("seatDescriptions") instanceof List
                                 ? (List<?>) document.get("seatDescriptions") : new ArrayList<>();
+                        List<?> scannedCodes = document.get("scannedTicketCodes") instanceof List
+                                ? (List<?>) document.get("scannedTicketCodes") : new ArrayList<>();
                         for (int i = 0; i < quantity; i++) {
                             String label = i < labels.size() ? String.valueOf(labels.get(i)) : "";
                             String description = i < descriptions.size()
@@ -2258,7 +2446,8 @@ public class MainActivity extends AppCompatActivity {
                             }
                             IndividualTicket ticket = new IndividualTicket(
                                     eventId, document.getId() + "-" + i, title, imageUri,
-                                    section, description, location, ticketNumber++
+                                    section, description, location, ticketNumber++,
+                                    scannedCodes.contains(document.getId() + "-" + i)
                             );
                             addIndividualTicketCard(list, ticket);
                         }
@@ -2298,6 +2487,12 @@ public class MainActivity extends AppCompatActivity {
         card.addView(number);
         card.addView(section);
         card.addView(seat);
+        if (ticket.scanned) {
+            TextView scanned = userEventText(getString(R.string.ticket_scanned),
+                    13, R.color.evently_success, true);
+            scanned.setPadding(0, dp(9), 0, 0);
+            card.addView(scanned);
+        }
         list.addView(card);
     }
 
@@ -2312,6 +2507,9 @@ public class MainActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.ticketFullscreenSeat)).setText(ticket.seatDescription);
         ((TextView) findViewById(R.id.ticketFullscreenLocation)).setText(
                 getString(R.string.ticket_location, ticket.location));
+        if (ticket.scanned) {
+            ((TextView) findViewById(R.id.ticketFullscreenStatus)).setText(R.string.ticket_scanned);
+        }
         ((ImageView) findViewById(R.id.ticketQrCode)).setImageBitmap(
                 createQrBitmap("EVENTLY|" + ticket.eventId + "|" + ticket.uniqueCode, 720));
     }
@@ -2330,6 +2528,471 @@ public class MainActivity extends AppCompatActivity {
         } catch (Exception error) {
             return Bitmap.createBitmap(1, 1, Bitmap.Config.RGB_565);
         }
+    }
+
+    private boolean matchesDateFilter(String date, String time, String filter) {
+        String value = filter == null ? "" : filter.trim();
+        if (value.isEmpty()) return true;
+        Date parsed = parseEventDate(date, time);
+        if (parsed == null) return false;
+        String normalized = value.replace(".", "/").replace("-", "/").replace(" ", "");
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTime(parsed);
+        int month = calendar.get(Calendar.MONTH) + 1;
+        int year = calendar.get(Calendar.YEAR);
+        java.util.regex.Matcher dayMatcher = java.util.regex.Pattern
+                .compile("^(\\d{1,2})/(\\d{1,2})/(\\d{4})$")
+                .matcher(normalized);
+        if (dayMatcher.matches()) {
+            return calendar.get(Calendar.DAY_OF_MONTH) == Integer.parseInt(dayMatcher.group(1))
+                    && month == Integer.parseInt(dayMatcher.group(2))
+                    && year == Integer.parseInt(dayMatcher.group(3));
+        }
+        if (normalized.matches("\\d{4}")) {
+            return year == Integer.parseInt(normalized);
+        }
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("^(\\d{1,2})/(\\d{4})$")
+                .matcher(normalized);
+        return matcher.matches()
+                && month == Integer.parseInt(matcher.group(1))
+                && year == Integer.parseInt(matcher.group(2));
+    }
+
+    private void showCalendarFilterDialog(EditText target, boolean ticketsPage) {
+        showCalendarFilterDialog(target, ticketsPage ? 1 : 0);
+    }
+
+    private void showCalendarFilterDialog(EditText target, int filterScope) {
+        CalendarFilterState state = new CalendarFilterState();
+        state.target = target;
+        state.filterScope = filterScope;
+        state.calendar = Calendar.getInstance();
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(18), dp(12), dp(18), dp(14));
+
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        state.back = userEventText("‹", 32, R.color.evently_ink, true);
+        state.back.setGravity(Gravity.CENTER);
+        state.back.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(44)));
+        state.title = userEventText("", 19, R.color.evently_ink, true);
+        state.title.setGravity(Gravity.CENTER);
+        state.title.setLayoutParams(new LinearLayout.LayoutParams(0, dp(44), 1f));
+        TextView clear = userEventText(getString(R.string.date_filter_clear),
+                13, R.color.evently_purple, true);
+        clear.setGravity(Gravity.CENTER);
+        clear.setPadding(dp(8), 0, dp(8), 0);
+        header.addView(state.back);
+        header.addView(state.title);
+        header.addView(clear);
+
+        state.content = new LinearLayout(this);
+        state.content.setOrientation(LinearLayout.VERTICAL);
+        root.addView(header);
+        root.addView(state.content);
+
+        state.dialog = new AlertDialog.Builder(this)
+                .setView(root)
+                .create();
+        state.back.setOnClickListener(v -> {
+            if (state.level > 0) {
+                state.level--;
+                renderCalendarFilterLevel(state);
+            }
+        });
+        state.title.setOnClickListener(v -> {
+            if (state.level < 2) {
+                state.level++;
+                renderCalendarFilterLevel(state);
+            }
+        });
+        clear.setOnClickListener(v -> {
+            applyDateFilterForScope(target, filterScope, "");
+            state.dialog.dismiss();
+        });
+        renderCalendarFilterLevel(state);
+        state.dialog.show();
+    }
+
+    private void renderCalendarFilterLevel(CalendarFilterState state) {
+        state.content.removeAllViews();
+        state.back.setVisibility(state.level == 0 ? View.INVISIBLE : View.VISIBLE);
+        if (state.level == 0) {
+            String monthName = new DateFormatSymbols(Locale.getDefault())
+                    .getMonths()[state.calendar.get(Calendar.MONTH)];
+            state.title.setText(monthName + " " + state.calendar.get(Calendar.YEAR) + "  ▴");
+            CalendarView calendarView = new CalendarView(this);
+            calendarView.setFirstDayOfWeek(Calendar.MONDAY);
+            calendarView.setDate(state.calendar.getTimeInMillis(), false, true);
+            calendarView.setOnDateChangeListener((view, year, month, day) -> {
+                applyDateFilterForScope(state.target, state.filterScope,
+                        String.format(Locale.US, "%02d/%02d/%04d", day, month + 1, year));
+                state.dialog.dismiss();
+            });
+            state.content.addView(calendarView,
+                    new LinearLayout.LayoutParams(-1, dp(340)));
+            return;
+        }
+
+        if (state.level == 1) {
+            state.title.setText(state.calendar.get(Calendar.YEAR) + "  ▴");
+            GridLayout monthsGrid = new GridLayout(this);
+            monthsGrid.setColumnCount(3);
+            String[] months = new DateFormatSymbols(Locale.getDefault()).getShortMonths();
+            for (int month = 0; month < 12; month++) {
+                final int selectedMonth = month;
+                TextView cell = calendarFilterCell(months[month]);
+                cell.setOnClickListener(v -> {
+                    state.calendar.set(Calendar.MONTH, selectedMonth);
+                    applyDateFilterForScope(state.target, state.filterScope,
+                            String.format(Locale.US, "%02d/%04d", selectedMonth + 1,
+                                    state.calendar.get(Calendar.YEAR)));
+                    state.dialog.dismiss();
+                });
+                monthsGrid.addView(cell);
+            }
+            state.content.addView(monthsGrid,
+                    new LinearLayout.LayoutParams(-1, dp(280)));
+            return;
+        }
+
+        state.title.setText(getString(R.string.date_filter_year));
+        GridLayout yearsGrid = new GridLayout(this);
+        yearsGrid.setColumnCount(3);
+        int currentYear = Calendar.getInstance().get(Calendar.YEAR);
+        for (int year = currentYear - 6; year <= currentYear + 14; year++) {
+            final int selectedYear = year;
+            TextView cell = calendarFilterCell(String.valueOf(year));
+            cell.setOnClickListener(v -> {
+                applyDateFilterForScope(state.target, state.filterScope,
+                        String.valueOf(selectedYear));
+                state.dialog.dismiss();
+            });
+            yearsGrid.addView(cell);
+        }
+        state.content.addView(yearsGrid,
+                new LinearLayout.LayoutParams(-1, dp(390)));
+    }
+
+    private TextView calendarFilterCell(String label) {
+        TextView cell = userEventText(label, 15, R.color.evently_ink, true);
+        cell.setGravity(Gravity.CENTER);
+        cell.setBackgroundResource(R.drawable.admin_events_filter_unselected);
+        GridLayout.LayoutParams params = new GridLayout.LayoutParams();
+        params.width = 0;
+        params.height = dp(54);
+        params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
+        params.setMargins(dp(4), dp(5), dp(4), dp(5));
+        cell.setLayoutParams(params);
+        return cell;
+    }
+
+    private void showDateFilterChooser(EditText target, boolean ticketsPage) {
+        String[] choices = {
+                getString(R.string.date_filter_day),
+                getString(R.string.date_filter_month),
+                getString(R.string.date_filter_year),
+                getString(R.string.date_filter_clear)
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.date_filter_title)
+                .setItems(choices, (dialog, which) -> {
+                    if (which == 0) {
+                        showExactDayPicker(target, ticketsPage);
+                    } else if (which == 1) {
+                        showMonthPicker(target, ticketsPage);
+                    } else if (which == 2) {
+                        showYearPicker(target, ticketsPage, 0);
+                    } else {
+                        applyDateFilter(target, ticketsPage, "");
+                    }
+                })
+                .show();
+    }
+
+    private void showExactDayPicker(EditText target, boolean ticketsPage) {
+        Calendar today = Calendar.getInstance();
+        new DatePickerDialog(this, (view, year, month, day) ->
+                applyDateFilter(target, ticketsPage,
+                        String.format(Locale.US, "%02d/%02d/%04d", day, month + 1, year)),
+                today.get(Calendar.YEAR), today.get(Calendar.MONTH),
+                today.get(Calendar.DAY_OF_MONTH)).show();
+    }
+
+    private void showMonthPicker(EditText target, boolean ticketsPage) {
+        String[] months = new DateFormatSymbols(
+                AppCompatDelegate.getApplicationLocales().isEmpty()
+                        ? Locale.getDefault()
+                        : Locale.forLanguageTag(
+                        AppCompatDelegate.getApplicationLocales().get(0).toLanguageTag()))
+                .getMonths();
+        String[] visibleMonths = new String[12];
+        System.arraycopy(months, 0, visibleMonths, 0, 12);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.date_filter_month)
+                .setItems(visibleMonths, (dialog, month) ->
+                        showYearPicker(target, ticketsPage, month + 1))
+                .show();
+    }
+
+    private void showYearPicker(EditText target, boolean ticketsPage, int selectedMonth) {
+        int currentYear = Calendar.getInstance().get(Calendar.YEAR);
+        String[] years = new String[13];
+        for (int i = 0; i < years.length; i++) {
+            years[i] = String.valueOf(currentYear - 2 + i);
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.date_filter_year)
+                .setItems(years, (dialog, which) -> {
+                    String year = years[which];
+                    String value = selectedMonth == 0
+                            ? year
+                            : String.format(Locale.US, "%02d/%s", selectedMonth, year);
+                    applyDateFilter(target, ticketsPage, value);
+                })
+                .show();
+    }
+
+    private void applyDateFilter(EditText target, boolean ticketsPage, String value) {
+        applyDateFilterForScope(target, ticketsPage ? 1 : 0, value);
+    }
+
+    private void applyDateFilterForScope(EditText target, int filterScope, String value) {
+        target.setText(value);
+        if (filterScope == 1) {
+            userTicketsDateFilter = value;
+            loadUserTickets();
+        } else if (filterScope == 0) {
+            userEventsDateFilter = value;
+            loadUserEvents();
+        } else if (filterScope == 2) {
+            securityEventsDateFilter = value;
+            loadSecurityHomeEvents();
+        } else {
+            adminEventsDateFilter = value;
+            loadAdminEvents(adminEventsSelectedStatus);
+        }
+    }
+
+    private List<com.google.firebase.firestore.DocumentSnapshot> sortedEventDocuments(
+            List<com.google.firebase.firestore.DocumentSnapshot> source) {
+        List<com.google.firebase.firestore.DocumentSnapshot> sorted = new ArrayList<>(source);
+        sorted.sort((first, second) -> compareEventDates(
+                first.getString("date"), first.getString("time"),
+                second.getString("date"), second.getString("time")));
+        return sorted;
+    }
+
+    private int compareEventDates(String firstDate, String firstTime,
+                                  String secondDate, String secondTime) {
+        Date first = parseEventDate(firstDate, firstTime);
+        Date second = parseEventDate(secondDate, secondTime);
+        if (first == null && second == null) return 0;
+        if (first == null) return 1;
+        if (second == null) return -1;
+        return first.compareTo(second);
+    }
+
+    private void showSecurityScanScreen() {
+        if (!"security".equals(currentUserRole)) {
+            showHomeScreen(currentFirstName);
+            return;
+        }
+        setContentView(R.layout.activity_security_scan);
+        applySystemBarPadding(findViewById(R.id.securityScanRoot));
+        findViewById(R.id.securityScanNavHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
+        findViewById(R.id.securityScanNavProfile).setOnClickListener(v -> showProfileScreen());
+        findViewById(R.id.securityScanButton).setOnClickListener(v -> launchQrScanner());
+    }
+
+    private void launchQrScanner() {
+        ScanOptions options = new ScanOptions();
+        options.setPrompt(getString(R.string.security_scan_subtitle));
+        options.setBeepEnabled(true);
+        options.setOrientationLocked(true);
+        options.setCaptureActivity(SecurityCaptureActivity.class);
+        options.setDesiredBarcodeFormats(ScanOptions.QR_CODE);
+        qrScannerLauncher.launch(options);
+    }
+
+    private void validateScannedTicket(String qrContent) {
+        if (!"security".equals(currentUserRole)) {
+            showScanFailure(R.string.security_scan_invalid);
+            return;
+        }
+        String[] parts = qrContent.split("\\|", -1);
+        if (parts.length != 3 || !"EVENTLY".equals(parts[0])) {
+            showScanFailure(R.string.security_scan_invalid);
+            return;
+        }
+        String eventId = parts[1];
+        String uniqueCode = parts[2];
+        int separator = uniqueCode.lastIndexOf('-');
+        if (eventId.isEmpty() || separator <= 0 || separator == uniqueCode.length() - 1) {
+            showScanFailure(R.string.security_scan_invalid);
+            return;
+        }
+        String ticketDocumentId = uniqueCode.substring(0, separator);
+        int ticketIndex;
+        try {
+            ticketIndex = Integer.parseInt(uniqueCode.substring(separator + 1));
+        } catch (NumberFormatException error) {
+            showScanFailure(R.string.security_scan_invalid);
+            return;
+        }
+
+        TextView title = findViewById(R.id.securityScanResultTitle);
+        TextView message = findViewById(R.id.securityScanResultMessage);
+        MaterialButton button = findViewById(R.id.securityScanButton);
+        title.setVisibility(View.VISIBLE);
+        message.setVisibility(View.VISIBLE);
+        title.setText(R.string.login_loading);
+        message.setText("");
+        button.setEnabled(false);
+
+        com.google.firebase.firestore.DocumentReference ticketRef =
+                firestore.collection("tickets").document(ticketDocumentId);
+        com.google.firebase.firestore.DocumentReference eventRef =
+                firestore.collection("events").document(eventId);
+        com.google.firebase.firestore.DocumentReference historyRef =
+                firestore.collection("scanHistory").document(uniqueCode);
+        final int index = ticketIndex;
+        firestore.runTransaction(transaction -> {
+            com.google.firebase.firestore.DocumentSnapshot ticket = transaction.get(ticketRef);
+            if (!ticket.exists() || !eventId.equals(ticket.getString("eventId"))) {
+                throw scanException("not_found");
+            }
+            int quantity = Math.max(1, readInteger(ticket.get("quantity")));
+            if (index < 0 || index >= quantity) {
+                throw scanException("not_found");
+            }
+            if (!"active".equals(safeString(ticket.getString("status"), "active"))) {
+                throw scanException("inactive");
+            }
+            List<?> scannedCodes = ticket.get("scannedTicketCodes") instanceof List
+                    ? (List<?>) ticket.get("scannedTicketCodes") : new ArrayList<>();
+            if (scannedCodes.contains(uniqueCode)) {
+                throw scanException("used");
+            }
+            com.google.firebase.firestore.DocumentSnapshot event = transaction.get(eventRef);
+            if (!event.exists()) {
+                throw scanException("not_found");
+            }
+            Date eventStart = parseEventDate(event.getString("date"), event.getString("time"));
+            if (eventStart == null) {
+                throw scanException("time_invalid");
+            }
+            Date scanningOpensAt = new Date(eventStart.getTime() - 30L * 60L * 1000L);
+            Date now = new Date();
+            if (now.before(scanningOpensAt)) {
+                throw scanException("too_early");
+            }
+            if (!now.before(eventStart)) {
+                throw scanException("event_started");
+            }
+
+            List<?> labels = ticket.get("seatLabels") instanceof List
+                    ? (List<?>) ticket.get("seatLabels") : new ArrayList<>();
+            String label = index < labels.size() ? String.valueOf(labels.get(index)) : "";
+            int[] position = parseSeatPosition(label);
+            String sector = getString(R.string.ticket_general_admission);
+            String row = "—";
+            String seat = "—";
+            if (position[0] > 0) {
+                int capacity = Math.max(1, readInteger(event.get("venueCapacity")));
+                SeatZone zone = seatZoneForRow(buildSeatZones(capacity), position[0]);
+                sector = zone.name + " " + seatSectionLabel(position[1]);
+                row = String.valueOf(position[0]);
+                seat = String.valueOf(position[1]);
+            }
+
+            Map<String, Object> updates = new HashMap<>();
+            updates.put("scannedTicketCodes", FieldValue.arrayUnion(uniqueCode));
+            updates.put("lastScannedAt", FieldValue.serverTimestamp());
+            FirebaseUser securityUser = auth.getCurrentUser();
+            if (securityUser != null) updates.put("lastScannedBy", securityUser.getUid());
+            if (scannedCodes.size() + 1 >= quantity) updates.put("status", "scanned");
+            transaction.update(ticketRef, updates);
+
+            Map<String, Object> history = new HashMap<>();
+            history.put("securityId", securityUser == null ? "" : securityUser.getUid());
+            history.put("ticketId", ticketDocumentId);
+            history.put("ticketCode", uniqueCode);
+            history.put("eventId", eventId);
+            history.put("eventTitle", safeString(ticket.getString("eventTitle"), "Događaj"));
+            history.put("section", sector);
+            history.put("row", row);
+            history.put("seat", seat);
+            history.put("scannedAt", FieldValue.serverTimestamp());
+            transaction.set(historyRef, history);
+            return new ScanValidationResult(sector, row, seat);
+                }).addOnSuccessListener(this::showScanSuccess)
+                .addOnFailureListener(error -> {
+                    Throwable cause = error;
+                    while (cause.getCause() != null && cause.getCause() != cause) {
+                        cause = cause.getCause();
+                    }
+                    String code = (error.getMessage() == null ? "" : error.getMessage())
+                            + " " + (cause.getMessage() == null ? "" : cause.getMessage());
+                    if (code != null && code.contains("used")) {
+                        showScanFailure(R.string.security_scan_used);
+                    } else if (code != null && code.contains("inactive")) {
+                        showScanFailure(R.string.security_scan_inactive);
+                    } else if (code != null && code.contains("not_found")) {
+                        showScanFailure(R.string.security_scan_not_found);
+                    } else if (code != null && code.contains("too_early")) {
+                        showScanFailure(R.string.security_scan_too_early);
+                    } else if (code != null && code.contains("time_invalid")) {
+                        showScanFailure(R.string.security_scan_time_invalid);
+                    } else if (code != null && code.contains("event_started")) {
+                        showScanFailure(R.string.security_scan_event_started);
+                    } else if ((error instanceof FirebaseFirestoreException
+                            && ((FirebaseFirestoreException) error).getCode()
+                            == FirebaseFirestoreException.Code.PERMISSION_DENIED)
+                            || (cause instanceof FirebaseFirestoreException
+                            && ((FirebaseFirestoreException) cause).getCode()
+                            == FirebaseFirestoreException.Code.PERMISSION_DENIED)) {
+                        showScanFailure(R.string.security_scan_permission_error);
+                    } else {
+                        showScanFailure(R.string.security_scan_error);
+                    }
+                });
+    }
+
+    private FirebaseFirestoreException scanException(String code) {
+        return new FirebaseFirestoreException("scan_" + code,
+                FirebaseFirestoreException.Code.ABORTED);
+    }
+
+    private void showScanSuccess(ScanValidationResult result) {
+        TextView title = findViewById(R.id.securityScanResultTitle);
+        TextView message = findViewById(R.id.securityScanResultMessage);
+        MaterialButton button = findViewById(R.id.securityScanButton);
+        if (title == null || message == null || button == null) return;
+        title.setText(R.string.security_scan_success);
+        title.setTextColor(getColor(R.color.evently_success));
+        message.setText(getString(R.string.security_scan_section, result.section)
+                + "\n" + getString(R.string.security_scan_row, result.row)
+                + "\n" + getString(R.string.security_scan_seat, result.seat));
+        button.setEnabled(true);
+        button.setText(R.string.security_scan_again);
+    }
+
+    private void showScanFailure(int messageResource) {
+        TextView title = findViewById(R.id.securityScanResultTitle);
+        TextView message = findViewById(R.id.securityScanResultMessage);
+        MaterialButton button = findViewById(R.id.securityScanButton);
+        if (title == null || message == null || button == null) return;
+        title.setVisibility(View.VISIBLE);
+        message.setVisibility(View.VISIBLE);
+        title.setText(R.string.security_scan_failed);
+        title.setTextColor(getColor(R.color.evently_error));
+        message.setText(messageResource);
+        button.setEnabled(true);
+        button.setText(R.string.security_scan_again);
     }
 
     @SuppressWarnings("unchecked")
@@ -2449,6 +3112,9 @@ public class MainActivity extends AppCompatActivity {
             public void afterTextChanged(Editable s) {
             }
         });
+        EditText dateFilter = findViewById(R.id.adminEventsDateFilter);
+        dateFilter.setText(adminEventsDateFilter);
+        dateFilter.setOnClickListener(v -> showCalendarFilterDialog(dateFilter, 3));
 
         findViewById(R.id.adminEventsCreateButton).setOnClickListener(v -> showCreateEventScreen());
 
@@ -2523,7 +3189,8 @@ public class MainActivity extends AppCompatActivity {
                     }
 
                     int addedCount = 0;
-                    for (com.google.firebase.firestore.DocumentSnapshot document : snapshot.getDocuments()) {
+            for (com.google.firebase.firestore.DocumentSnapshot document
+                    : sortedEventDocuments(snapshot.getDocuments())) {
                         String title = safeString(document.getString("title"), "Dogadjaj bez naziva");
                         String category = safeString(document.getString("category"), "Bez kategorije");
                         String date = safeString(document.getString("date"), "Datum nije dodat");
@@ -2540,6 +3207,9 @@ public class MainActivity extends AppCompatActivity {
                             continue;
                         }
                         if (!matchesAdminEventSearch(title, category, venueName)) {
+                            continue;
+                        }
+                        if (!matchesDateFilter(date, time, adminEventsDateFilter)) {
                             continue;
                         }
                         addAdminEventRow(list, document.getId(), title, category, date, time, venueName, document.getString("imageUri"), eventStatus);
@@ -3160,6 +3830,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.profileAdminMenuAccount).setVisibility(View.GONE);
         findViewById(R.id.profileBottomNav).setVisibility(View.VISIBLE);
         findViewById(R.id.adminProfileBottomNav).setVisibility(View.GONE);
+        findViewById(R.id.securityProfileBottomNav).setVisibility(View.GONE);
     }
 
     private void bindAdminProfileMode() {
@@ -3173,6 +3844,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.profileAdminMenuAccount).setVisibility(View.VISIBLE);
         findViewById(R.id.profileBottomNav).setVisibility(View.INVISIBLE);
         findViewById(R.id.adminProfileBottomNav).setVisibility(View.VISIBLE);
+        findViewById(R.id.securityProfileBottomNav).setVisibility(View.GONE);
 
         ((TextView) findViewById(R.id.profileTier)).setText(R.string.admin_profile_badge);
         ((ImageView) findViewById(R.id.profileTierIcon)).setImageResource(R.drawable.ic_admin_crown);
@@ -3203,8 +3875,9 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.profileSecurityMenu).setVisibility(View.VISIBLE);
         findViewById(R.id.profileAdminMenuActions).setVisibility(View.GONE);
         findViewById(R.id.profileAdminMenuAccount).setVisibility(View.GONE);
-        findViewById(R.id.profileBottomNav).setVisibility(View.VISIBLE);
+        findViewById(R.id.profileBottomNav).setVisibility(View.INVISIBLE);
         findViewById(R.id.adminProfileBottomNav).setVisibility(View.GONE);
+        findViewById(R.id.securityProfileBottomNav).setVisibility(View.VISIBLE);
 
         ((TextView) findViewById(R.id.profileTier)).setText(R.string.security_profile_badge);
         ((ImageView) findViewById(R.id.profileTierIcon)).setImageResource(R.drawable.ic_security_badge);
@@ -3213,11 +3886,13 @@ public class MainActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.profileStatLabelThree)).setText(R.string.security_profile_stat_valid);
         ((TextView) findViewById(R.id.profileStatLabelFour)).setText(R.string.security_profile_stat_denied);
 
-        findViewById(R.id.profileSecurityHistoryCard).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
+        findViewById(R.id.profileSecurityHistoryCard).setOnClickListener(v -> showSecurityHistoryScreen());
         findViewById(R.id.securityProfileMenuGuide).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
         findViewById(R.id.securityProfileMenuEdit).setOnClickListener(v -> showEditProfileScreen());
         findViewById(R.id.securityProfileMenuSettings).setOnClickListener(v -> showSettingsScreen());
         findViewById(R.id.securityProfileMenuHelp).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
+        findViewById(R.id.securityProfileNavHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
+        findViewById(R.id.securityProfileNavScan).setOnClickListener(v -> showSecurityScanScreen());
     }
 
     private void showSettingsScreen() {
@@ -3491,6 +4166,140 @@ public class MainActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.profileFavoritesCount)).setText("0");
         ((TextView) findViewById(R.id.profileReviewsCount)).setText("0");
         ((TextView) findViewById(R.id.profileUpcomingCount)).setText("0");
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) return;
+        firestore.collection("scanHistory")
+                .whereEqualTo("securityId", user.getUid())
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (findViewById(R.id.securityHistoryCount) == null) return;
+                    Set<String> eventIds = new java.util.HashSet<>();
+                    com.google.firebase.firestore.DocumentSnapshot latest = null;
+                    Date latestDate = null;
+                    for (com.google.firebase.firestore.DocumentSnapshot scan : snapshot.getDocuments()) {
+                        String eventId = scan.getString("eventId");
+                        if (eventId != null) eventIds.add(eventId);
+                        com.google.firebase.Timestamp timestamp = scan.getTimestamp("scannedAt");
+                        if (timestamp != null && (latestDate == null
+                                || timestamp.toDate().after(latestDate))) {
+                            latestDate = timestamp.toDate();
+                            latest = scan;
+                        }
+                    }
+                    ((TextView) findViewById(R.id.profileTicketsCount))
+                            .setText(String.valueOf(eventIds.size()));
+                    ((TextView) findViewById(R.id.profileFavoritesCount))
+                            .setText(String.valueOf(snapshot.size()));
+                    ((TextView) findViewById(R.id.profileReviewsCount))
+                            .setText(String.valueOf(snapshot.size()));
+                    ((TextView) findViewById(R.id.securityHistoryCount))
+                            .setText(getString(R.string.security_history_count, snapshot.size()));
+                    if (latest != null) {
+                        ((TextView) findViewById(R.id.securityHistorySubtitle)).setText(
+                                getString(R.string.security_history_latest,
+                                        safeString(latest.getString("eventTitle"), "Događaj"),
+                                        safeString(latest.getString("section"), "—"),
+                                        safeString(latest.getString("row"), "—"),
+                                        safeString(latest.getString("seat"), "—")));
+                    }
+                }).addOnFailureListener(this::showFriendlyError);
+    }
+
+    private void showSecurityHistoryScreen() {
+        setContentView(R.layout.activity_security_history);
+        applySystemBarPadding(findViewById(R.id.securityHistoryRoot));
+        findViewById(R.id.securityHistoryBack).setOnClickListener(v -> showProfileScreen());
+        findViewById(R.id.securityHistoryNavHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
+        findViewById(R.id.securityHistoryNavScan).setOnClickListener(v -> showSecurityScanScreen());
+        findViewById(R.id.securityHistoryNavProfile).setOnClickListener(v -> showProfileScreen());
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) return;
+        LinearLayout list = findViewById(R.id.securityHistoryList);
+        firestore.collection("scanHistory")
+                .whereEqualTo("securityId", user.getUid())
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (findViewById(R.id.securityHistoryList) != list) return;
+                    list.removeAllViews();
+                    Map<String, List<com.google.firebase.firestore.DocumentSnapshot>> groups =
+                            new LinkedHashMap<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot scan : snapshot.getDocuments()) {
+                        String eventId = safeString(scan.getString("eventId"), "unknown");
+                        if (!groups.containsKey(eventId)) groups.put(eventId, new ArrayList<>());
+                        groups.get(eventId).add(scan);
+                    }
+                    if (groups.isEmpty()) {
+                        TextView empty = userEventText(getString(R.string.security_profile_history_empty),
+                                15, R.color.evently_muted, false);
+                        empty.setGravity(Gravity.CENTER);
+                        empty.setPadding(dp(18), dp(34), dp(18), dp(34));
+                        empty.setBackgroundResource(R.drawable.admin_event_card_background);
+                        list.addView(empty);
+                        return;
+                    }
+                    for (List<com.google.firebase.firestore.DocumentSnapshot> scans : groups.values()) {
+                        addSecurityHistoryGroup(list, scans);
+                    }
+                }).addOnFailureListener(this::showFriendlyError);
+    }
+
+    private void addSecurityHistoryGroup(LinearLayout list,
+            List<com.google.firebase.firestore.DocumentSnapshot> scans) {
+        if (scans.isEmpty()) return;
+        LinearLayout card = new LinearLayout(this);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(0, 0, 0, dp(15));
+        card.setLayoutParams(params);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(18), dp(17), dp(18), dp(17));
+        card.setBackgroundResource(R.drawable.admin_event_card_background);
+        TextView title = userEventText(
+                safeString(scans.get(0).getString("eventTitle"), "Događaj"),
+                19, R.color.evently_ink, true);
+        TextView count = userEventText(
+                getString(R.string.security_history_event_count, scans.size()),
+                13, R.color.evently_purple, true);
+        count.setPadding(0, dp(5), 0, dp(10));
+        card.addView(title);
+        card.addView(count);
+        for (com.google.firebase.firestore.DocumentSnapshot scan : scans) {
+            TextView row = userEventText(
+                    "✓ " + safeString(scan.getString("section"), "—")
+                            + "  ·  " + getString(R.string.security_scan_row,
+                            safeString(scan.getString("row"), "—"))
+                            + "  ·  " + getString(R.string.security_scan_seat,
+                            safeString(scan.getString("seat"), "—")),
+                    14, R.color.evently_muted, false);
+            row.setPadding(0, dp(8), 0, dp(8));
+            card.addView(row);
+        }
+        list.addView(card);
+    }
+
+    private void showSecurityHistoryDialog() {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) return;
+        firestore.collection("scanHistory")
+                .whereEqualTo("securityId", user.getUid())
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    List<String> rows = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot scan : snapshot.getDocuments()) {
+                        rows.add(safeString(scan.getString("eventTitle"), "Događaj")
+                                + "\n" + getString(R.string.security_scan_section,
+                                safeString(scan.getString("section"), "—"))
+                                + " · " + getString(R.string.security_scan_row,
+                                safeString(scan.getString("row"), "—"))
+                                + " · " + getString(R.string.security_scan_seat,
+                                safeString(scan.getString("seat"), "—")));
+                    }
+                    if (rows.isEmpty()) rows.add(getString(R.string.security_profile_history_empty));
+                    new AlertDialog.Builder(this)
+                            .setTitle(R.string.security_profile_history_title)
+                            .setItems(rows.toArray(new String[0]), null)
+                            .setPositiveButton(android.R.string.ok, null)
+                            .show();
+                }).addOnFailureListener(this::showFriendlyError);
     }
 
     private void loadAdminProfileStats() {
@@ -3939,9 +4748,11 @@ public class MainActivity extends AppCompatActivity {
         final String seatDescription;
         final String location;
         final int number;
+        final boolean scanned;
 
         IndividualTicket(String eventId, String uniqueCode, String eventTitle, String imageUri,
-                         String section, String seatDescription, String location, int number) {
+                         String section, String seatDescription, String location, int number,
+                         boolean scanned) {
             this.eventId = eventId;
             this.uniqueCode = uniqueCode;
             this.eventTitle = eventTitle;
@@ -3950,7 +4761,31 @@ public class MainActivity extends AppCompatActivity {
             this.seatDescription = seatDescription;
             this.location = location;
             this.number = number;
+            this.scanned = scanned;
         }
+    }
+
+    private static class ScanValidationResult {
+        final String section;
+        final String row;
+        final String seat;
+
+        ScanValidationResult(String section, String row, String seat) {
+            this.section = section;
+            this.row = row;
+            this.seat = seat;
+        }
+    }
+
+    private static class CalendarFilterState {
+        AlertDialog dialog;
+        EditText target;
+        TextView back;
+        TextView title;
+        LinearLayout content;
+        Calendar calendar;
+        int filterScope;
+        int level;
     }
 
     private static class SeatZone {

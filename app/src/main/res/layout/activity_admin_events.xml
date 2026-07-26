@@ -11,7 +11,7 @@
     <LinearLayout
         android:id="@+id/adminEventsHeader"
         android:layout_width="0dp"
-        android:layout_height="322dp"
+        android:layout_height="386dp"
         android:background="@color/white"
         android:orientation="vertical"
         android:paddingStart="18dp"
@@ -106,11 +106,28 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <EditText
+            android:id="@+id/adminEventsDateFilter"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/admin_events_search_background"
+            android:clickable="true"
+            android:drawableEnd="@drawable/ic_calendar_outline"
+            android:drawablePadding="12dp"
+            android:focusable="false"
+            android:hint="@string/date_filter_hint"
+            android:paddingHorizontal="16dp"
+            android:singleLine="true"
+            android:textColor="@color/evently_ink"
+            android:textColorHint="@color/evently_muted"
+            android:textSize="14sp" />
+
         <HorizontalScrollView
             android:id="@+id/adminEventsFilterScroll"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
+            android:layout_marginTop="10dp"
             android:background="@drawable/admin_events_filter_panel"
             android:overScrollMode="never"
             android:padding="8dp"

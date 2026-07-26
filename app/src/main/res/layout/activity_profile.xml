@@ -318,11 +318,13 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="7dp"
+                        android:id="@+id/securityHistorySubtitle"
                         android:text="@string/security_profile_history_subtitle"
                         android:textColor="@color/evently_muted"
                         android:textSize="12sp" />
 
                     <TextView
+                        android:id="@+id/securityHistoryCount"
                         android:layout_width="wrap_content"
                         android:layout_height="28dp"
                         android:layout_marginTop="7dp"
@@ -639,5 +641,28 @@
         <include layout="@layout/item_nav_admin_tickets" />
         <include layout="@layout/item_nav_admin_users" />
         <include layout="@layout/item_nav_admin_profile" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/securityProfileBottomNav"
+        android:layout_width="0dp"
+        android:layout_height="108dp"
+        android:background="@drawable/home_bottom_nav_background"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingTop="8dp"
+        android:paddingBottom="32dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <include
+            android:id="@+id/securityProfileNavHome"
+            layout="@layout/item_nav_security_home" />
+        <include
+            android:id="@+id/securityProfileNavScan"
+            layout="@layout/item_nav_security_scan" />
+        <include layout="@layout/item_nav_profile_active" />
     </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>
