@@ -436,7 +436,7 @@
         <include
             android:id="@+id/navAdminDetailsEvents"
             layout="@layout/item_nav_admin_events_active" />
-        <include layout="@layout/item_nav_admin_tickets" />
+        <include android:id="@+id/navAdminDetailsTickets" layout="@layout/item_nav_admin_tickets" />
         <include android:id="@+id/navAdminDetailsUsers" layout="@layout/item_nav_admin_users" />
         <include
             android:id="@+id/navAdminDetailsProfile"

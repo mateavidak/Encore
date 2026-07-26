@@ -242,7 +242,7 @@
         <include
             android:id="@+id/navAdminEvents"
             layout="@layout/item_nav_admin_events" />
-        <include layout="@layout/item_nav_admin_tickets" />
+        <include android:id="@+id/navAdminTickets" layout="@layout/item_nav_admin_tickets" />
         <include android:id="@+id/navAdminUsers" layout="@layout/item_nav_admin_users" />
         <include
             android:id="@+id/navAdminProfile"

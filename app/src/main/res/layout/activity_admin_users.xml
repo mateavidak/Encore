@@ -37,7 +37,7 @@
         app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent">
         <include android:id="@+id/adminUsersNavDashboard" layout="@layout/item_nav_admin_dashboard_inactive" />
         <include android:id="@+id/adminUsersNavEvents" layout="@layout/item_nav_admin_events" />
-        <include layout="@layout/item_nav_admin_tickets" />
+        <include android:id="@+id/adminUsersNavTickets" layout="@layout/item_nav_admin_tickets" />
         <include layout="@layout/item_nav_admin_users_active" />
         <include android:id="@+id/adminUsersNavProfile" layout="@layout/item_nav_admin_profile" />
     </LinearLayout>

@@ -452,6 +452,22 @@
     <string name="security_history_page_subtitle">Tvoja očitavanja, grupisana po događajima.</string>
     <string name="security_event_scan_progress">Skenirano %1$d/%2$d</string>
     <string name="security_history_event_count">%1$d očitanih karata</string>
+    <string name="admin_ticket_sales_title">Prodaja karata</string>
+    <string name="admin_ticket_sales_subtitle">Objavi prodaju odmah ili zakaži njen početak.</string>
+    <string name="admin_ticket_sales_empty">Nema draft događaja niti zakazanih prodaja.</string>
+    <string name="admin_ticket_sales_publish_now">Objavi odmah</string>
+    <string name="admin_ticket_sales_schedule">Zakaži prodaju</string>
+    <string name="admin_ticket_sales_reschedule">Promeni termin</string>
+    <string name="admin_ticket_sales_cancel">Otkaži termin</string>
+    <string name="admin_ticket_sales_draft">Prodaja nije zakazana</string>
+    <string name="admin_ticket_sales_scheduled">Zakazano: %1$s</string>
+    <string name="admin_ticket_sales_active">Prodaja je aktivna</string>
+    <string name="admin_ticket_sales_published">Prodaja karata je aktivirana.</string>
+    <string name="admin_ticket_sales_schedule_saved">Termin prodaje je sačuvan.</string>
+    <string name="admin_ticket_sales_schedule_cancelled">Zakazani termin je otkazan.</string>
+    <string name="admin_ticket_sales_invalid_time">Izaberi budući termin pre početka događaja.</string>
+    <string name="admin_ticket_sales_not_ready">Događaj nema potpune podatke o kartama.</string>
+    <string name="ticket_sale_not_active">Prodaja karata trenutno nije aktivna.</string>
     <string-array name="event_categories">
         <item>koncert</item>
         <item>predstava</item>
