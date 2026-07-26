@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/adminUserDetailsRoot" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:background="@color/evently_very_light_lavender"
+    android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_horizontal" android:orientation="vertical"
+        android:paddingStart="22dp" android:paddingTop="48dp" android:paddingEnd="22dp"
+        android:paddingBottom="32dp">
+        <TextView android:id="@+id/adminUserDetailsBack" android:layout_width="match_parent"
+            android:layout_height="42dp" android:gravity="start|center_vertical" android:text="‹"
+            android:textColor="@color/evently_ink" android:textSize="32sp" />
+        <FrameLayout android:layout_width="96dp" android:layout_height="96dp"
+            android:layout_marginTop="18dp" android:background="@drawable/home_profile_avatar">
+            <TextView android:id="@+id/adminUserDetailsInitial" android:layout_width="match_parent"
+                android:layout_height="match_parent" android:gravity="center" android:textColor="@color/white"
+                android:textSize="34sp" android:textStyle="bold" />
+            <ImageView android:id="@+id/adminUserDetailsImage" android:layout_width="match_parent"
+                android:layout_height="match_parent" android:scaleType="centerCrop"
+                android:visibility="gone" />
+        </FrameLayout>
+        <TextView android:id="@+id/adminUserDetailsName" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="16dp"
+            android:gravity="center" android:textColor="@color/evently_ink"
+            android:textSize="25sp" android:textStyle="bold" />
+        <TextView android:id="@+id/adminUserDetailsEmail" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="5dp"
+            android:gravity="center" android:textColor="@color/evently_muted" android:textSize="14sp" />
+        <TextView android:id="@+id/adminUserDetailsJoined" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="8dp"
+            android:gravity="center" android:textColor="@color/evently_muted" android:textSize="14sp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" android:background="@drawable/admin_event_card_background"
+            android:orientation="horizontal" android:padding="20dp">
+            <TextView android:id="@+id/adminUserDetailsTickets" android:layout_width="0dp"
+                android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center"
+                android:textColor="@color/evently_purple" android:textSize="17sp" android:textStyle="bold" />
+            <TextView android:id="@+id/adminUserDetailsEvents" android:layout_width="0dp"
+                android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center"
+                android:textColor="@color/evently_purple" android:textSize="17sp" android:textStyle="bold" />
+        </LinearLayout>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="26dp" android:text="@string/admin_user_purchased_events"
+            android:textColor="@color/evently_ink" android:textSize="20sp"
+            android:textStyle="bold" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="5dp" android:text="@string/admin_user_purchased_events_subtitle"
+            android:textColor="@color/evently_muted" android:textSize="13sp" />
+        <LinearLayout android:id="@+id/adminUserPurchasedEventsList"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="14dp" android:orientation="vertical" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/adminUserBlockButton" android:layout_width="match_parent"
+            android:layout_height="56dp" android:layout_marginTop="24dp"
+            android:textAllCaps="false" android:textSize="16sp" app:cornerRadius="16dp"
+            xmlns:app="http://schemas.android.com/apk/res-auto" />
+    </LinearLayout>
+</ScrollView>

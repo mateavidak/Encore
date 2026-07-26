@@ -340,6 +340,24 @@
                         android:textSize="14sp" />
 
                     <TextView
+                        android:id="@+id/detailsPerformerRowValue"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:textColor="@color/evently_ink"
+                        android:textSize="14sp"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/detailsPerformerRowValue"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:textColor="@color/evently_ink"
+                        android:textSize="14sp"
+                        android:visibility="gone" />
+
+                    <TextView
                         android:id="@+id/detailsVenueTypeRowValue"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -419,7 +437,7 @@
             android:id="@+id/navAdminDetailsEvents"
             layout="@layout/item_nav_admin_events_active" />
         <include layout="@layout/item_nav_admin_tickets" />
-        <include layout="@layout/item_nav_admin_users" />
+        <include android:id="@+id/navAdminDetailsUsers" layout="@layout/item_nav_admin_users" />
         <include
             android:id="@+id/navAdminDetailsProfile"
             layout="@layout/item_nav_admin_profile" />

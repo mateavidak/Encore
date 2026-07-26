@@ -327,6 +327,30 @@
                     </LinearLayout>
                 </LinearLayout>
 
+                <LinearLayout
+                    android:id="@+id/eventPerformerGroup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        style="@style/EventlyAdminFieldLabel"
+                        android:layout_marginTop="14dp"
+                        android:text="@string/event_performer_label" />
+
+                    <AutoCompleteTextView
+                        android:id="@+id/eventPerformerInput"
+                        style="@style/EventlyAdminInput"
+                        android:completionThreshold="0"
+                        android:dropDownHeight="wrap_content"
+                        android:dropDownVerticalOffset="4dp"
+                        android:hint="@string/event_performer_hint"
+                        android:inputType="textCapWords"
+                        android:popupBackground="@drawable/admin_event_card_background"
+                        android:singleLine="true" />
+                </LinearLayout>
+
                 <TextView
                     style="@style/EventlyAdminFieldLabel"
                     android:layout_marginTop="14dp"

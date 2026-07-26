@@ -23,6 +23,8 @@ import android.view.View;
 import android.widget.EditText;
 import android.widget.CalendarView;
 import android.widget.GridLayout;
+import android.widget.AutoCompleteTextView;
+import android.widget.ArrayAdapter;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -99,6 +101,7 @@ public class MainActivity extends AppCompatActivity {
     private String adminEventsSearchTerm = "";
     private String adminEventsSelectedStatus = "all";
     private String adminEventsDateFilter = "";
+    private String adminUsersSearchTerm = "";
     private String userEventsSearchTerm = "";
     private String userEventsSelectedCategory = "all";
     private String userEventsDateFilter = "";
@@ -265,6 +268,13 @@ public class MainActivity extends AppCompatActivity {
                 .document(user.getUid())
                 .get()
                 .addOnSuccessListener(document -> {
+                    if (Boolean.TRUE.equals(document.getBoolean("blocked"))) {
+                        auth.signOut();
+                        preferences.edit().putBoolean(KEY_REMEMBER_ME, false).apply();
+                        Toast.makeText(this, R.string.blocked_account_message, Toast.LENGTH_LONG).show();
+                        showLoginScreen();
+                        return;
+                    }
                     String firstName = document.getString("firstName");
                     String displayName = firstName == null || firstName.isEmpty() ? "Evently" : firstName;
                     String role = document.getString("role");
@@ -379,13 +389,15 @@ public class MainActivity extends AppCompatActivity {
                                 safeString(event.getString("date"), ""),
                                 safeString(event.getString("time"), ""),
                                 safeString(event.getString("venueName"), ""),
+                                safeString(event.getString("performer"), ""),
                                 Math.max(0, readInteger(event.get("soldTickets"))));
                     }
                 }).addOnFailureListener(this::showFriendlyError);
     }
 
     private void addSecurityEventCard(LinearLayout list, String eventId, String title,
-                                      String date, String time, String venue, int soldTickets) {
+                                      String date, String time, String venue, String performer,
+                                      int soldTickets) {
         LinearLayout card = new LinearLayout(this);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.setMargins(0, 0, 0, dp(13));
@@ -398,6 +410,11 @@ public class MainActivity extends AppCompatActivity {
                 + (venue.isEmpty() ? "" : "\n" + venue), 13, R.color.evently_muted, false);
         meta.setPadding(0, dp(7), 0, 0);
         card.addView(titleView);
+        if (!performer.isEmpty()) {
+            TextView performerView = userEventText(performer, 13, R.color.evently_purple, true);
+            performerView.setPadding(0, dp(6), 0, 0);
+            card.addView(performerView);
+        }
         card.addView(meta);
         card.setOnClickListener(v -> showSecurityEventDetails(eventId, title,
                 date, time, venue, soldTickets));
@@ -494,6 +511,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.navAdminProfile).setOnClickListener(v -> showProfileScreen());
         findViewById(R.id.adminCreateEventAction).setOnClickListener(v -> showCreateEventScreen());
         findViewById(R.id.navAdminEvents).setOnClickListener(v -> showAdminEventsScreen("all"));
+        findViewById(R.id.navAdminUsers).setOnClickListener(v -> showAdminUsersScreen());
         setupAdminCalendar();
     }
 
@@ -513,6 +531,7 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout venueList = findViewById(R.id.venueList);
         TextView selectedVenueInfo = findViewById(R.id.selectedVenueInfo);
         setupCategoryDropdown();
+        setupPerformerAutocomplete();
         setupEventImageUpload();
 
         findViewById(R.id.createEventBack).setOnClickListener(v -> {
@@ -597,6 +616,9 @@ public class MainActivity extends AppCompatActivity {
 
                     ((EditText) findViewById(R.id.eventTitleInput)).setText(safeString(document.getString("title"), ""));
                     ((TextView) findViewById(R.id.eventCategoryInput)).setText(safeString(document.getString("category"), ""));
+                    ((AutoCompleteTextView) findViewById(R.id.eventPerformerInput)).setText(
+                            safeString(document.getString("performer"), ""), false);
+                    updatePerformerFieldVisibility();
                     ((EditText) findViewById(R.id.eventDescriptionInput)).setText(safeString(document.getString("description"), ""));
                     ((EditText) findViewById(R.id.eventDateInput)).setText(safeString(document.getString("date"), ""));
                     ((EditText) findViewById(R.id.eventTimeInput)).setText(safeString(document.getString("time"), ""));
@@ -646,6 +668,7 @@ public class MainActivity extends AppCompatActivity {
         setupCategoryOption(R.id.categoryTheatreOption, R.string.category_theatre);
         setupCategoryOption(R.id.categoryMatchOption, R.string.category_match);
         updateCategoryOptionVisibility();
+        updatePerformerFieldVisibility();
     }
 
     private void toggleCategoryDropdown() {
@@ -662,8 +685,61 @@ public class MainActivity extends AppCompatActivity {
         option.setOnClickListener(v -> {
             categoryInput.setText(labelId);
             updateCategoryOptionVisibility();
+            updatePerformerFieldVisibility();
             dropdown.setVisibility(View.GONE);
         });
+    }
+
+    private void setupPerformerAutocomplete() {
+        AutoCompleteTextView input = findViewById(R.id.eventPerformerInput);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_dropdown_item_1line, new ArrayList<>());
+        input.setAdapter(adapter);
+        input.setThreshold(0);
+        input.setOnClickListener(v -> {
+            if (adapter.getCount() > 0) input.showDropDown();
+            else input.dismissDropDown();
+        });
+        input.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus && adapter.getCount() > 0) input.showDropDown();
+            else input.dismissDropDown();
+        });
+        firestore.collection("performers").get()
+                .addOnSuccessListener(snapshot -> {
+                    List<String> names = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot performer : snapshot.getDocuments()) {
+                        String name = performer.getString("name");
+                        if (name != null && !name.trim().isEmpty()) names.add(name.trim());
+                    }
+                    names.sort(String.CASE_INSENSITIVE_ORDER);
+                    adapter.clear();
+                    adapter.addAll(names);
+                    adapter.notifyDataSetChanged();
+                }).addOnFailureListener(error -> {
+                    // Slobodan unos ostaje dostupan i kada predlozi nisu učitani.
+                });
+    }
+
+    private void updatePerformerFieldVisibility() {
+        View group = findViewById(R.id.eventPerformerGroup);
+        if (group != null) {
+            boolean concert = isConcertCategory(selectedCategoryText());
+            group.setVisibility(concert ? View.VISIBLE : View.GONE);
+            if (!concert) {
+                AutoCompleteTextView input = findViewById(R.id.eventPerformerInput);
+                if (input != null) {
+                    input.dismissDropDown();
+                    input.setText("", false);
+                }
+            }
+        }
+    }
+
+    private boolean isConcertCategory(String category) {
+        String normalized = category == null ? "" : category.trim().toLowerCase(Locale.ROOT);
+        return normalized.equals(getString(R.string.category_concert).toLowerCase(Locale.ROOT))
+                || normalized.equals("koncert")
+                || normalized.equals("concert");
     }
 
     private void updateCategoryOptionVisibility() {
@@ -723,7 +799,9 @@ public class MainActivity extends AppCompatActivity {
     private boolean validateCreateEventStep() {
         if (createEventStep == 0) {
             return hasText(R.id.eventTitleInput)
-                    && hasText(R.id.eventDescriptionInput);
+                    && hasText(R.id.eventDescriptionInput)
+                    && (!isConcertCategory(selectedCategoryText())
+                    || hasText(R.id.eventPerformerInput));
         }
 
         if (createEventStep == 1) {
@@ -959,13 +1037,18 @@ public class MainActivity extends AppCompatActivity {
                 : getString(R.string.review_regular, textOf(R.id.generalPriceInput),
                 textOf(R.id.standingCapacityInput));
 
-        summary.setText(getString(R.string.review_summary,
+        String review = getString(R.string.review_summary,
                 textOf(R.id.eventTitleInput),
                 localizedCategory(selectedCategoryText()),
                 textOf(R.id.eventDateInput),
                 textOf(R.id.eventTimeInput),
                 selectedVenue == null ? "" : localizedVenueDisplay(selectedVenue),
-                tickets));
+                tickets);
+        if (isConcertCategory(selectedCategoryText())) {
+            review += "\n" + getString(R.string.event_performer_value,
+                    textOf(R.id.eventPerformerInput));
+        }
+        summary.setText(review);
     }
 
     private String adminSeatZonePriceSummary() {
@@ -1000,6 +1083,13 @@ public class MainActivity extends AppCompatActivity {
         Map<String, Object> event = new HashMap<>();
         event.put("title", textOf(R.id.eventTitleInput));
         event.put("category", selectedCategoryText());
+        String performer = textOf(R.id.eventPerformerInput);
+        if (isConcertCategory(selectedCategoryText())) {
+            event.put("performer", performer);
+            ensurePerformerExists(performer);
+        } else if (editingEventId != null) {
+            event.put("performer", FieldValue.delete());
+        }
         event.put("description", textOf(R.id.eventDescriptionInput));
         event.put("date", textOf(R.id.eventDateInput));
         event.put("time", textOf(R.id.eventTimeInput));
@@ -1161,7 +1251,7 @@ public class MainActivity extends AppCompatActivity {
                             continue;
                         }
                         addUserEventRow(list, document.getId(), title, category, date, time, venue,
-                                document.getString("imageUri"), false);
+                                document.getString("performer"), document.getString("imageUri"), false);
                         count++;
                     }
                     if (count == 0) {
@@ -1275,7 +1365,7 @@ public class MainActivity extends AppCompatActivity {
                         safeString(document.getString("category"), "Bez kategorije"),
                         date, time,
                         safeString(document.getString("venueName"), "Lokacija nije dodata"),
-                        document.getString("imageUri"), true);
+                        document.getString("performer"), document.getString("imageUri"), true);
                 count++;
             }
             if (count == 0) addFavoritesEmptyState(list);
@@ -1292,7 +1382,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void addUserEventRow(LinearLayout list, String eventId, String title, String category,
-                                 String date, String time, String venue, String imageUri,
+                                 String date, String time, String venue, String performer, String imageUri,
                                  boolean favoritesPage) {
         LinearLayout card = new LinearLayout(this);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
@@ -1332,6 +1422,11 @@ public class MainActivity extends AppCompatActivity {
         titleRow.addView(favorite);
         TextView categoryView = userEventText(localizedCategory(category), 13, R.color.evently_purple, true);
         categoryView.setPadding(0, dp(7), 0, 0);
+        TextView performerView = null;
+        if (performer != null && !performer.trim().isEmpty()) {
+            performerView = userEventText(performer, 13, R.color.evently_ink, true);
+            performerView.setPadding(0, dp(5), 0, 0);
+        }
         TextView dateView = userEventText(date + (time.isEmpty() ? "" : " • " + time), 13, R.color.evently_muted, false);
         dateView.setPadding(0, dp(7), 0, 0);
         TextView venueView = userEventText(venue, 13, R.color.evently_muted, false);
@@ -1340,6 +1435,7 @@ public class MainActivity extends AppCompatActivity {
         venueView.setEllipsize(TextUtils.TruncateAt.END);
         content.addView(titleRow);
         content.addView(categoryView);
+        if (performerView != null) content.addView(performerView);
         content.addView(dateView);
         content.addView(venueView);
         card.addView(image);
@@ -1378,6 +1474,12 @@ public class MainActivity extends AppCompatActivity {
                     }
                     bindEventImage(findViewById(R.id.userDetailsHero), document.getString("imageUri"), dp(42));
                     ((TextView) findViewById(R.id.userDetailsTitle)).setText(safeString(document.getString("title"), "Događaj"));
+                    String performer = document.getString("performer");
+                    TextView performerView = findViewById(R.id.userDetailsPerformer);
+                    if (performer != null && !performer.trim().isEmpty()) {
+                        performerView.setText(getString(R.string.event_performer_value, performer));
+                        performerView.setVisibility(View.VISIBLE);
+                    }
                     ((TextView) findViewById(R.id.userDetailsCategory)).setText(
                             localizedCategory(safeString(document.getString("category"), "")));
                     String date = safeString(document.getString("date"), "Datum nije dodat");
@@ -3130,6 +3232,7 @@ public class MainActivity extends AppCompatActivity {
             dashboard.setOnClickListener(v -> showAdminHomeScreen(currentFirstName));
         }
         findViewById(R.id.navAdminEventsProfile).setOnClickListener(v -> showProfileScreen());
+        findViewById(R.id.navAdminUsersFromEvents).setOnClickListener(v -> showAdminUsersScreen());
         loadAdminEvents(selectedStatus);
     }
 
@@ -3240,6 +3343,287 @@ public class MainActivity extends AppCompatActivity {
                 || venueName.toLowerCase().contains(term);
     }
 
+    private void ensurePerformerExists(String performerName) {
+        String name = performerName == null ? "" : performerName.trim();
+        if (name.isEmpty()) return;
+        firestore.collection("performers")
+                .whereEqualTo("normalizedName", name.toLowerCase(Locale.ROOT))
+                .limit(1)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (!snapshot.isEmpty()) return;
+                    Map<String, Object> performer = new HashMap<>();
+                    performer.put("name", name);
+                    performer.put("normalizedName", name.toLowerCase(Locale.ROOT));
+                    performer.put("createdAt", FieldValue.serverTimestamp());
+                    FirebaseUser user = auth.getCurrentUser();
+                    if (user != null) performer.put("createdBy", user.getUid());
+                    firestore.collection("performers").add(performer)
+                            .addOnFailureListener(this::showFriendlyError);
+                }).addOnFailureListener(this::showFriendlyError);
+    }
+
+    private void showAdminUsersScreen() {
+        setContentView(R.layout.activity_admin_users);
+        applySystemBarPadding(findViewById(R.id.adminUsersRoot));
+        findViewById(R.id.adminUsersNavDashboard).setOnClickListener(v ->
+                showAdminHomeScreen(currentFirstName));
+        findViewById(R.id.adminUsersNavEvents).setOnClickListener(v ->
+                showAdminEventsScreen("all"));
+        findViewById(R.id.adminUsersNavProfile).setOnClickListener(v -> showProfileScreen());
+        EditText search = findViewById(R.id.adminUsersSearch);
+        search.setText(adminUsersSearchTerm);
+        search.setSelection(search.length());
+        search.addTextChangedListener(new SimpleTextWatcher() {
+            @Override
+            public void afterTextChanged(Editable editable) {
+                adminUsersSearchTerm = editable.toString();
+                loadAdminUsers();
+            }
+        });
+        loadAdminUsers();
+    }
+
+    private void loadAdminUsers() {
+        LinearLayout list = findViewById(R.id.adminUsersList);
+        if (list == null) return;
+        firestore.collection("users").get()
+                .addOnSuccessListener(snapshot -> {
+                    if (findViewById(R.id.adminUsersList) != list) return;
+                    list.removeAllViews();
+                    int count = 0;
+                    for (com.google.firebase.firestore.DocumentSnapshot user : snapshot.getDocuments()) {
+                        if (!"user".equals(safeString(user.getString("role"), "user"))) continue;
+                        String firstName = safeString(user.getString("firstName"), "");
+                        String lastName = safeString(user.getString("lastName"), "");
+                        String name = (firstName + " " + lastName).trim();
+                        if (name.isEmpty()) name = "Korisnik";
+                        String email = safeString(user.getString("email"), "");
+                        String term = adminUsersSearchTerm.trim().toLowerCase(Locale.ROOT);
+                        if (!term.isEmpty()
+                                && !name.toLowerCase(Locale.ROOT).contains(term)
+                                && !email.toLowerCase(Locale.ROOT).contains(term)) continue;
+                        addAdminUserCard(list, user.getId(), name, email,
+                                Boolean.TRUE.equals(user.getBoolean("blocked")));
+                        count++;
+                    }
+                    if (count == 0) {
+                        TextView empty = userEventText(getString(R.string.admin_users_empty),
+                                15, R.color.evently_muted, false);
+                        empty.setGravity(Gravity.CENTER);
+                        empty.setPadding(dp(18), dp(34), dp(18), dp(34));
+                        empty.setBackgroundResource(R.drawable.admin_event_card_background);
+                        list.addView(empty);
+                    }
+                }).addOnFailureListener(this::showFriendlyError);
+    }
+
+    private void addAdminUserCard(LinearLayout list, String userId, String name,
+                                  String email, boolean blocked) {
+        LinearLayout card = new LinearLayout(this);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(0, 0, 0, dp(13));
+        card.setLayoutParams(params);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(17), dp(15), dp(17), dp(15));
+        card.setBackgroundResource(R.drawable.admin_event_card_background);
+
+        TextView avatar = userEventText(name.substring(0, 1).toUpperCase(), 19,
+                R.color.white, true);
+        avatar.setGravity(Gravity.CENTER);
+        avatar.setBackgroundResource(R.drawable.home_profile_avatar);
+        avatar.setLayoutParams(new LinearLayout.LayoutParams(dp(52), dp(52)));
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        info.setPadding(dp(13), 0, dp(8), 0);
+        info.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView nameView = userEventText(name, 17, R.color.evently_ink, true);
+        TextView emailView = userEventText(email, 13, R.color.evently_muted, false);
+        emailView.setPadding(0, dp(4), 0, 0);
+        info.addView(nameView);
+        info.addView(emailView);
+        TextView status = userEventText(getString(blocked
+                        ? R.string.admin_user_blocked : R.string.admin_user_active),
+                12, blocked ? R.color.evently_error : R.color.evently_success, true);
+        status.setGravity(Gravity.CENTER);
+        status.setPadding(dp(9), dp(6), dp(9), dp(6));
+        card.addView(avatar);
+        card.addView(info);
+        card.addView(status);
+        card.setOnClickListener(v -> showAdminUserDetails(userId));
+        list.addView(card);
+    }
+
+    private void showAdminUserDetails(String userId) {
+        setContentView(R.layout.activity_admin_user_details);
+        applySystemBarPadding(findViewById(R.id.adminUserDetailsRoot));
+        findViewById(R.id.adminUserDetailsBack).setOnClickListener(v -> showAdminUsersScreen());
+        firestore.collection("users").document(userId).get()
+                .addOnSuccessListener(user -> {
+                    if (!user.exists() || findViewById(R.id.adminUserDetailsName) == null) return;
+                    String firstName = safeString(user.getString("firstName"), "");
+                    String lastName = safeString(user.getString("lastName"), "");
+                    String name = (firstName + " " + lastName).trim();
+                    if (name.isEmpty()) name = "Korisnik";
+                    ((TextView) findViewById(R.id.adminUserDetailsName)).setText(name);
+                    ((TextView) findViewById(R.id.adminUserDetailsEmail)).setText(
+                            safeString(user.getString("email"), ""));
+                    ((TextView) findViewById(R.id.adminUserDetailsInitial)).setText(
+                            name.substring(0, 1).toUpperCase());
+                    com.google.firebase.Timestamp joined = user.getTimestamp("createdAt");
+                    String joinedText = joined == null ? "—" :
+                            new SimpleDateFormat("dd.MM.yyyy.", Locale.getDefault())
+                                    .format(joined.toDate());
+                    ((TextView) findViewById(R.id.adminUserDetailsJoined)).setText(
+                            getString(R.string.admin_user_joined, joinedText));
+                    String imageUri = user.getString("profileImageUri");
+                    if (imageUri != null && !imageUri.trim().isEmpty()) {
+                        ImageView image = findViewById(R.id.adminUserDetailsImage);
+                        image.setImageURI(Uri.parse(imageUri));
+                        image.setVisibility(View.VISIBLE);
+                        findViewById(R.id.adminUserDetailsInitial).setVisibility(View.GONE);
+                    }
+                    boolean blocked = Boolean.TRUE.equals(user.getBoolean("blocked"));
+                    bindAdminUserBlockButton(userId, blocked);
+                    loadAdminUserPurchaseStats(userId);
+                }).addOnFailureListener(this::showFriendlyError);
+    }
+
+    private void loadAdminUserPurchaseStats(String userId) {
+        firestore.collection("tickets").whereEqualTo("userId", userId).get()
+                .addOnSuccessListener(snapshot -> {
+                    if (findViewById(R.id.adminUserDetailsTickets) == null) return;
+                    int tickets = 0;
+                    Set<String> events = new java.util.HashSet<>();
+                    Map<String, AdminUserPurchaseGroup> purchases = new LinkedHashMap<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot ticket : snapshot.getDocuments()) {
+                        int quantity = Math.max(1, readInteger(ticket.get("quantity")));
+                        tickets += quantity;
+                        String eventId = ticket.getString("eventId");
+                        if (eventId != null) {
+                            events.add(eventId);
+                            AdminUserPurchaseGroup group = purchases.get(eventId);
+                            if (group == null) {
+                                group = new AdminUserPurchaseGroup(eventId);
+                                group.title = safeString(ticket.getString("eventTitle"), "Događaj");
+                                group.date = safeString(ticket.getString("eventDate"), "");
+                                group.time = safeString(ticket.getString("eventTime"), "");
+                                group.venue = safeString(ticket.getString("venueName"), "");
+                                purchases.put(eventId, group);
+                            }
+                            group.quantity += quantity;
+                        }
+                    }
+                    ((TextView) findViewById(R.id.adminUserDetailsTickets)).setText(
+                            getString(R.string.admin_user_tickets, tickets));
+                    ((TextView) findViewById(R.id.adminUserDetailsEvents)).setText(
+                            getString(R.string.admin_user_events, events.size()));
+                    loadAdminUserPurchasedEventDetails(purchases);
+                }).addOnFailureListener(this::showFriendlyError);
+    }
+
+    private void loadAdminUserPurchasedEventDetails(
+            Map<String, AdminUserPurchaseGroup> purchases) {
+        LinearLayout list = findViewById(R.id.adminUserPurchasedEventsList);
+        if (list == null) return;
+        list.removeAllViews();
+        if (purchases.isEmpty()) {
+            TextView empty = userEventText(getString(R.string.admin_user_no_events),
+                    14, R.color.evently_muted, false);
+            empty.setPadding(dp(16), dp(22), dp(16), dp(22));
+            empty.setGravity(Gravity.CENTER);
+            empty.setBackgroundResource(R.drawable.admin_event_card_background);
+            list.addView(empty);
+            return;
+        }
+        final int[] remaining = {purchases.size()};
+        for (AdminUserPurchaseGroup group : purchases.values()) {
+            firestore.collection("events").document(group.eventId).get()
+                    .addOnSuccessListener(event -> {
+                        if (event.exists()) {
+                            group.title = safeString(event.getString("title"), group.title);
+                            group.performer = safeString(event.getString("performer"), group.title);
+                            group.category = safeString(event.getString("category"), "Bez kategorije");
+                            group.date = safeString(event.getString("date"), group.date);
+                            group.time = safeString(event.getString("time"), group.time);
+                            group.venue = safeString(event.getString("venueName"), group.venue);
+                        }
+                    })
+                    .addOnCompleteListener(task -> {
+                        remaining[0]--;
+                        if (remaining[0] == 0) {
+                            renderAdminUserPurchasedEvents(list, purchases.values());
+                        }
+                    });
+        }
+    }
+
+    private void renderAdminUserPurchasedEvents(LinearLayout list,
+            java.util.Collection<AdminUserPurchaseGroup> purchases) {
+        if (findViewById(R.id.adminUserPurchasedEventsList) != list) return;
+        list.removeAllViews();
+        List<AdminUserPurchaseGroup> sorted = new ArrayList<>(purchases);
+        sorted.sort((first, second) -> compareEventDates(
+                first.date, first.time, second.date, second.time));
+        for (AdminUserPurchaseGroup group : sorted) {
+            LinearLayout card = new LinearLayout(this);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+            params.setMargins(0, 0, 0, dp(12));
+            card.setLayoutParams(params);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setPadding(dp(17), dp(16), dp(17), dp(16));
+            card.setBackgroundResource(R.drawable.admin_event_card_background);
+            TextView title = userEventText(group.title, 18, R.color.evently_ink, true);
+            TextView performer = userEventText(
+                    getString(R.string.admin_user_event_performer,
+                            safeString(group.performer, group.title)),
+                    13, R.color.evently_purple, true);
+            performer.setPadding(0, dp(6), 0, 0);
+            TextView category = userEventText(
+                    getString(R.string.admin_user_event_category,
+                            safeString(group.category, "Bez kategorije")),
+                    13, R.color.evently_muted, false);
+            category.setPadding(0, dp(5), 0, 0);
+            TextView meta = userEventText(
+                    group.date + (group.time.isEmpty() ? "" : " • " + group.time)
+                            + (group.venue.isEmpty() ? "" : "\n" + group.venue),
+                    13, R.color.evently_muted, false);
+            meta.setPadding(0, dp(6), 0, 0);
+            TextView count = userEventText(
+                    getString(R.string.admin_user_event_tickets, group.quantity),
+                    14, R.color.evently_purple, true);
+            count.setPadding(0, dp(10), 0, 0);
+            card.addView(title);
+            card.addView(performer);
+            card.addView(category);
+            card.addView(meta);
+            card.addView(count);
+            list.addView(card);
+        }
+    }
+
+    private void bindAdminUserBlockButton(String userId, boolean blocked) {
+        MaterialButton button = findViewById(R.id.adminUserBlockButton);
+        button.setText(blocked ? R.string.admin_user_unblock : R.string.admin_user_block);
+        button.setBackgroundTintList(ColorStateList.valueOf(getColor(
+                blocked ? R.color.evently_success : R.color.evently_error)));
+        button.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle(blocked ? R.string.admin_user_unblock : R.string.admin_user_block)
+                .setMessage(blocked ? R.string.admin_user_unblock : R.string.admin_user_block)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (dialog, which) ->
+                        firestore.collection("users").document(userId)
+                                .update("blocked", !blocked, "blockedAt",
+                                        !blocked ? FieldValue.serverTimestamp() : FieldValue.delete())
+                                .addOnSuccessListener(unused -> {
+                                    Toast.makeText(this, R.string.admin_user_status_changed,
+                                            Toast.LENGTH_SHORT).show();
+                                    showAdminUserDetails(userId);
+                                }).addOnFailureListener(this::showFriendlyError))
+                .show());
+    }
+
     private void showAdminEventDetailsScreen(String eventId) {
         setContentView(R.layout.activity_admin_event_details);
         applySystemBarPadding(findViewById(R.id.adminEventDetailsRoot));
@@ -3247,6 +3631,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.detailsBackButton).setOnClickListener(v -> showAdminEventsScreen(adminEventsSelectedStatus));
         findViewById(R.id.navAdminDetailsDashboard).setOnClickListener(v -> showAdminHomeScreen(currentFirstName));
         findViewById(R.id.navAdminDetailsEvents).setOnClickListener(v -> showAdminEventsScreen(adminEventsSelectedStatus));
+        findViewById(R.id.navAdminDetailsUsers).setOnClickListener(v -> showAdminUsersScreen());
         findViewById(R.id.navAdminDetailsProfile).setOnClickListener(v -> showProfileScreen());
 
         firestore.collection("events").document(eventId)
@@ -3283,6 +3668,7 @@ public class MainActivity extends AppCompatActivity {
         String venueCity = safeString(document.getString("venueCity"), "");
         String venueType = safeString(document.getString("venueType"), "");
         String imageUri = document.getString("imageUri");
+        String performer = document.getString("performer");
 
         ImageView hero = findViewById(R.id.detailsHeroImage);
         ImageView poster = findViewById(R.id.detailsPosterImage);
@@ -3297,6 +3683,11 @@ public class MainActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.detailsDateRowValue)).setText(getString(R.string.event_date_time_value, date + (time.isEmpty() ? "" : ", " + time)));
         ((TextView) findViewById(R.id.detailsLocationRowValue)).setText(getString(R.string.event_location_value, venueName + (venueCity.isEmpty() ? "" : ", " + venueCity)));
         ((TextView) findViewById(R.id.detailsCategoryRowValue)).setText(getString(R.string.event_category_value, localizedCategory(category)));
+        TextView performerRow = findViewById(R.id.detailsPerformerRowValue);
+        if (performer != null && !performer.trim().isEmpty()) {
+            performerRow.setText(getString(R.string.event_performer_value, performer));
+            performerRow.setVisibility(View.VISIBLE);
+        }
         ((TextView) findViewById(R.id.detailsVenueTypeRowValue)).setText(getString(R.string.event_venue_type_value, venueTypeLabel(venueType)));
 
         TextView statusView = findViewById(R.id.detailsStatus);
@@ -3857,11 +4248,12 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.adminProfileMenuCreateEvent).setOnClickListener(v -> showCreateEventScreen());
         findViewById(R.id.adminProfileMenuTickets).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
         findViewById(R.id.adminProfileMenuReports).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
-        findViewById(R.id.adminProfileMenuUsers).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
+        findViewById(R.id.adminProfileMenuUsers).setOnClickListener(v -> showAdminUsersScreen());
         findViewById(R.id.adminProfileMenuBlocked).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
         findViewById(R.id.adminProfileMenuEdit).setOnClickListener(v -> showEditProfileScreen());
         findViewById(R.id.adminProfileNavDashboard).setOnClickListener(v -> showAdminHomeScreen(currentFirstName));
         findViewById(R.id.adminProfileNavEvents).setOnClickListener(v -> showAdminEventsScreen("all"));
+        findViewById(R.id.adminProfileNavUsers).setOnClickListener(v -> showAdminUsersScreen());
 
         loadAdminProfileStats();
     }
@@ -4737,6 +5129,21 @@ public class MainActivity extends AppCompatActivity {
         int quantity;
         double totalPrice;
         final List<String> seatDescriptions = new ArrayList<>();
+    }
+
+    private static class AdminUserPurchaseGroup {
+        final String eventId;
+        String title = "";
+        String performer = "";
+        String category = "";
+        String date = "";
+        String time = "";
+        String venue = "";
+        int quantity;
+
+        AdminUserPurchaseGroup(String eventId) {
+            this.eventId = eventId;
+        }
     }
 
     private static class IndividualTicket {
