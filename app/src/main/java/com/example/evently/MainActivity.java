@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.graphics.Bitmap;
 import android.content.Intent;
 import android.app.DatePickerDialog;
+import android.app.TimePickerDialog;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -55,6 +56,7 @@ import com.google.firebase.auth.UserProfileChangeRequest;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
+import com.google.firebase.Timestamp;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.MultiFormatWriter;
 import com.google.zxing.common.BitMatrix;
@@ -112,6 +114,8 @@ public class MainActivity extends AppCompatActivity {
     private ActivityResultLauncher<String[]> eventImagePickerLauncher;
     private ActivityResultLauncher<String[]> profileImagePickerLauncher;
     private ActivityResultLauncher<ScanOptions> qrScannerLauncher;
+    private final Handler saleRefreshHandler = new Handler(Looper.getMainLooper());
+    private Runnable pendingSaleRefresh;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -381,7 +385,8 @@ public class MainActivity extends AppCompatActivity {
                     if (findViewById(R.id.homeMainContent) != content) return;
                     for (com.google.firebase.firestore.DocumentSnapshot event
                             : sortedEventDocuments(snapshot.getDocuments())) {
-                        if (!"published".equals(event.getString("status"))) continue;
+                        if (!"published".equals(event.getString("status"))
+                                || !isTicketSaleOpen(event)) continue;
                         if (!matchesDateFilter(event.getString("date"), event.getString("time"),
                                 securityEventsDateFilter)) continue;
                         addSecurityEventCard(content, event.getId(),
@@ -392,6 +397,8 @@ public class MainActivity extends AppCompatActivity {
                                 safeString(event.getString("performer"), ""),
                                 Math.max(0, readInteger(event.get("soldTickets"))));
                     }
+                    scheduleNextSaleRefresh(snapshot.getDocuments(),
+                            this::loadSecurityHomeEvents, R.id.homeMainContent);
                 }).addOnFailureListener(this::showFriendlyError);
     }
 
@@ -511,6 +518,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.navAdminProfile).setOnClickListener(v -> showProfileScreen());
         findViewById(R.id.adminCreateEventAction).setOnClickListener(v -> showCreateEventScreen());
         findViewById(R.id.navAdminEvents).setOnClickListener(v -> showAdminEventsScreen("all"));
+        findViewById(R.id.navAdminTickets).setOnClickListener(v -> showAdminTicketSalesScreen());
         findViewById(R.id.navAdminUsers).setOnClickListener(v -> showAdminUsersScreen());
         setupAdminCalendar();
     }
@@ -1130,6 +1138,7 @@ public class MainActivity extends AppCompatActivity {
         event.put("tickets", tickets);
 
         if (editingEventId == null) {
+            event.put("saleStatus", "not_scheduled");
             event.put("createdAt", FieldValue.serverTimestamp());
             firestore.collection("events")
                     .add(event)
@@ -1234,7 +1243,8 @@ public class MainActivity extends AppCompatActivity {
                         String status = safeString(document.getString("status"), "draft");
                         String date = safeString(document.getString("date"), "");
                         String time = safeString(document.getString("time"), "");
-                        if (!"published".equals(status) || isEventCompleted(date, time)) {
+                        if (!"published".equals(status) || !isTicketSaleOpen(document)
+                                || isEventCompleted(date, time)) {
                             continue;
                         }
                         String title = safeString(document.getString("title"), "Događaj bez naziva");
@@ -1257,6 +1267,8 @@ public class MainActivity extends AppCompatActivity {
                     if (count == 0) {
                         addUserEventsEmptyState(list);
                     }
+                    scheduleNextSaleRefresh(snapshot.getDocuments(),
+                            this::loadUserEvents, R.id.userEventsList);
                 })
                 .addOnFailureListener(error -> {
                     addUserEventsEmptyState(list);
@@ -1359,6 +1371,7 @@ public class MainActivity extends AppCompatActivity {
                 String date = safeString(document.getString("date"), "");
                 String time = safeString(document.getString("time"), "");
                 if (!"published".equals(safeString(document.getString("status"), "draft"))
+                        || !isTicketSaleOpen(document)
                         || isEventCompleted(date, time)) continue;
                 addUserEventRow(list, document.getId(),
                         safeString(document.getString("title"), "Događaj"),
@@ -1369,6 +1382,8 @@ public class MainActivity extends AppCompatActivity {
                 count++;
             }
             if (count == 0) addFavoritesEmptyState(list);
+            scheduleNextSaleRefresh(snapshot.getDocuments(),
+                    this::loadFavoriteEvents, R.id.userFavoritesList);
         }).addOnFailureListener(this::showFriendlyError);
     }
 
@@ -1468,6 +1483,7 @@ public class MainActivity extends AppCompatActivity {
                 .addOnSuccessListener(document -> {
                     if (!document.exists()
                             || !"published".equals(safeString(document.getString("status"), "draft"))
+                            || !isTicketSaleOpen(document)
                             || isEventCompleted(document.getString("date"), document.getString("time"))) {
                         showUserEventsScreen(userEventsSelectedCategory);
                         return;
@@ -1883,6 +1899,10 @@ public class MainActivity extends AppCompatActivity {
                 throw new FirebaseFirestoreException("Događaj više nije dostupan.",
                         FirebaseFirestoreException.Code.ABORTED);
             }
+            if (!isTicketSaleOpen(event)) {
+                throw new FirebaseFirestoreException(getString(R.string.ticket_sale_not_active),
+                        FirebaseFirestoreException.Code.ABORTED);
+            }
             Map<String, Object> tickets = (Map<String, Object>) event.get("tickets");
             if (tickets == null || !"seated".equals(String.valueOf(tickets.get("mode")))) {
                 throw new FirebaseFirestoreException("Pogrešan tip događaja.",
@@ -2130,6 +2150,10 @@ public class MainActivity extends AppCompatActivity {
             if (!event.exists() || !"published".equals(event.getString("status"))
                     || isEventCompleted(event.getString("date"), event.getString("time"))) {
                 throw new FirebaseFirestoreException("Događaj više nije dostupan.",
+                        FirebaseFirestoreException.Code.ABORTED);
+            }
+            if (!isTicketSaleOpen(event)) {
+                throw new FirebaseFirestoreException(getString(R.string.ticket_sale_not_active),
                         FirebaseFirestoreException.Code.ABORTED);
             }
             Object ticketsObject = event.get("tickets");
@@ -3191,6 +3215,240 @@ public class MainActivity extends AppCompatActivity {
         message.setVisibility(View.VISIBLE);
     }
 
+    private void showAdminTicketSalesScreen() {
+        setContentView(R.layout.activity_admin_ticket_sales);
+        applySystemBarPadding(findViewById(R.id.adminTicketSalesRoot));
+        findViewById(R.id.adminTicketSalesNavDashboard).setOnClickListener(v ->
+                showAdminHomeScreen(currentFirstName));
+        findViewById(R.id.adminTicketSalesNavEvents).setOnClickListener(v ->
+                showAdminEventsScreen("all"));
+        findViewById(R.id.adminTicketSalesNavUsers).setOnClickListener(v -> showAdminUsersScreen());
+        findViewById(R.id.adminTicketSalesNavProfile).setOnClickListener(v -> showProfileScreen());
+        loadAdminTicketSales();
+    }
+
+    private void loadAdminTicketSales() {
+        LinearLayout list = findViewById(R.id.adminTicketSalesList);
+        if (list == null) return;
+        list.removeAllViews();
+        firestore.collection("events").get()
+                .addOnSuccessListener(snapshot -> {
+                    if (findViewById(R.id.adminTicketSalesList) != list) return;
+                    List<com.google.firebase.firestore.DocumentSnapshot> events = new ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot event : snapshot.getDocuments()) {
+                        String status = safeString(event.getString("status"), "draft");
+                        String saleStatus = safeString(event.getString("saleStatus"), "not_scheduled");
+                        if ("draft".equals(status) || "scheduled".equals(saleStatus)
+                                || ("published".equals(status) && "active".equals(saleStatus))) {
+                            events.add(event);
+                        }
+                    }
+                    events.sort((left, right) -> {
+                        Date leftDate = parseEventDate(left.getString("date"), left.getString("time"));
+                        Date rightDate = parseEventDate(right.getString("date"), right.getString("time"));
+                        if (leftDate == null) return 1;
+                        if (rightDate == null) return -1;
+                        return leftDate.compareTo(rightDate);
+                    });
+                    if (events.isEmpty()) {
+                        TextView empty = userEventText(getString(R.string.admin_ticket_sales_empty),
+                                15, R.color.evently_muted, false);
+                        empty.setGravity(Gravity.CENTER);
+                        empty.setPadding(dp(20), dp(48), dp(20), dp(20));
+                        list.addView(empty);
+                        scheduleNextSaleRefresh(snapshot.getDocuments(),
+                                this::loadAdminTicketSales, R.id.adminTicketSalesList);
+                        return;
+                    }
+                    for (com.google.firebase.firestore.DocumentSnapshot event : events) {
+                        addAdminTicketSaleCard(list, event);
+                    }
+                    scheduleNextSaleRefresh(snapshot.getDocuments(),
+                            this::loadAdminTicketSales, R.id.adminTicketSalesList);
+                })
+                .addOnFailureListener(this::showFriendlyError);
+    }
+
+    private void addAdminTicketSaleCard(LinearLayout list,
+                                        com.google.firebase.firestore.DocumentSnapshot event) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(18), dp(17), dp(18), dp(17));
+        card.setBackgroundResource(R.drawable.admin_event_card_background);
+        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        cardParams.setMargins(0, 0, 0, dp(14));
+        card.setLayoutParams(cardParams);
+
+        String title = safeString(event.getString("title"), "Događaj");
+        String date = safeString(event.getString("date"), "");
+        String time = safeString(event.getString("time"), "");
+        String venue = safeString(event.getString("venueName"), "");
+        String saleStatus = safeString(event.getString("saleStatus"), "not_scheduled");
+        boolean active = "published".equals(event.getString("status")) && isTicketSaleOpen(event);
+        boolean scheduled = "scheduled".equals(saleStatus) && !active;
+
+        card.addView(userEventText(title, 18, R.color.evently_ink, true));
+        TextView meta = userEventText(date + (time.isEmpty() ? "" : " • " + time)
+                + (venue.isEmpty() ? "" : "\n" + venue), 13, R.color.evently_muted, false);
+        meta.setPadding(0, dp(5), 0, 0);
+        card.addView(meta);
+
+        String statusText;
+        if (active) {
+            statusText = getString(R.string.admin_ticket_sales_active);
+        } else if (scheduled) {
+            Timestamp timestamp = event.getTimestamp("saleStartsAt");
+            statusText = getString(R.string.admin_ticket_sales_scheduled,
+                    timestamp == null ? "—" : formatSaleDate(timestamp.toDate()));
+        } else {
+            statusText = getString(R.string.admin_ticket_sales_draft);
+        }
+        TextView state = userEventText(statusText, 14,
+                active ? R.color.evently_success : R.color.evently_purple, true);
+        state.setPadding(0, dp(12), 0, dp(12));
+        card.addView(state);
+
+        if (!active) {
+            TextView publish = createAdminSaleButton(getString(R.string.admin_ticket_sales_publish_now), true);
+            publish.setOnClickListener(v -> publishEventSaleNow(event.getId()));
+            card.addView(publish);
+
+            TextView schedule = createAdminSaleButton(getString(scheduled
+                    ? R.string.admin_ticket_sales_reschedule
+                    : R.string.admin_ticket_sales_schedule), false);
+            schedule.setOnClickListener(v -> showSaleSchedulePicker(event));
+            card.addView(schedule);
+
+            if (scheduled) {
+                TextView cancel = createAdminSaleButton(getString(R.string.admin_ticket_sales_cancel), false);
+                cancel.setTextColor(getColor(R.color.evently_error));
+                cancel.setOnClickListener(v -> cancelScheduledSale(event.getId()));
+                card.addView(cancel);
+            }
+        }
+        list.addView(card);
+    }
+
+    private TextView createAdminSaleButton(String label, boolean primary) {
+        TextView button = userEventText(label, 14,
+                primary ? R.color.white : R.color.evently_purple, true);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
+        params.setMargins(0, dp(7), 0, 0);
+        button.setLayoutParams(params);
+        button.setGravity(Gravity.CENTER);
+        button.setBackgroundResource(primary ? R.drawable.admin_events_primary_button
+                : R.drawable.admin_events_search_background);
+        return button;
+    }
+
+    private boolean isEventReadyForSale(com.google.firebase.firestore.DocumentSnapshot event) {
+        Object ticketData = event.get("tickets");
+        if (!(ticketData instanceof Map)) return false;
+        Map<?, ?> tickets = (Map<?, ?>) ticketData;
+        String mode = String.valueOf(tickets.get("mode"));
+        if ("standing".equals(mode)) {
+            return readInteger(tickets.get("capacity")) > 0
+                    && !String.valueOf(tickets.get("price")).trim().isEmpty();
+        }
+        if ("seated".equals(mode)) {
+            Object prices = tickets.get("zonePrices");
+            return prices instanceof Map && !((Map<?, ?>) prices).isEmpty();
+        }
+        return false;
+    }
+
+    private void publishEventSaleNow(String eventId) {
+        firestore.collection("events").document(eventId).get()
+                .addOnSuccessListener(event -> {
+                    if (!event.exists() || !isEventReadyForSale(event)) {
+                        Toast.makeText(this, R.string.admin_ticket_sales_not_ready, Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    Map<String, Object> updates = new HashMap<>();
+                    updates.put("status", "published");
+                    updates.put("saleStatus", "active");
+                    updates.put("saleStartsAt", FieldValue.serverTimestamp());
+                    updates.put("publishedAt", FieldValue.serverTimestamp());
+                    updates.put("updatedAt", FieldValue.serverTimestamp());
+                    event.getReference().update(updates)
+                            .addOnSuccessListener(unused -> {
+                                Toast.makeText(this, R.string.admin_ticket_sales_published,
+                                        Toast.LENGTH_SHORT).show();
+                                showAdminTicketSalesScreen();
+                            })
+                            .addOnFailureListener(this::showFriendlyError);
+                })
+                .addOnFailureListener(this::showFriendlyError);
+    }
+
+    private void showSaleSchedulePicker(com.google.firebase.firestore.DocumentSnapshot event) {
+        if (!isEventReadyForSale(event)) {
+            Toast.makeText(this, R.string.admin_ticket_sales_not_ready, Toast.LENGTH_LONG).show();
+            return;
+        }
+        Calendar selected = Calendar.getInstance();
+        Timestamp existing = event.getTimestamp("saleStartsAt");
+        if (existing != null) selected.setTime(existing.toDate());
+        DatePickerDialog dateDialog = new DatePickerDialog(this, (view, year, month, day) -> {
+            selected.set(Calendar.YEAR, year);
+            selected.set(Calendar.MONTH, month);
+            selected.set(Calendar.DAY_OF_MONTH, day);
+            TimePickerDialog timeDialog = new TimePickerDialog(this, (timeView, hour, minute) -> {
+                selected.set(Calendar.HOUR_OF_DAY, hour);
+                selected.set(Calendar.MINUTE, minute);
+                selected.set(Calendar.SECOND, 0);
+                selected.set(Calendar.MILLISECOND, 0);
+                Date eventStart = parseEventDate(event.getString("date"), event.getString("time"));
+                if (!selected.getTime().after(new Date())
+                        || eventStart == null || !selected.getTime().before(eventStart)) {
+                    Toast.makeText(this, R.string.admin_ticket_sales_invalid_time, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                Map<String, Object> updates = new HashMap<>();
+                // The document is prepared as published, but remains invisible and
+                // cannot be purchased until saleStartsAt is reached.
+                updates.put("status", "published");
+                updates.put("saleStatus", "scheduled");
+                updates.put("saleStartsAt", new Timestamp(selected.getTime()));
+                updates.put("saleScheduledAt", FieldValue.serverTimestamp());
+                updates.put("updatedAt", FieldValue.serverTimestamp());
+                event.getReference().update(updates)
+                        .addOnSuccessListener(unused -> {
+                            Toast.makeText(this, R.string.admin_ticket_sales_schedule_saved,
+                                    Toast.LENGTH_SHORT).show();
+                            showAdminTicketSalesScreen();
+                        })
+                        .addOnFailureListener(this::showFriendlyError);
+            }, selected.get(Calendar.HOUR_OF_DAY), selected.get(Calendar.MINUTE), true);
+            timeDialog.show();
+        }, selected.get(Calendar.YEAR), selected.get(Calendar.MONTH),
+                selected.get(Calendar.DAY_OF_MONTH));
+        dateDialog.getDatePicker().setMinDate(System.currentTimeMillis() - 1000L);
+        dateDialog.show();
+    }
+
+    private void cancelScheduledSale(String eventId) {
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("status", "draft");
+        updates.put("saleStatus", "not_scheduled");
+        updates.put("saleStartsAt", FieldValue.delete());
+        updates.put("saleScheduledAt", FieldValue.delete());
+        updates.put("updatedAt", FieldValue.serverTimestamp());
+        firestore.collection("events").document(eventId).update(updates)
+                .addOnSuccessListener(unused -> {
+                    Toast.makeText(this, R.string.admin_ticket_sales_schedule_cancelled,
+                            Toast.LENGTH_SHORT).show();
+                    showAdminTicketSalesScreen();
+                })
+                .addOnFailureListener(this::showFriendlyError);
+    }
+
+    private String formatSaleDate(Date date) {
+        return new SimpleDateFormat("dd.MM.yyyy. 'u' HH:mm", Locale.getDefault()).format(date);
+    }
+
     private void showAdminEventsScreen(String selectedStatus) {
         adminEventsSelectedStatus = selectedStatus;
         setContentView(R.layout.activity_admin_events);
@@ -3232,6 +3490,7 @@ public class MainActivity extends AppCompatActivity {
             dashboard.setOnClickListener(v -> showAdminHomeScreen(currentFirstName));
         }
         findViewById(R.id.navAdminEventsProfile).setOnClickListener(v -> showProfileScreen());
+        findViewById(R.id.navAdminTicketsFromEvents).setOnClickListener(v -> showAdminTicketSalesScreen());
         findViewById(R.id.navAdminUsersFromEvents).setOnClickListener(v -> showAdminUsersScreen());
         loadAdminEvents(selectedStatus);
     }
@@ -3370,6 +3629,7 @@ public class MainActivity extends AppCompatActivity {
                 showAdminHomeScreen(currentFirstName));
         findViewById(R.id.adminUsersNavEvents).setOnClickListener(v ->
                 showAdminEventsScreen("all"));
+        findViewById(R.id.adminUsersNavTickets).setOnClickListener(v -> showAdminTicketSalesScreen());
         findViewById(R.id.adminUsersNavProfile).setOnClickListener(v -> showProfileScreen());
         EditText search = findViewById(R.id.adminUsersSearch);
         search.setText(adminUsersSearchTerm);
@@ -3631,6 +3891,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.detailsBackButton).setOnClickListener(v -> showAdminEventsScreen(adminEventsSelectedStatus));
         findViewById(R.id.navAdminDetailsDashboard).setOnClickListener(v -> showAdminHomeScreen(currentFirstName));
         findViewById(R.id.navAdminDetailsEvents).setOnClickListener(v -> showAdminEventsScreen(adminEventsSelectedStatus));
+        findViewById(R.id.navAdminDetailsTickets).setOnClickListener(v -> showAdminTicketSalesScreen());
         findViewById(R.id.navAdminDetailsUsers).setOnClickListener(v -> showAdminUsersScreen());
         findViewById(R.id.navAdminDetailsProfile).setOnClickListener(v -> showProfileScreen());
 
@@ -3832,8 +4093,18 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateEventStatus(String eventId, String status, int successMessage) {
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("status", status);
+        updates.put("updatedAt", FieldValue.serverTimestamp());
+        if ("published".equals(status)) {
+            updates.put("saleStatus", "active");
+            updates.put("saleStartsAt", FieldValue.serverTimestamp());
+            updates.put("publishedAt", FieldValue.serverTimestamp());
+        } else if ("archived".equals(status)) {
+            updates.put("saleStatus", "ended");
+        }
         firestore.collection("events").document(eventId)
-                .update("status", status, "updatedAt", FieldValue.serverTimestamp())
+                .update(updates)
                 .addOnSuccessListener(unused -> {
                     Toast.makeText(this, successMessage, Toast.LENGTH_SHORT).show();
                     showAdminEventDetailsScreen(eventId);
@@ -3847,6 +4118,51 @@ public class MainActivity extends AppCompatActivity {
             return false;
         }
         return eventDate.before(new Date());
+    }
+
+    private boolean isTicketSaleOpen(
+            com.google.firebase.firestore.DocumentSnapshot event) {
+        String saleStatus = event.getString("saleStatus");
+        // Events created before sale scheduling was introduced remain available.
+        if (saleStatus == null || "active".equals(saleStatus)) {
+            return true;
+        }
+        if (!"scheduled".equals(saleStatus)) {
+            return false;
+        }
+        Timestamp startsAt = event.getTimestamp("saleStartsAt");
+        return startsAt != null && startsAt.toDate().getTime() <= System.currentTimeMillis();
+    }
+
+    private void scheduleNextSaleRefresh(
+            List<com.google.firebase.firestore.DocumentSnapshot> events,
+            Runnable refresh,
+            int requiredViewId) {
+        if (pendingSaleRefresh != null) {
+            saleRefreshHandler.removeCallbacks(pendingSaleRefresh);
+            pendingSaleRefresh = null;
+        }
+        long now = System.currentTimeMillis();
+        long nextStart = Long.MAX_VALUE;
+        for (com.google.firebase.firestore.DocumentSnapshot event : events) {
+            if (!"scheduled".equals(event.getString("saleStatus"))) continue;
+            Timestamp startsAt = event.getTimestamp("saleStartsAt");
+            if (startsAt == null) continue;
+            long startsAtMillis = startsAt.toDate().getTime();
+            if (startsAtMillis > now && startsAtMillis < nextStart) {
+                nextStart = startsAtMillis;
+            }
+        }
+        if (nextStart == Long.MAX_VALUE) return;
+
+        pendingSaleRefresh = () -> {
+            pendingSaleRefresh = null;
+            if (findViewById(requiredViewId) != null) {
+                refresh.run();
+            }
+        };
+        saleRefreshHandler.postDelayed(pendingSaleRefresh,
+                Math.max(250L, nextStart - now + 250L));
     }
 
     private Date parseEventDate(String date, String time) {
@@ -4246,13 +4562,14 @@ public class MainActivity extends AppCompatActivity {
 
         findViewById(R.id.adminProfileMenuEvents).setOnClickListener(v -> showAdminEventsScreen("all"));
         findViewById(R.id.adminProfileMenuCreateEvent).setOnClickListener(v -> showCreateEventScreen());
-        findViewById(R.id.adminProfileMenuTickets).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
+        findViewById(R.id.adminProfileMenuTickets).setOnClickListener(v -> showAdminTicketSalesScreen());
         findViewById(R.id.adminProfileMenuReports).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
         findViewById(R.id.adminProfileMenuUsers).setOnClickListener(v -> showAdminUsersScreen());
         findViewById(R.id.adminProfileMenuBlocked).setOnClickListener(v -> Toast.makeText(this, R.string.admin_profile_coming_soon, Toast.LENGTH_SHORT).show());
         findViewById(R.id.adminProfileMenuEdit).setOnClickListener(v -> showEditProfileScreen());
         findViewById(R.id.adminProfileNavDashboard).setOnClickListener(v -> showAdminHomeScreen(currentFirstName));
         findViewById(R.id.adminProfileNavEvents).setOnClickListener(v -> showAdminEventsScreen("all"));
+        findViewById(R.id.adminProfileNavTickets).setOnClickListener(v -> showAdminTicketSalesScreen());
         findViewById(R.id.adminProfileNavUsers).setOnClickListener(v -> showAdminUsersScreen());
 
         loadAdminProfileStats();
