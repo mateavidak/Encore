@@ -639,7 +639,7 @@
             android:id="@+id/adminProfileNavEvents"
             layout="@layout/item_nav_admin_events" />
         <include layout="@layout/item_nav_admin_tickets" />
-        <include layout="@layout/item_nav_admin_users" />
+        <include android:id="@+id/adminProfileNavUsers" layout="@layout/item_nav_admin_users" />
         <include layout="@layout/item_nav_admin_profile" />
     </LinearLayout>
 

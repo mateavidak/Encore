@@ -213,7 +213,7 @@
             android:id="@+id/navAdminEventsCurrent"
             layout="@layout/item_nav_admin_events_active" />
         <include layout="@layout/item_nav_admin_tickets" />
-        <include layout="@layout/item_nav_admin_users" />
+        <include android:id="@+id/navAdminUsersFromEvents" layout="@layout/item_nav_admin_users" />
         <include
             android:id="@+id/navAdminEventsProfile"
             layout="@layout/item_nav_admin_profile" />
