@@ -4260,52 +4260,8 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showEditProfileScreen() {
-        if (!(this instanceof EditProfileActivity)) {
-            LegacyScreenNavigator.open(this, EventlyDestination.EDIT_PROFILE,
-                    currentFirstName, currentUserRole);
-            return;
-        }
-        setContentView(R.layout.activity_edit_profile);
-        applySystemBarPadding(findViewById(R.id.editProfileRoot));
-
-        FirebaseUser user = auth.getCurrentUser();
-        selectedProfileImageUri = user != null ? user.getPhotoUrl() : null;
-        String displayName = ((TextView) findViewById(R.id.profileUserName)) == null
-                ? currentFirstName
-                : currentFirstName;
-
-        ((EditText) findViewById(R.id.editProfileNameInput)).setText(displayName);
-        ((TextView) findViewById(R.id.editProfileAvatarLetter)).setText(
-                displayName == null || displayName.trim().isEmpty() ? "U" : displayName.substring(0, 1).toUpperCase()
-        );
-        if (selectedProfileImageUri != null) {
-            bindEditProfileImage(selectedProfileImageUri.toString());
-        }
-
-        if (user != null) {
-            firestore.collection("users").document(user.getUid())
-                    .get()
-                    .addOnSuccessListener(document -> {
-                        String firstName = safeString(document.getString("firstName"), currentFirstName);
-                        String lastName = safeString(document.getString("lastName"), "");
-                        String fullName = (firstName + " " + lastName).trim();
-                        if (!fullName.isEmpty()) {
-                            ((EditText) findViewById(R.id.editProfileNameInput)).setText(fullName);
-                            ((TextView) findViewById(R.id.editProfileAvatarLetter)).setText(firstName.substring(0, 1).toUpperCase());
-                        }
-                        String profileImageUri = document.getString("profileImageUri");
-                        if (profileImageUri != null && !profileImageUri.trim().isEmpty()) {
-                            selectedProfileImageUri = Uri.parse(profileImageUri);
-                            bindEditProfileImage(profileImageUri);
-                        }
-                    });
-        }
-
-        findViewById(R.id.editProfileBack).setOnClickListener(v -> showProfileScreen());
-        findViewById(R.id.editProfileImageButton).setOnClickListener(v ->
-                profileImagePickerLauncher.launch(new String[]{"image/*"})
-        );
-        findViewById(R.id.editProfileSaveButton).setOnClickListener(v -> saveProfileChanges());
+        LegacyScreenNavigator.open(this, EventlyDestination.EDIT_PROFILE,
+                currentFirstName, currentUserRole);
     }
 
     private void bindEditProfileImage(String imageUri) {
