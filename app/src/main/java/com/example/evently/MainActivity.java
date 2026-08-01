@@ -61,6 +61,10 @@ import com.example.evently.core.EventlyBaseActivity;
 import com.example.evently.auth.LoginActivity;
 import com.example.evently.home.AdminHomeActivity;
 import com.example.evently.home.HomeActivity;
+import com.example.evently.user.UserEventsActivity;
+import com.example.evently.user.UserFavoritesActivity;
+import com.example.evently.user.UserEventDetailsActivity;
+import com.example.evently.navigation.LegacyScreenNavigator;
 import com.example.evently.navigation.EventlyDestination;
 import com.example.evently.model.AdminUserPurchaseGroup;
 import com.example.evently.model.IndividualTicket;
@@ -182,6 +186,8 @@ public class MainActivity extends EventlyBaseActivity {
                 case EventlyDestination.EVENTS: showUserEventsScreen("all"); break;
                 case EventlyDestination.TICKETS: showUserTicketsScreen(); break;
                 case EventlyDestination.FAVORITES: showUserFavoritesScreen(); break;
+                case EventlyDestination.EVENT_DETAILS:
+                    showUserEventDetailsScreen(getIntent().getStringExtra(EventlyDestination.EXTRA_EVENT_ID)); break;
                 case EventlyDestination.PROFILE: showProfileScreen(); break;
                 case EventlyDestination.NOTIFICATIONS: reconcileRoleNotifications(auth.getUid()); showNotificationsScreen(); break;
                 case EventlyDestination.ADMIN_EVENTS: showAdminEventsScreen("all"); break;
@@ -1401,6 +1407,10 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showUserEventsScreen(String selectedCategory) {
+        if (!(this instanceof UserEventsActivity)) {
+            LegacyScreenNavigator.open(this, EventlyDestination.EVENTS, currentFirstName, currentUserRole);
+            return;
+        }
         userEventsSelectedCategory = selectedCategory;
         setContentView(R.layout.activity_user_events);
         applySystemBarPadding(findViewById(R.id.userEventsRoot));
@@ -1590,6 +1600,10 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showUserFavoritesScreen() {
+        if (!(this instanceof UserFavoritesActivity)) {
+            LegacyScreenNavigator.open(this, EventlyDestination.FAVORITES, currentFirstName, currentUserRole);
+            return;
+        }
         setContentView(R.layout.activity_user_favorites);
         applySystemBarPadding(findViewById(R.id.userFavoritesRoot));
         findViewById(R.id.navFavoritesHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
@@ -1712,6 +1726,10 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showUserEventDetailsScreen(String eventId) {
+        if (!(this instanceof UserEventDetailsActivity)) {
+            LegacyScreenNavigator.openEventDetails(this, eventId, currentFirstName, currentUserRole);
+            return;
+        }
         setContentView(R.layout.activity_user_event_details);
         applySystemBarPadding(findViewById(R.id.userEventDetailsRoot));
         findViewById(R.id.userDetailsBack).setOnClickListener(v -> showUserEventsScreen(userEventsSelectedCategory));

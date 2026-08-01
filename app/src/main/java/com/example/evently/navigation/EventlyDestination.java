@@ -21,4 +21,5 @@ public final class EventlyDestination {
     public static final String ADMIN_USERS = "admin_users";
     public static final String CREATE_EVENT = "create_event";
     public static final String SECURITY_HOME = "security_home";
+    public static final String EVENT_DETAILS = "event_details";
 }
