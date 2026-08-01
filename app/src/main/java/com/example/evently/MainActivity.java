@@ -3,7 +3,6 @@ package com.example.evently;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
-import android.graphics.Bitmap;
 import android.content.Intent;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
@@ -99,9 +98,6 @@ import com.example.evently.model.VenueOption;
 import com.example.evently.model.PurchasePayload;
 import com.example.evently.ui.CalendarFilterState;
 import com.example.evently.ui.SimpleTextWatcher;
-import com.google.zxing.BarcodeFormat;
-import com.google.zxing.MultiFormatWriter;
-import com.google.zxing.common.BitMatrix;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -2725,41 +2721,8 @@ public class MainActivity extends EventlyBaseActivity {
             finish();
             return;
         }
-        if (!(this instanceof TicketFullscreenActivity)) {
-            LegacyScreenNavigator.openFullscreenTicket(this, ticket, currentFirstName, currentUserRole);
-            return;
-        }
-        setContentView(R.layout.activity_ticket_fullscreen);
-        applySystemBarPadding(findViewById(R.id.ticketFullscreenRoot));
-        findViewById(R.id.ticketFullscreenBack).setOnClickListener(v ->
-                showEventTicketsScreen(ticket.eventId));
-        bindEventImage(findViewById(R.id.ticketFullscreenHero), ticket.imageUri, dp(36));
-        ((TextView) findViewById(R.id.ticketFullscreenTitle)).setText(ticket.eventTitle);
-        ((TextView) findViewById(R.id.ticketFullscreenSection)).setText(ticket.section);
-        ((TextView) findViewById(R.id.ticketFullscreenSeat)).setText(ticket.seatDescription);
-        ((TextView) findViewById(R.id.ticketFullscreenLocation)).setText(
-                getString(R.string.ticket_location, ticket.location));
-        if (ticket.scanned) {
-            ((TextView) findViewById(R.id.ticketFullscreenStatus)).setText(R.string.ticket_scanned);
-        }
-        ((ImageView) findViewById(R.id.ticketQrCode)).setImageBitmap(
-                createQrBitmap("EVENTLY|" + ticket.eventId + "|" + ticket.uniqueCode, 720));
-    }
-
-    private Bitmap createQrBitmap(String content, int size) {
-        try {
-            BitMatrix matrix = new MultiFormatWriter().encode(
-                    content, BarcodeFormat.QR_CODE, size, size);
-            Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.RGB_565);
-            for (int x = 0; x < size; x++) {
-                for (int y = 0; y < size; y++) {
-                    bitmap.setPixel(x, y, matrix.get(x, y) ? Color.BLACK : Color.WHITE);
-                }
-            }
-            return bitmap;
-        } catch (Exception error) {
-            return Bitmap.createBitmap(1, 1, Bitmap.Config.RGB_565);
-        }
+        LegacyScreenNavigator.openFullscreenTicket(this, ticket,
+                currentFirstName, currentUserRole);
     }
 
     private boolean matchesDateFilter(String date, String time, String filter) {
