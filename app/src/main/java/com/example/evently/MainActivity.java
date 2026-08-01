@@ -1705,67 +1705,9 @@ public class MainActivity extends EventlyBaseActivity {
 
     private void showStandingTicketPurchaseScreen(String eventId, String title, String date, String time,
                                                   String venue, double unitPrice, int available) {
-        if (!(this instanceof TicketPurchaseActivity)) {
-            LegacyScreenNavigator.openPurchase(this, EventlyDestination.TICKET_PURCHASE,
-                    PurchasePayload.standing(eventId, title, date, time, venue, unitPrice, available, 1),
-                    currentFirstName, currentUserRole);
-            return;
-        }
-        setContentView(R.layout.activity_user_ticket_purchase);
-        applySystemBarPadding(findViewById(R.id.ticketPurchaseRoot));
-
-        findViewById(R.id.ticketPurchaseBack).setOnClickListener(v -> showUserEventDetailsScreen(eventId));
-        ((TextView) findViewById(R.id.ticketPurchaseEventTitle)).setText(title);
-        ((TextView) findViewById(R.id.ticketPurchaseEventMeta)).setText(
-                date + (time.isEmpty() ? "" : " • " + time) + "\n" + venue);
-        ((TextView) findViewById(R.id.ticketPurchaseUnitPrice)).setText(formatRsd(unitPrice));
-
-        EditText quantityInput = findViewById(R.id.ticketPurchaseQuantity);
-        TextView continueButton = findViewById(R.id.ticketPurchaseContinue);
-        continueButton.setOnClickListener(v -> {
-            int quantity = readInteger(quantityInput.getText().toString());
-            if (quantity >= 1 && quantity <= available) {
-                showPaymentScreen(eventId, title, date, time, venue, unitPrice, quantity, available);
-            }
-        });
-
-        if (available <= 0) {
-            quantityInput.setEnabled(false);
-            TextView error = findViewById(R.id.ticketPurchaseQuantityError);
-            error.setText(R.string.ticket_purchase_sold_out);
-            error.setVisibility(View.VISIBLE);
-        }
-
-        quantityInput.addTextChangedListener(new SimpleTextWatcher() {
-            @Override
-            public void afterTextChanged(Editable editable) {
-                updateStandingTicketSummary(title, unitPrice, available, editable.toString());
-            }
-        });
-    }
-
-    private void updateStandingTicketSummary(String title, double unitPrice, int available, String quantityText) {
-        LinearLayout summary = findViewById(R.id.ticketPurchaseSummaryCard);
-        TextView error = findViewById(R.id.ticketPurchaseQuantityError);
-        TextView continueButton = findViewById(R.id.ticketPurchaseContinue);
-        int quantity = readInteger(quantityText);
-        boolean valid = quantity >= 1 && quantity <= available;
-
-        error.setVisibility(!quantityText.isEmpty() && !valid ? View.VISIBLE : View.GONE);
-        if (!quantityText.isEmpty() && !valid) {
-            error.setText(getString(R.string.ticket_purchase_quantity_error, Math.max(0, available)));
-        }
-        summary.setVisibility(valid ? View.VISIBLE : View.GONE);
-        continueButton.setEnabled(valid);
-        continueButton.setAlpha(valid ? 1f : 0.55f);
-        if (!valid) {
-            return;
-        }
-
-        ((TextView) findViewById(R.id.ticketPurchaseLineName)).setText(quantity + " × " + title);
-        ((TextView) findViewById(R.id.ticketPurchaseLinePrice)).setText(
-                quantity + " × " + formatRsd(unitPrice));
-        ((TextView) findViewById(R.id.ticketPurchaseTotal)).setText(formatRsd(unitPrice * quantity));
+        LegacyScreenNavigator.openPurchase(this, EventlyDestination.TICKET_PURCHASE,
+                PurchasePayload.standing(eventId, title, date, time, venue, unitPrice, available, 1),
+                currentFirstName, currentUserRole);
     }
 
     private double parseTicketPrice(Object value) {
