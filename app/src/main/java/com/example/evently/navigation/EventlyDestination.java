@@ -22,4 +22,7 @@ public final class EventlyDestination {
     public static final String CREATE_EVENT = "create_event";
     public static final String SECURITY_HOME = "security_home";
     public static final String EVENT_DETAILS = "event_details";
+    public static final String EVENT_TICKETS = "event_tickets";
+    public static final String FULLSCREEN_TICKET = "fullscreen_ticket";
+    public static final String EXTRA_TICKET = "evently.ticket";
 }

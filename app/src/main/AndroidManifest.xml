@@ -15,6 +15,9 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Evently">
+        <activity android:name=".user.TicketFullscreenActivity" android:exported="false" />
+        <activity android:name=".user.EventTicketsActivity" android:exported="false" />
+        <activity android:name=".user.UserTicketsActivity" android:exported="false" />
         <activity android:name=".user.UserEventDetailsActivity" android:exported="false" />
         <activity android:name=".user.UserFavoritesActivity" android:exported="false" />
         <activity android:name=".user.UserEventsActivity" android:exported="false" />

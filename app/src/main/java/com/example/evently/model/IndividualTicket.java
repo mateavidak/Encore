@@ -1,6 +1,7 @@
 package com.example.evently.model;
 
-public final class IndividualTicket {
+public final class IndividualTicket implements java.io.Serializable {
+    private static final long serialVersionUID = 1L;
     public final String eventId, uniqueCode, eventTitle, imageUri, section, seatDescription, location;
     public final int number;
     public final boolean scanned;

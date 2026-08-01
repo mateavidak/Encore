@@ -64,6 +64,9 @@ import com.example.evently.home.HomeActivity;
 import com.example.evently.user.UserEventsActivity;
 import com.example.evently.user.UserFavoritesActivity;
 import com.example.evently.user.UserEventDetailsActivity;
+import com.example.evently.user.UserTicketsActivity;
+import com.example.evently.user.EventTicketsActivity;
+import com.example.evently.user.TicketFullscreenActivity;
 import com.example.evently.navigation.LegacyScreenNavigator;
 import com.example.evently.navigation.EventlyDestination;
 import com.example.evently.model.AdminUserPurchaseGroup;
@@ -188,6 +191,10 @@ public class MainActivity extends EventlyBaseActivity {
                 case EventlyDestination.FAVORITES: showUserFavoritesScreen(); break;
                 case EventlyDestination.EVENT_DETAILS:
                     showUserEventDetailsScreen(getIntent().getStringExtra(EventlyDestination.EXTRA_EVENT_ID)); break;
+                case EventlyDestination.EVENT_TICKETS:
+                    showEventTicketsScreen(getIntent().getStringExtra(EventlyDestination.EXTRA_EVENT_ID)); break;
+                case EventlyDestination.FULLSCREEN_TICKET:
+                    showFullscreenTicket((IndividualTicket) getIntent().getSerializableExtra(EventlyDestination.EXTRA_TICKET)); break;
                 case EventlyDestination.PROFILE: showProfileScreen(); break;
                 case EventlyDestination.NOTIFICATIONS: reconcileRoleNotifications(auth.getUid()); showNotificationsScreen(); break;
                 case EventlyDestination.ADMIN_EVENTS: showAdminEventsScreen("all"); break;
@@ -2657,6 +2664,10 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showUserTicketsScreen() {
+        if (!(this instanceof UserTicketsActivity)) {
+            LegacyScreenNavigator.open(this, EventlyDestination.TICKETS, currentFirstName, currentUserRole);
+            return;
+        }
         setContentView(R.layout.activity_user_tickets);
         applySystemBarPadding(findViewById(R.id.userTicketsRoot));
         findViewById(R.id.navTicketsHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
@@ -2778,6 +2789,10 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showEventTicketsScreen(String eventId) {
+        if (!(this instanceof EventTicketsActivity)) {
+            LegacyScreenNavigator.openEventTickets(this, eventId, currentFirstName, currentUserRole);
+            return;
+        }
         setContentView(R.layout.activity_event_tickets);
         applySystemBarPadding(findViewById(R.id.eventTicketsRoot));
         findViewById(R.id.eventTicketsBack).setOnClickListener(v -> showUserTicketsScreen());
@@ -2883,6 +2898,14 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showFullscreenTicket(IndividualTicket ticket) {
+        if (ticket == null) {
+            finish();
+            return;
+        }
+        if (!(this instanceof TicketFullscreenActivity)) {
+            LegacyScreenNavigator.openFullscreenTicket(this, ticket, currentFirstName, currentUserRole);
+            return;
+        }
         setContentView(R.layout.activity_ticket_fullscreen);
         applySystemBarPadding(findViewById(R.id.ticketFullscreenRoot));
         findViewById(R.id.ticketFullscreenBack).setOnClickListener(v ->
