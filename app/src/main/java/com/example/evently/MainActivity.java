@@ -1619,66 +1619,7 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showUserEventDetailsScreen(String eventId) {
-        if (!(this instanceof UserEventDetailsActivity)) {
-            LegacyScreenNavigator.openEventDetails(this, eventId, currentFirstName, currentUserRole);
-            return;
-        }
-        setContentView(R.layout.activity_user_event_details);
-        applySystemBarPadding(findViewById(R.id.userEventDetailsRoot));
-        findViewById(R.id.userDetailsBack).setOnClickListener(v -> showUserEventsScreen(userEventsSelectedCategory));
-        findViewById(R.id.navUserDetailsHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
-        findViewById(R.id.navUserDetailsEvents).setOnClickListener(v -> showUserEventsScreen(userEventsSelectedCategory));
-        findViewById(R.id.navUserDetailsTickets).setOnClickListener(v -> showUserTicketsScreen());
-        findViewById(R.id.navUserDetailsFavorites).setOnClickListener(v -> showUserFavoritesScreen());
-        findViewById(R.id.navUserDetailsProfile).setOnClickListener(v -> showProfileScreen());
-
-        firestore.collection("events").document(eventId).get()
-                .addOnSuccessListener(document -> {
-                    if (!document.exists()
-                            || !"published".equals(safeString(document.getString("status"), "draft"))
-                            || !isTicketSaleOpen(document)
-                            || isEventCompleted(document.getString("date"), document.getString("time"))) {
-                        showUserEventsScreen(userEventsSelectedCategory);
-                        return;
-                    }
-                    bindEventImage(findViewById(R.id.userDetailsHero), document.getString("imageUri"), dp(42));
-                    ((TextView) findViewById(R.id.userDetailsTitle)).setText(safeString(document.getString("title"), "Događaj"));
-                    String performer = document.getString("performer");
-                    TextView performerView = findViewById(R.id.userDetailsPerformer);
-                    if (performer != null && !performer.trim().isEmpty()) {
-                        performerView.setText(getString(R.string.event_performer_value, performer));
-                        performerView.setVisibility(View.VISIBLE);
-                    }
-                    ((TextView) findViewById(R.id.userDetailsCategory)).setText(
-                            localizedCategory(safeString(document.getString("category"), "")));
-                    String date = safeString(document.getString("date"), "Datum nije dodat");
-                    String time = safeString(document.getString("time"), "");
-                    ((TextView) findViewById(R.id.userDetailsDate)).setText(
-                            getString(R.string.event_date_value,
-                                    date + (time.isEmpty() ? "" : ", " + time)));
-                    String venue = safeString(document.getString("venueName"), "Lokacija nije dodata");
-                    String city = safeString(document.getString("venueCity"), "");
-                    ((TextView) findViewById(R.id.userDetailsVenue)).setText(
-                            getString(R.string.event_location_value,
-                                    venue + (city.isEmpty() ? "" : ", " + city)));
-                    ((TextView) findViewById(R.id.userDetailsDescription)).setText(
-                            safeString(document.getString("description"), "Opis događaja nije dodat."));
-                    Object ticketsObject = document.get("tickets");
-                    renderUserTicketPrices(ticketsObject);
-                    setupUserBuyTicketsAction(
-                            eventId,
-                            safeString(document.getString("title"), "Događaj"),
-                            date,
-                            time,
-                            venue,
-                            ticketsObject,
-                            readInteger(document.get("soldTickets")),
-                            readInteger(document.get("venueCapacity")),
-                            document.get("occupiedSeats")
-                    );
-                    loadOwnedTicketsForEvent(eventId);
-                })
-                .addOnFailureListener(this::showFriendlyError);
+        LegacyScreenNavigator.openEventDetails(this, eventId, currentFirstName, currentUserRole);
     }
 
     @SuppressWarnings("unchecked")
