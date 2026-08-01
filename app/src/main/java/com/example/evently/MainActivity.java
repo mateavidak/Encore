@@ -4136,35 +4136,8 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showProfileScreen() {
-        if (!(this instanceof ProfileActivity)) {
-            LegacyScreenNavigator.open(this, EventlyDestination.PROFILE,
-                    currentFirstName, currentUserRole);
-            return;
-        }
-        setContentView(R.layout.activity_profile);
-        applySystemBarPadding(findViewById(R.id.profileRoot));
-
-        FirebaseUser user = auth.getCurrentUser();
-        bindUserProfileHeader(user);
-        resetUserProfileStats();
-        loadUserProfileData(user);
-        applyProfileMode();
-
-        findViewById(R.id.profileUserMenuEdit).setOnClickListener(v -> showEditProfileScreen());
-        View homeNav = findViewById(R.id.profileNavHome);
-        if (homeNav != null) {
-            homeNav.setOnClickListener(v -> showHomeScreen(currentFirstName));
-        }
-        findViewById(R.id.profileNavEvents).setOnClickListener(v -> showUserEventsScreen("all"));
-        findViewById(R.id.profileNavTickets).setOnClickListener(v -> showUserTicketsScreen());
-        findViewById(R.id.profileNavFavorites).setOnClickListener(v -> showUserFavoritesScreen());
-        findViewById(R.id.profileMenuPayment).setOnClickListener(v -> showPaymentMethodsScreen());
-        findViewById(R.id.profileMenuSettings).setOnClickListener(v -> showSettingsScreen());
-        findViewById(R.id.securityProfileMenuSettings).setOnClickListener(v -> showSettingsScreen());
-        findViewById(R.id.adminProfileMenuSettings).setOnClickListener(v -> showSettingsScreen());
-        findViewById(R.id.profileViewAllUpcoming).setOnClickListener(v -> {
-        });
-        findViewById(R.id.logoutButton).setOnClickListener(v -> logoutUser());
+        LegacyScreenNavigator.open(this, EventlyDestination.PROFILE,
+                currentFirstName, currentUserRole);
     }
 
     private void applyProfileMode() {
