@@ -1,7 +1,5 @@
 package com.example.evently.user;
 
-import android.app.AlertDialog;
-import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
@@ -21,12 +19,12 @@ import com.example.evently.data.EventAvailability;
 import com.example.evently.home.HomeActivity;
 import com.example.evently.navigation.EventlyDestination;
 import com.example.evently.navigation.LegacyScreenNavigator;
+import com.example.evently.ui.DateFilterDialog;
 import com.example.evently.ui.UserEventCardRenderer;
 import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 
-import java.text.DateFormatSymbols;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Comparator;
@@ -66,7 +64,7 @@ public final class UserEventsActivity extends EventlyBaseActivity {
         });
         EditText date = findViewById(R.id.userEventsDateFilter);
         date.setText(dateFilter);
-        date.setOnClickListener(v -> showDateFilterChooser(date));
+        date.setOnClickListener(v -> DateFilterDialog.show(this,value->applyDate(date,value)));
         setupCategory(R.id.userFilterAll,"all");
         setupCategory(R.id.userFilterConcert,"koncert");
         setupCategory(R.id.userFilterTheatre,"predstava");
@@ -143,13 +141,6 @@ public final class UserEventsActivity extends EventlyBaseActivity {
     private void addEmpty(LinearLayout list){list.removeAllViews();TextView view=new TextView(this);view.setText(R.string.user_events_empty);view.setBackgroundResource(R.drawable.admin_event_card_background);view.setGravity(Gravity.CENTER);view.setPadding(dp(20),dp(34),dp(20),dp(34));view.setTextColor(getColor(R.color.evently_muted));view.setTextSize(15);list.addView(view);}
     private void showError(){Toast.makeText(this,R.string.auth_error_generic,Toast.LENGTH_LONG).show();}
 
-    private void showDateFilterChooser(EditText target){
-        String[] choices={getString(R.string.date_filter_day),getString(R.string.date_filter_month),getString(R.string.date_filter_year),getString(R.string.date_filter_clear)};
-        new AlertDialog.Builder(this).setTitle(R.string.date_filter_title).setItems(choices,(dialog,which)->{if(which==0)showDayPicker(target);else if(which==1)showMonthPicker(target);else if(which==2)showYearPicker(target,0);else applyDate(target,"");}).show();
-    }
-    private void showDayPicker(EditText target){Calendar now=Calendar.getInstance();new DatePickerDialog(this,(view,year,month,day)->applyDate(target,String.format(Locale.US,"%02d/%02d/%04d",day,month+1,year)),now.get(Calendar.YEAR),now.get(Calendar.MONTH),now.get(Calendar.DAY_OF_MONTH)).show();}
-    private void showMonthPicker(EditText target){String[] source=new DateFormatSymbols(Locale.getDefault()).getMonths();String[] months=new String[12];System.arraycopy(source,0,months,0,12);new AlertDialog.Builder(this).setTitle(R.string.date_filter_month).setItems(months,(d,month)->showYearPicker(target,month+1)).show();}
-    private void showYearPicker(EditText target,int month){int current=Calendar.getInstance().get(Calendar.YEAR);String[] years=new String[13];for(int i=0;i<years.length;i++)years[i]=String.valueOf(current-2+i);new AlertDialog.Builder(this).setTitle(R.string.date_filter_year).setItems(years,(d,which)->applyDate(target,month==0?years[which]:String.format(Locale.US,"%02d/%s",month,years[which]))).show();}
     private void applyDate(EditText target,String value){dateFilter=value;target.setText(value);loadEvents();}
     @Override protected void onDestroy(){refreshHandler.removeCallbacks(scheduledSaleRefresh);super.onDestroy();}
 }

@@ -2522,20 +2522,8 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showUserTicketsScreen() {
-        if (!(this instanceof UserTicketsActivity)) {
-            LegacyScreenNavigator.open(this, EventlyDestination.TICKETS, currentFirstName, currentUserRole);
-            return;
-        }
-        setContentView(R.layout.activity_user_tickets);
-        applySystemBarPadding(findViewById(R.id.userTicketsRoot));
-        findViewById(R.id.navTicketsHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
-        findViewById(R.id.navTicketsEvents).setOnClickListener(v -> showUserEventsScreen("all"));
-        findViewById(R.id.navTicketsFavorites).setOnClickListener(v -> showUserFavoritesScreen());
-        findViewById(R.id.navTicketsProfile).setOnClickListener(v -> showProfileScreen());
-        EditText dateFilter = findViewById(R.id.userTicketsDateFilter);
-        dateFilter.setText(userTicketsDateFilter);
-        dateFilter.setOnClickListener(v -> showCalendarFilterDialog(dateFilter, true));
-        loadUserTickets();
+        LegacyScreenNavigator.open(this, EventlyDestination.TICKETS,
+                currentFirstName, currentUserRole);
     }
 
     private void loadUserTickets() {
