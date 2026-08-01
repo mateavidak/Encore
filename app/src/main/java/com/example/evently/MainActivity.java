@@ -332,36 +332,11 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showHomeScreen(String firstName) {
-        if ("security".equals(currentUserRole) && !(this instanceof SecurityHomeActivity)) {
+        if ("security".equals(currentUserRole)) {
             LegacyScreenNavigator.open(this, EventlyDestination.SECURITY_HOME, firstName, "security");
             return;
         }
-        if (!"security".equals(currentUserRole)) {
-            openHomeActivity(HomeActivity.class, firstName, "user");
-            return;
-        }
-        setContentView(R.layout.activity_home);
-        currentFirstName = firstName;
-
-        TextView userName = findViewById(R.id.homeUserName);
-        TextView avatar = findViewById(R.id.profileAvatar);
-        userName.setText(firstName);
-        avatar.setText(firstName.substring(0, 1).toUpperCase());
-
-        avatar.setOnClickListener(v -> showProfileScreen());
-        setupNotificationBell(R.id.homeNotificationButton, R.id.homeNotificationBadge);
-        findViewById(R.id.navEvents).setOnClickListener(v -> showUserEventsScreen("all"));
-        findViewById(R.id.navMyTickets).setOnClickListener(v -> showUserTicketsScreen());
-        findViewById(R.id.navFavorites).setOnClickListener(v -> showUserFavoritesScreen());
-        findViewById(R.id.navProfile).setOnClickListener(v -> showProfileScreen());
-        if ("security".equals(currentUserRole)) {
-            findViewById(R.id.homeBottomNav).setVisibility(View.INVISIBLE);
-            findViewById(R.id.securityHomeBottomNav).setVisibility(View.VISIBLE);
-            findViewById(R.id.securityHomeNavScan).setOnClickListener(v -> showSecurityScanScreen());
-            findViewById(R.id.securityHomeNavProfile).setOnClickListener(v -> showProfileScreen());
-            loadSecurityHomeEvents();
-        }
-        prepareNotifications();
+        openHomeActivity(HomeActivity.class, firstName, "user");
     }
 
     private void loadSecurityHomeEvents() {
