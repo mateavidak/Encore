@@ -15,6 +15,14 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Evently">
+        <activity android:name=".notification.NotificationsActivity" android:exported="false" />
+        <activity android:name=".profile.SettingsActivity" android:exported="false" />
+        <activity android:name=".profile.EditProfileActivity" android:exported="false" />
+        <activity android:name=".profile.ProfileActivity" android:exported="false" />
+        <activity android:name=".security.SecurityHistoryActivity" android:exported="false" />
+        <activity android:name=".security.SecurityScanActivity" android:exported="false" />
+        <activity android:name=".security.SecurityEventDetailsActivity" android:exported="false" />
+        <activity android:name=".security.SecurityHomeActivity" android:exported="false" />
         <activity android:name=".admin.CreateEventActivity" android:exported="false" />
         <activity android:name=".admin.AdminEventDetailsActivity" android:exported="false" />
         <activity android:name=".admin.AdminUserDetailsActivity" android:exported="false" />

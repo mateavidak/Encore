@@ -78,6 +78,15 @@ import com.example.evently.admin.AdminUsersActivity;
 import com.example.evently.admin.AdminUserDetailsActivity;
 import com.example.evently.admin.AdminEventDetailsActivity;
 import com.example.evently.admin.CreateEventActivity;
+import com.example.evently.security.SecurityHomeActivity;
+import com.example.evently.security.SecurityEventDetailsActivity;
+import com.example.evently.security.SecurityScanActivity;
+import com.example.evently.security.SecurityHistoryActivity;
+import com.example.evently.profile.ProfileActivity;
+import com.example.evently.profile.EditProfileActivity;
+import com.example.evently.profile.SettingsActivity;
+import com.example.evently.notification.NotificationsActivity;
+import com.example.evently.model.SecurityEventPayload;
 import com.example.evently.navigation.EventlyDestination;
 import com.example.evently.model.AdminUserPurchaseGroup;
 import com.example.evently.model.IndividualTicket;
@@ -230,6 +239,8 @@ public class MainActivity extends EventlyBaseActivity {
                 case EventlyDestination.PAYMENT_METHODS: showPaymentMethodsScreen(); break;
                 case EventlyDestination.PROFILE: showProfileScreen(); break;
                 case EventlyDestination.NOTIFICATIONS: reconcileRoleNotifications(auth.getUid()); showNotificationsScreen(); break;
+                case EventlyDestination.EDIT_PROFILE: showEditProfileScreen(); break;
+                case EventlyDestination.SETTINGS: showSettingsScreen(); break;
                 case EventlyDestination.ADMIN_EVENTS: showAdminEventsScreen("all"); break;
                 case EventlyDestination.ADMIN_TICKETS: showAdminTicketSalesScreen(); break;
                 case EventlyDestination.ADMIN_USERS: showAdminUsersScreen(); break;
@@ -240,6 +251,13 @@ public class MainActivity extends EventlyBaseActivity {
                 case EventlyDestination.CREATE_EVENT:
                     showCreateEventScreen(getIntent().getStringExtra(EventlyDestination.EXTRA_EVENT_ID)); break;
                 case EventlyDestination.SECURITY_HOME: showHomeScreen(currentFirstName); break;
+                case EventlyDestination.SECURITY_SCAN: showSecurityScanScreen(); break;
+                case EventlyDestination.SECURITY_HISTORY: showSecurityHistoryScreen(); break;
+                case EventlyDestination.SECURITY_EVENT_DETAILS: {
+                    SecurityEventPayload p = (SecurityEventPayload) getIntent().getSerializableExtra(EventlyDestination.EXTRA_SECURITY_EVENT);
+                    if (p == null) { finish(); break; }
+                    showSecurityEventDetails(p.eventId, p.title, p.date, p.time, p.venue, p.soldTickets); break;
+                }
                 default: finish();
             }
             return;
@@ -329,6 +347,10 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showHomeScreen(String firstName) {
+        if ("security".equals(currentUserRole) && !(this instanceof SecurityHomeActivity)) {
+            LegacyScreenNavigator.open(this, EventlyDestination.SECURITY_HOME, firstName, "security");
+            return;
+        }
         if (!"security".equals(currentUserRole)) {
             openHomeActivity(HomeActivity.class, firstName, "user");
             return;
@@ -436,6 +458,12 @@ public class MainActivity extends EventlyBaseActivity {
 
     private void showSecurityEventDetails(String eventId, String title, String date,
                                           String time, String venue, int soldTickets) {
+        if (!(this instanceof SecurityEventDetailsActivity)) {
+            LegacyScreenNavigator.openSecurityEvent(this,
+                    new SecurityEventPayload(eventId, title, date, time, venue, "", soldTickets),
+                    currentFirstName);
+            return;
+        }
         setContentView(R.layout.activity_security_event_details);
         applySystemBarPadding(findViewById(R.id.securityEventDetailsRoot));
         ((TextView) findViewById(R.id.securityEventTitle)).setText(title);
@@ -567,6 +595,11 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showNotificationsScreen() {
+        if (!(this instanceof NotificationsActivity)) {
+            LegacyScreenNavigator.open(this, EventlyDestination.NOTIFICATIONS,
+                    currentFirstName, currentUserRole);
+            return;
+        }
         setContentView(R.layout.activity_notifications);
         applySystemBarPadding(findViewById(R.id.notificationsRoot));
         notificationFilter = "all";
@@ -3279,6 +3312,11 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showSecurityScanScreen() {
+        if (!(this instanceof SecurityScanActivity)) {
+            LegacyScreenNavigator.open(this, EventlyDestination.SECURITY_SCAN,
+                    currentFirstName, "security");
+            return;
+        }
         if (!"security".equals(currentUserRole)) {
             showHomeScreen(currentFirstName);
             return;
@@ -4861,6 +4899,11 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showProfileScreen() {
+        if (!(this instanceof ProfileActivity)) {
+            LegacyScreenNavigator.open(this, EventlyDestination.PROFILE,
+                    currentFirstName, currentUserRole);
+            return;
+        }
         setContentView(R.layout.activity_profile);
         applySystemBarPadding(findViewById(R.id.profileRoot));
 
@@ -4976,6 +5019,11 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showSettingsScreen() {
+        if (!(this instanceof SettingsActivity)) {
+            LegacyScreenNavigator.open(this, EventlyDestination.SETTINGS,
+                    currentFirstName, currentUserRole);
+            return;
+        }
         setContentView(R.layout.activity_settings);
         applySystemBarPadding(findViewById(R.id.settingsRoot));
         findViewById(R.id.settingsBack).setOnClickListener(v -> showProfileScreen());
@@ -5051,6 +5099,11 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showEditProfileScreen() {
+        if (!(this instanceof EditProfileActivity)) {
+            LegacyScreenNavigator.open(this, EventlyDestination.EDIT_PROFILE,
+                    currentFirstName, currentUserRole);
+            return;
+        }
         setContentView(R.layout.activity_edit_profile);
         applySystemBarPadding(findViewById(R.id.editProfileRoot));
 
@@ -5286,6 +5339,11 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showSecurityHistoryScreen() {
+        if (!(this instanceof SecurityHistoryActivity)) {
+            LegacyScreenNavigator.open(this, EventlyDestination.SECURITY_HISTORY,
+                    currentFirstName, "security");
+            return;
+        }
         setContentView(R.layout.activity_security_history);
         applySystemBarPadding(findViewById(R.id.securityHistoryRoot));
         findViewById(R.id.securityHistoryBack).setOnClickListener(v -> showProfileScreen());

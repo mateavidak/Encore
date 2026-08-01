@@ -33,4 +33,10 @@ public final class EventlyDestination {
     public static final String ADMIN_USER_DETAILS = "admin_user_details";
     public static final String ADMIN_EVENT_DETAILS = "admin_event_details";
     public static final String EXTRA_USER_ID = "evently.user_id";
+    public static final String SECURITY_EVENT_DETAILS = "security_event_details";
+    public static final String SECURITY_SCAN = "security_scan";
+    public static final String SECURITY_HISTORY = "security_history";
+    public static final String EDIT_PROFILE = "edit_profile";
+    public static final String SETTINGS = "settings";
+    public static final String EXTRA_SECURITY_EVENT = "evently.security_event";
 }

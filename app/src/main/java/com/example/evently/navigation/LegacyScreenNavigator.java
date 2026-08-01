@@ -21,6 +21,15 @@ import com.example.evently.admin.AdminUsersActivity;
 import com.example.evently.admin.AdminUserDetailsActivity;
 import com.example.evently.admin.AdminEventDetailsActivity;
 import com.example.evently.admin.CreateEventActivity;
+import com.example.evently.security.SecurityHomeActivity;
+import com.example.evently.security.SecurityEventDetailsActivity;
+import com.example.evently.security.SecurityScanActivity;
+import com.example.evently.security.SecurityHistoryActivity;
+import com.example.evently.profile.ProfileActivity;
+import com.example.evently.profile.EditProfileActivity;
+import com.example.evently.profile.SettingsActivity;
+import com.example.evently.notification.NotificationsActivity;
+import com.example.evently.model.SecurityEventPayload;
 
 /** Temporary bridge removed as each remaining feature receives its own Activity. */
 public final class LegacyScreenNavigator {
@@ -35,6 +44,13 @@ public final class LegacyScreenNavigator {
         else if (EventlyDestination.ADMIN_TICKETS.equals(screen)) destination = AdminTicketSalesActivity.class;
         else if (EventlyDestination.ADMIN_USERS.equals(screen)) destination = AdminUsersActivity.class;
         else if (EventlyDestination.CREATE_EVENT.equals(screen)) destination = CreateEventActivity.class;
+        else if (EventlyDestination.SECURITY_HOME.equals(screen)) destination = SecurityHomeActivity.class;
+        else if (EventlyDestination.SECURITY_SCAN.equals(screen)) destination = SecurityScanActivity.class;
+        else if (EventlyDestination.SECURITY_HISTORY.equals(screen)) destination = SecurityHistoryActivity.class;
+        else if (EventlyDestination.PROFILE.equals(screen)) destination = ProfileActivity.class;
+        else if (EventlyDestination.EDIT_PROFILE.equals(screen)) destination = EditProfileActivity.class;
+        else if (EventlyDestination.SETTINGS.equals(screen)) destination = SettingsActivity.class;
+        else if (EventlyDestination.NOTIFICATIONS.equals(screen)) destination = NotificationsActivity.class;
         source.startActivity(new Intent(source, destination)
                 .putExtra(EventlyDestination.EXTRA_SCREEN, screen)
                 .putExtra(EventlyDestination.EXTRA_USER_NAME, name)
@@ -90,5 +106,12 @@ public final class LegacyScreenNavigator {
                 .putExtra(EventlyDestination.EXTRA_EVENT_ID, eventId)
                 .putExtra(EventlyDestination.EXTRA_USER_NAME, name)
                 .putExtra(EventlyDestination.EXTRA_USER_ROLE, "admin"));
+    }
+
+    public static void openSecurityEvent(Activity source, SecurityEventPayload event, String name) {
+        source.startActivity(new Intent(source, SecurityEventDetailsActivity.class)
+                .putExtra(EventlyDestination.EXTRA_SECURITY_EVENT, event)
+                .putExtra(EventlyDestination.EXTRA_USER_NAME, name)
+                .putExtra(EventlyDestination.EXTRA_USER_ROLE, "security"));
     }
 }
