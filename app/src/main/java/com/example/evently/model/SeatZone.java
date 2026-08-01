@@ -1,6 +1,7 @@
 package com.example.evently.model;
 
-public final class SeatZone {
+public final class SeatZone implements java.io.Serializable {
+    private static final long serialVersionUID = 1L;
     public final String key;
     public final String name;
     public final int startRow;

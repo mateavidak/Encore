@@ -68,6 +68,10 @@ import com.example.evently.user.UserTicketsActivity;
 import com.example.evently.user.EventTicketsActivity;
 import com.example.evently.user.TicketFullscreenActivity;
 import com.example.evently.navigation.LegacyScreenNavigator;
+import com.example.evently.purchase.SeatSelectionActivity;
+import com.example.evently.purchase.TicketPurchaseActivity;
+import com.example.evently.purchase.PaymentActivity;
+import com.example.evently.purchase.PaymentMethodsActivity;
 import com.example.evently.navigation.EventlyDestination;
 import com.example.evently.model.AdminUserPurchaseGroup;
 import com.example.evently.model.IndividualTicket;
@@ -77,6 +81,7 @@ import com.example.evently.model.SeatZone;
 import com.example.evently.model.UserTicketGroup;
 import com.example.evently.model.UserUpcomingTicket;
 import com.example.evently.model.VenueOption;
+import com.example.evently.model.PurchasePayload;
 import com.example.evently.ui.CalendarFilterState;
 import com.example.evently.ui.SimpleTextWatcher;
 import com.google.zxing.BarcodeFormat;
@@ -195,6 +200,28 @@ public class MainActivity extends EventlyBaseActivity {
                     showEventTicketsScreen(getIntent().getStringExtra(EventlyDestination.EXTRA_EVENT_ID)); break;
                 case EventlyDestination.FULLSCREEN_TICKET:
                     showFullscreenTicket((IndividualTicket) getIntent().getSerializableExtra(EventlyDestination.EXTRA_TICKET)); break;
+                case EventlyDestination.SEAT_SELECTION: {
+                    PurchasePayload p = (PurchasePayload) getIntent().getSerializableExtra(EventlyDestination.EXTRA_PURCHASE);
+                    if (p == null) { finish(); break; }
+                    showSeatSelectionScreen(p.eventId, p.title, p.date, p.time, p.venue, p.capacity,
+                            p.seatZones, new java.util.HashSet<>(p.occupiedSeats), new java.util.HashSet<>(p.selectedSeats)); break;
+                }
+                case EventlyDestination.TICKET_PURCHASE: {
+                    PurchasePayload p = (PurchasePayload) getIntent().getSerializableExtra(EventlyDestination.EXTRA_PURCHASE);
+                    if (p == null) { finish(); break; }
+                    showStandingTicketPurchaseScreen(p.eventId, p.title, p.date, p.time, p.venue, p.unitPrice, p.available); break;
+                }
+                case EventlyDestination.PAYMENT: {
+                    PurchasePayload p = (PurchasePayload) getIntent().getSerializableExtra(EventlyDestination.EXTRA_PURCHASE);
+                    if (p == null) { finish(); break; }
+                    if ("seated".equals(p.mode)) showSeatedPaymentScreen(p.eventId, p.title, p.date, p.time,
+                            p.venue, p.capacity, p.seatZones, new java.util.HashSet<>(p.occupiedSeats),
+                            new java.util.HashSet<>(p.selectedSeats));
+                    else showPaymentScreen(p.eventId, p.title, p.date, p.time, p.venue,
+                            p.unitPrice, p.quantity, p.available);
+                    break;
+                }
+                case EventlyDestination.PAYMENT_METHODS: showPaymentMethodsScreen(); break;
                 case EventlyDestination.PROFILE: showProfileScreen(); break;
                 case EventlyDestination.NOTIFICATIONS: reconcileRoleNotifications(auth.getUid()); showNotificationsScreen(); break;
                 case EventlyDestination.ADMIN_EVENTS: showAdminEventsScreen("all"); break;
@@ -1862,6 +1889,12 @@ public class MainActivity extends EventlyBaseActivity {
                                          String venue, int capacity,
                                          List<SeatZone> seatZones, Set<Integer> occupiedSeats,
                                          Set<Integer> initialSelection) {
+        if (!(this instanceof SeatSelectionActivity)) {
+            LegacyScreenNavigator.openPurchase(this, EventlyDestination.SEAT_SELECTION,
+                    PurchasePayload.seatSelection(eventId, title, date, time, venue, capacity,
+                            seatZones, occupiedSeats, initialSelection), currentFirstName, currentUserRole);
+            return;
+        }
         setContentView(R.layout.activity_seat_selection);
         applySystemBarPadding(findViewById(R.id.seatSelectionRoot));
         findViewById(R.id.seatSelectionBack).setOnClickListener(v -> {
@@ -1984,6 +2017,12 @@ public class MainActivity extends EventlyBaseActivity {
 
     private void showStandingTicketPurchaseScreen(String eventId, String title, String date, String time,
                                                   String venue, double unitPrice, int available) {
+        if (!(this instanceof TicketPurchaseActivity)) {
+            LegacyScreenNavigator.openPurchase(this, EventlyDestination.TICKET_PURCHASE,
+                    PurchasePayload.standing(eventId, title, date, time, venue, unitPrice, available, 1),
+                    currentFirstName, currentUserRole);
+            return;
+        }
         setContentView(R.layout.activity_user_ticket_purchase);
         applySystemBarPadding(findViewById(R.id.ticketPurchaseRoot));
 
@@ -2069,6 +2108,12 @@ public class MainActivity extends EventlyBaseActivity {
 
     private void showPaymentScreen(String eventId, String title, String date, String time, String venue,
                                    double unitPrice, int quantity, int available) {
+        if (!(this instanceof PaymentActivity)) {
+            LegacyScreenNavigator.openPurchase(this, EventlyDestination.PAYMENT,
+                    PurchasePayload.standing(eventId, title, date, time, venue, unitPrice, available, quantity),
+                    currentFirstName, currentUserRole);
+            return;
+        }
         setContentView(R.layout.activity_payment);
         applySystemBarPadding(findViewById(R.id.paymentRoot));
         findViewById(R.id.paymentBack).setOnClickListener(v ->
@@ -2095,6 +2140,14 @@ public class MainActivity extends EventlyBaseActivity {
     private void showSeatedPaymentScreen(String eventId, String title, String date, String time,
                                          String venue, int capacity, List<SeatZone> seatZones,
                                          Set<Integer> occupiedSeats, Set<Integer> selectedSeats) {
+        if (!(this instanceof PaymentActivity)) {
+            PurchasePayload payload = PurchasePayload.seatSelection(eventId, title, date, time, venue,
+                    capacity, seatZones, occupiedSeats, selectedSeats);
+            payload.mode = "seated";
+            LegacyScreenNavigator.openPurchase(this, EventlyDestination.PAYMENT, payload,
+                    currentFirstName, currentUserRole);
+            return;
+        }
         setContentView(R.layout.activity_payment);
         applySystemBarPadding(findViewById(R.id.paymentRoot));
         Set<Integer> selectionCopy = new java.util.HashSet<>(selectedSeats);
@@ -2525,6 +2578,11 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showPaymentMethodsScreen() {
+        if (!(this instanceof PaymentMethodsActivity)) {
+            LegacyScreenNavigator.open(this, EventlyDestination.PAYMENT_METHODS,
+                    currentFirstName, currentUserRole);
+            return;
+        }
         setContentView(R.layout.activity_payment_methods);
         applySystemBarPadding(findViewById(R.id.paymentMethodsRoot));
         findViewById(R.id.paymentMethodsBack).setOnClickListener(v -> showProfileScreen());

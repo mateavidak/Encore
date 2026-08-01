@@ -25,4 +25,9 @@ public final class EventlyDestination {
     public static final String EVENT_TICKETS = "event_tickets";
     public static final String FULLSCREEN_TICKET = "fullscreen_ticket";
     public static final String EXTRA_TICKET = "evently.ticket";
+    public static final String EXTRA_PURCHASE = "evently.purchase";
+    public static final String SEAT_SELECTION = "seat_selection";
+    public static final String TICKET_PURCHASE = "ticket_purchase";
+    public static final String PAYMENT = "payment";
+    public static final String PAYMENT_METHODS = "payment_methods";
 }
