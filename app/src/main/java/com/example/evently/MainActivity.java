@@ -1738,86 +1738,19 @@ public class MainActivity extends EventlyBaseActivity {
 
     private void showPaymentScreen(String eventId, String title, String date, String time, String venue,
                                    double unitPrice, int quantity, int available) {
-        if (!(this instanceof PaymentActivity)) {
-            LegacyScreenNavigator.openPurchase(this, EventlyDestination.PAYMENT,
-                    PurchasePayload.standing(eventId, title, date, time, venue, unitPrice, available, quantity),
-                    currentFirstName, currentUserRole);
-            return;
-        }
-        setContentView(R.layout.activity_payment);
-        applySystemBarPadding(findViewById(R.id.paymentRoot));
-        findViewById(R.id.paymentBack).setOnClickListener(v ->
-                showStandingTicketPurchaseScreen(eventId, title, date, time, venue, unitPrice, available));
-        ((TextView) findViewById(R.id.paymentEventTitle)).setText(title);
-        ((TextView) findViewById(R.id.paymentOrderSummary)).setText(
-                quantity + " × " + formatRsd(unitPrice));
-        ((TextView) findViewById(R.id.paymentTotal)).setText(formatRsd(unitPrice * quantity));
-        setupExpiryDateFormatting();
-        setupSavedPaymentMethodSelector();
-
-        TextView buyButton = findViewById(R.id.paymentBuyButton);
-        buyButton.setOnClickListener(v -> {
-            if (!validatePaymentForm()) {
-                return;
-            }
-            buyButton.setEnabled(false);
-            buyButton.setAlpha(0.65f);
-            buyButton.setText(R.string.payment_processing);
-            completeTicketPurchase(eventId, title, date, time, venue, unitPrice, quantity);
-        });
+        LegacyScreenNavigator.openPurchase(this, EventlyDestination.PAYMENT,
+                PurchasePayload.standing(eventId, title, date, time, venue, unitPrice, available, quantity),
+                currentFirstName, currentUserRole);
     }
 
     private void showSeatedPaymentScreen(String eventId, String title, String date, String time,
                                          String venue, int capacity, List<SeatZone> seatZones,
                                          Set<Integer> occupiedSeats, Set<Integer> selectedSeats) {
-        if (!(this instanceof PaymentActivity)) {
-            PurchasePayload payload = PurchasePayload.seatSelection(eventId, title, date, time, venue,
-                    capacity, seatZones, occupiedSeats, selectedSeats);
-            payload.mode = "seated";
-            LegacyScreenNavigator.openPurchase(this, EventlyDestination.PAYMENT, payload,
-                    currentFirstName, currentUserRole);
-            return;
-        }
-        setContentView(R.layout.activity_payment);
-        applySystemBarPadding(findViewById(R.id.paymentRoot));
-        Set<Integer> selectionCopy = new java.util.HashSet<>(selectedSeats);
-        findViewById(R.id.paymentBack).setOnClickListener(v ->
-                showSeatSelectionScreen(eventId, title, date, time, venue, capacity,
-                        seatZones, occupiedSeats, selectionCopy));
-
-        List<Integer> sortedSeats = new ArrayList<>(selectionCopy);
-        sortedSeats.sort(Integer::compareTo);
-        double total = 0;
-        StringBuilder seatSummary = new StringBuilder();
-        for (int seatIndex : sortedSeats) {
-            int row = seatIndex / 16 + 1;
-            int number = seatIndex % 16 + 1;
-            SeatZone zone = seatZoneForRow(seatZones, row);
-            total += zone.price;
-            if (seatSummary.length() > 0) seatSummary.append("\n");
-            seatSummary.append(getString(R.string.seat_row_number, row, number))
-                    .append(" • ").append(zone.name).append(" ")
-                    .append(seatSectionLabel(number));
-        }
-        final double orderTotal = total;
-        ((TextView) findViewById(R.id.paymentEventTitle)).setText(title);
-        ((TextView) findViewById(R.id.paymentOrderSummary)).setText(
-                getString(R.string.my_tickets_quantity, sortedSeats.size())
-                        + "\n" + getString(R.string.payment_selected_seats)
-                        + "\n" + seatSummary);
-        ((TextView) findViewById(R.id.paymentTotal)).setText(formatRsd(orderTotal));
-        setupExpiryDateFormatting();
-        setupSavedPaymentMethodSelector();
-
-        TextView buyButton = findViewById(R.id.paymentBuyButton);
-        buyButton.setOnClickListener(v -> {
-            if (!validatePaymentForm()) return;
-            buyButton.setEnabled(false);
-            buyButton.setAlpha(0.65f);
-            buyButton.setText(R.string.payment_processing);
-            completeSeatedTicketPurchase(eventId, title, date, time, venue,
-                    seatZones, sortedSeats, orderTotal);
-        });
+        PurchasePayload payload = PurchasePayload.seatSelection(eventId, title, date, time, venue,
+                capacity, seatZones, occupiedSeats, selectedSeats);
+        payload.mode = "seated";
+        LegacyScreenNavigator.openPurchase(this, EventlyDestination.PAYMENT, payload,
+                currentFirstName, currentUserRole);
     }
 
     @SuppressWarnings("unchecked")
