@@ -2635,31 +2635,8 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showEventTicketsScreen(String eventId) {
-        if (!(this instanceof EventTicketsActivity)) {
-            LegacyScreenNavigator.openEventTickets(this, eventId, currentFirstName, currentUserRole);
-            return;
-        }
-        setContentView(R.layout.activity_event_tickets);
-        applySystemBarPadding(findViewById(R.id.eventTicketsRoot));
-        findViewById(R.id.eventTicketsBack).setOnClickListener(v -> showUserTicketsScreen());
-        firestore.collection("events").document(eventId).get()
-                .addOnSuccessListener(event -> {
-                    if (!event.exists()) {
-                        showUserTicketsScreen();
-                        return;
-                    }
-                    String title = safeString(event.getString("title"), "Događaj");
-                    String imageUri = event.getString("imageUri");
-                    String venue = safeString(event.getString("venueName"), "Lokacija nije dodata");
-                    String city = safeString(event.getString("venueCity"), "");
-                    String location = venue + (city.isEmpty() ? "" : ", " + city);
-                    int capacity = Math.max(1, readInteger(event.get("venueCapacity")));
-                    List<SeatZone> zones = buildSeatZones(capacity);
-                    ((TextView) findViewById(R.id.eventTicketsEventTitle)).setText(title);
-                    bindEventImage(findViewById(R.id.eventTicketsHero), imageUri, dp(36));
-                    loadIndividualTickets(eventId, title, imageUri, location, zones);
-                })
-                .addOnFailureListener(this::showFriendlyError);
+        LegacyScreenNavigator.openEventTickets(this, eventId,
+                currentFirstName, currentUserRole);
     }
 
     private void loadIndividualTickets(String eventId, String title, String imageUri,
