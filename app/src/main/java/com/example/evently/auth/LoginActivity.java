@@ -7,7 +7,8 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.Toast;
 
-import com.example.evently.MainActivity;
+import com.example.evently.home.AdminHomeActivity;
+import com.example.evently.home.HomeActivity;
 import com.example.evently.R;
 import com.example.evently.navigation.EventlyDestination;
 import com.google.android.material.button.MaterialButton;
@@ -51,7 +52,7 @@ public final class LoginActivity extends AuthActivity {
             preferences.edit().putBoolean(KEY_REMEMBER_ME, remember).apply();
             String role = safeString(profile.getString("role"), "user");
             String name = safeString(profile.getString("firstName"), "Evently");
-            Intent intent = new Intent(this, MainActivity.class)
+            Intent intent = new Intent(this, "admin".equals(role) ? AdminHomeActivity.class : HomeActivity.class)
                     .putExtra(EventlyDestination.EXTRA_USER_ROLE, role)
                     .putExtra(EventlyDestination.EXTRA_USER_NAME, name)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);

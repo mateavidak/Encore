@@ -59,6 +59,8 @@ import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.example.evently.core.EventlyBaseActivity;
 import com.example.evently.auth.LoginActivity;
+import com.example.evently.home.AdminHomeActivity;
+import com.example.evently.home.HomeActivity;
 import com.example.evently.navigation.EventlyDestination;
 import com.example.evently.model.AdminUserPurchaseGroup;
 import com.example.evently.model.IndividualTicket;
@@ -172,6 +174,25 @@ public class MainActivity extends EventlyBaseActivity {
         applySystemBarPadding(findViewById(R.id.main));
 
         String routedRole = getIntent().getStringExtra(EventlyDestination.EXTRA_USER_ROLE);
+        String routedScreen = getIntent().getStringExtra(EventlyDestination.EXTRA_SCREEN);
+        if (routedScreen != null) {
+            currentUserRole = "admin".equals(routedRole) || "security".equals(routedRole) ? routedRole : "user";
+            currentFirstName = safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME), "Evently");
+            switch (routedScreen) {
+                case EventlyDestination.EVENTS: showUserEventsScreen("all"); break;
+                case EventlyDestination.TICKETS: showUserTicketsScreen(); break;
+                case EventlyDestination.FAVORITES: showUserFavoritesScreen(); break;
+                case EventlyDestination.PROFILE: showProfileScreen(); break;
+                case EventlyDestination.NOTIFICATIONS: reconcileRoleNotifications(auth.getUid()); showNotificationsScreen(); break;
+                case EventlyDestination.ADMIN_EVENTS: showAdminEventsScreen("all"); break;
+                case EventlyDestination.ADMIN_TICKETS: showAdminTicketSalesScreen(); break;
+                case EventlyDestination.ADMIN_USERS: showAdminUsersScreen(); break;
+                case EventlyDestination.CREATE_EVENT: showCreateEventScreen(); break;
+                case EventlyDestination.SECURITY_HOME: showHomeScreen(currentFirstName); break;
+                default: finish();
+            }
+            return;
+        }
         if (routedRole != null) {
             currentUserRole = "admin".equals(routedRole) || "security".equals(routedRole)
                     ? routedRole : "user";
@@ -240,20 +261,29 @@ public class MainActivity extends EventlyBaseActivity {
                     String role = document.getString("role");
                     currentUserRole = "admin".equals(role) || "security".equals(role) ? role : "user";
                     if ("admin".equals(role)) {
-                        showAdminHomeScreen(displayName);
+                        openHomeActivity(AdminHomeActivity.class, displayName, "admin");
                     } else {
-                        showHomeScreen(displayName);
+                        openHomeActivity(HomeActivity.class, displayName, currentUserRole);
                     }
                 })
-                .addOnFailureListener(error -> showHomeScreen("Evently"));
+                .addOnFailureListener(error -> openHomeActivity(HomeActivity.class, "Evently", "user"));
+    }
+
+    private void openHomeActivity(Class<?> destination, String name, String role) {
+        startActivity(new Intent(this, destination)
+                .putExtra(EventlyDestination.EXTRA_USER_NAME, name)
+                .putExtra(EventlyDestination.EXTRA_USER_ROLE, role)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        finish();
     }
 
     private void showHomeScreen(String firstName) {
+        if (!"security".equals(currentUserRole)) {
+            openHomeActivity(HomeActivity.class, firstName, "user");
+            return;
+        }
         setContentView(R.layout.activity_home);
         currentFirstName = firstName;
-        if (!"security".equals(currentUserRole)) {
-            currentUserRole = "user";
-        }
 
         TextView userName = findViewById(R.id.homeUserName);
         TextView avatar = findViewById(R.id.profileAvatar);
@@ -430,9 +460,9 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showAdminHomeScreen(String firstName) {
-        setContentView(R.layout.activity_admin_home);
-        currentFirstName = firstName;
-        currentUserRole = "admin";
+        openHomeActivity(AdminHomeActivity.class, firstName, "admin");
+        return;
+        /* Legacy dashboard renderer retained until admin feature extraction.
 
         TextView userName = findViewById(R.id.adminUserName);
         TextView avatar = findViewById(R.id.adminProfileAvatar);
@@ -447,7 +477,7 @@ public class MainActivity extends EventlyBaseActivity {
         findViewById(R.id.navAdminTickets).setOnClickListener(v -> showAdminTicketSalesScreen());
         findViewById(R.id.navAdminUsers).setOnClickListener(v -> showAdminUsersScreen());
         setupAdminCalendar();
-        prepareNotifications();
+        prepareNotifications(); */
     }
 
     private void prepareNotifications() {

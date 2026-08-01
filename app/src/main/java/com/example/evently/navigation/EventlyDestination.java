@@ -10,4 +10,15 @@ public final class EventlyDestination {
     public static final String EXTRA_SELECTED_FILTER = "evently.selected_filter";
     public static final String EXTRA_EDIT_MODE = "evently.edit_mode";
     public static final String EXTRA_OPEN_NOTIFICATIONS = "open_notifications";
+    public static final String EXTRA_SCREEN = "evently.screen";
+    public static final String EVENTS = "events";
+    public static final String TICKETS = "tickets";
+    public static final String FAVORITES = "favorites";
+    public static final String PROFILE = "profile";
+    public static final String NOTIFICATIONS = "notifications";
+    public static final String ADMIN_EVENTS = "admin_events";
+    public static final String ADMIN_TICKETS = "admin_tickets";
+    public static final String ADMIN_USERS = "admin_users";
+    public static final String CREATE_EVENT = "create_event";
+    public static final String SECURITY_HOME = "security_home";
 }
