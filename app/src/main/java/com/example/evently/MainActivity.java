@@ -1378,38 +1378,8 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showUserEventsScreen(String selectedCategory) {
-        if (!(this instanceof UserEventsActivity)) {
-            LegacyScreenNavigator.open(this, EventlyDestination.EVENTS, currentFirstName, currentUserRole);
-            return;
-        }
-        userEventsSelectedCategory = selectedCategory;
-        setContentView(R.layout.activity_user_events);
-        applySystemBarPadding(findViewById(R.id.userEventsRoot));
-
-        EditText searchInput = findViewById(R.id.userEventsSearchInput);
-        searchInput.setText(userEventsSearchTerm);
-        searchInput.setSelection(searchInput.length());
-        searchInput.addTextChangedListener(new SimpleTextWatcher() {
-            @Override
-            public void afterTextChanged(Editable editable) {
-                userEventsSearchTerm = editable.toString();
-                loadUserEvents();
-            }
-        });
-        EditText dateFilter = findViewById(R.id.userEventsDateFilter);
-        dateFilter.setText(userEventsDateFilter);
-        dateFilter.setOnClickListener(v -> showCalendarFilterDialog(dateFilter, false));
-
-        setupUserEventFilter(R.id.userFilterAll, "all");
-        setupUserEventFilter(R.id.userFilterConcert, "koncert");
-        setupUserEventFilter(R.id.userFilterTheatre, "predstava");
-        setupUserEventFilter(R.id.userFilterMatch, "utakmica");
-        scrollToSelectedUserEventFilter();
-        findViewById(R.id.navUserEventsHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
-        findViewById(R.id.navUserEventsTickets).setOnClickListener(v -> showUserTicketsScreen());
-        findViewById(R.id.navUserEventsFavorites).setOnClickListener(v -> showUserFavoritesScreen());
-        findViewById(R.id.navUserEventsProfile).setOnClickListener(v -> showProfileScreen());
-        loadFavoriteEventIds(this::loadUserEvents);
+        LegacyScreenNavigator.open(this, EventlyDestination.EVENTS,
+                currentFirstName, currentUserRole);
     }
 
     private void setupUserEventFilter(int chipId, String category) {

@@ -20,7 +20,7 @@ public final class EventAvailability {
         Timestamp start = event.getTimestamp("saleStartsAt");
         return start != null && start.toDate().getTime() <= System.currentTimeMillis();
     }
-    private static Date parseDate(String date, String time) {
+    public static Date parseDate(String date, String time) {
         if (date == null) return null;
         String value = date.trim() + " " + (time == null || time.trim().isEmpty() ? "00:00" : time.trim());
         for (String pattern : new String[]{"dd/MM/yyyy HH:mm", "dd.MM.yyyy HH:mm", "yyyy-MM-dd HH:mm"})
