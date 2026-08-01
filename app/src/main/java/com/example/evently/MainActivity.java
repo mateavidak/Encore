@@ -1571,56 +1571,8 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showUserFavoritesScreen() {
-        if (!(this instanceof UserFavoritesActivity)) {
-            LegacyScreenNavigator.open(this, EventlyDestination.FAVORITES, currentFirstName, currentUserRole);
-            return;
-        }
-        setContentView(R.layout.activity_user_favorites);
-        applySystemBarPadding(findViewById(R.id.userFavoritesRoot));
-        findViewById(R.id.navFavoritesHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
-        findViewById(R.id.navFavoritesEvents).setOnClickListener(v -> showUserEventsScreen("all"));
-        findViewById(R.id.navFavoritesTickets).setOnClickListener(v -> showUserTicketsScreen());
-        findViewById(R.id.navFavoritesProfile).setOnClickListener(v -> showProfileScreen());
-        loadFavoriteEventIds(this::loadFavoriteEvents);
-    }
-
-    private void loadFavoriteEvents() {
-        LinearLayout list = findViewById(R.id.userFavoritesList);
-        list.removeAllViews();
-        if (favoriteEventIds.isEmpty()) {
-            addFavoritesEmptyState(list);
-            return;
-        }
-        firestore.collection("events").get().addOnSuccessListener(snapshot -> {
-            int count = 0;
-            for (com.google.firebase.firestore.DocumentSnapshot document : snapshot.getDocuments()) {
-                if (!favoriteEventIds.contains(document.getId())) continue;
-                String date = safeString(document.getString("date"), "");
-                String time = safeString(document.getString("time"), "");
-                if (!"published".equals(safeString(document.getString("status"), "draft"))
-                        || !isTicketSaleOpen(document)
-                        || isEventCompleted(date, time)) continue;
-                addUserEventRow(list, document.getId(),
-                        safeString(document.getString("title"), "Događaj"),
-                        safeString(document.getString("category"), "Bez kategorije"),
-                        date, time,
-                        safeString(document.getString("venueName"), "Lokacija nije dodata"),
-                        document.getString("performer"), document.getString("imageUri"), true);
-                count++;
-            }
-            if (count == 0) addFavoritesEmptyState(list);
-            scheduleNextSaleRefresh(snapshot.getDocuments(),
-                    this::loadFavoriteEvents, R.id.userFavoritesList);
-        }).addOnFailureListener(this::showFriendlyError);
-    }
-
-    private void addFavoritesEmptyState(LinearLayout list) {
-        TextView empty = userEventText(getString(R.string.favorites_empty), 15,
-                R.color.evently_muted, false);
-        empty.setBackgroundResource(R.drawable.admin_event_card_background);
-        empty.setGravity(Gravity.CENTER);
-        empty.setPadding(dp(20), dp(34), dp(20), dp(34));
-        list.addView(empty);
+        LegacyScreenNavigator.open(this, EventlyDestination.FAVORITES,
+                currentFirstName, currentUserRole);
     }
 
     private void addUserEventRow(LinearLayout list, String eventId, String title, String category,
