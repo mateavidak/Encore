@@ -2141,16 +2141,8 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showPaymentMethodsScreen() {
-        if (!(this instanceof PaymentMethodsActivity)) {
-            LegacyScreenNavigator.open(this, EventlyDestination.PAYMENT_METHODS,
-                    currentFirstName, currentUserRole);
-            return;
-        }
-        setContentView(R.layout.activity_payment_methods);
-        applySystemBarPadding(findViewById(R.id.paymentMethodsRoot));
-        findViewById(R.id.paymentMethodsBack).setOnClickListener(v -> showProfileScreen());
-        findViewById(R.id.paymentMethodsAdd).setOnClickListener(v -> showAddPaymentMethodDialog());
-        loadPaymentMethodsScreen();
+        LegacyScreenNavigator.open(this, EventlyDestination.PAYMENT_METHODS,
+                currentFirstName, currentUserRole);
     }
 
     private void loadPaymentMethodsScreen() {
