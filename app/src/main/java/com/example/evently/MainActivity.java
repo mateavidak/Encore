@@ -36,7 +36,6 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.Insets;
@@ -61,6 +60,17 @@ import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.Timestamp;
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
+import com.example.evently.core.EventlyBaseActivity;
+import com.example.evently.model.AdminUserPurchaseGroup;
+import com.example.evently.model.IndividualTicket;
+import com.example.evently.model.SavedPaymentMethod;
+import com.example.evently.model.ScanValidationResult;
+import com.example.evently.model.SeatZone;
+import com.example.evently.model.UserTicketGroup;
+import com.example.evently.model.UserUpcomingTicket;
+import com.example.evently.model.VenueOption;
+import com.example.evently.ui.CalendarFilterState;
+import com.example.evently.ui.SimpleTextWatcher;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.MultiFormatWriter;
 import com.google.zxing.common.BitMatrix;
@@ -82,16 +92,13 @@ import java.util.LinkedHashMap;
 import java.util.UUID;
 import java.text.NumberFormat;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends EventlyBaseActivity {
     private static final long SPLASH_DURATION_MS = 1400L;
     private static final String PREFS_NAME = "evently_prefs";
     private static final String KEY_REMEMBER_ME = "remember_me";
     private static final String KEY_DARK_MODE = "dark_mode";
     private static final String KEY_REOPEN_SETTINGS = "reopen_settings";
     private static final String KEY_LANGUAGE = "language";
-    private FirebaseAuth auth;
-    private FirebaseFirestore firestore;
-    private SharedPreferences preferences;
     private String currentFirstName = "Evently";
     private String currentUserRole = "user";
     private final Calendar adminCalendar = Calendar.getInstance();
@@ -4672,10 +4679,6 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private String safeString(String value, String fallback) {
-        return value == null || value.trim().isEmpty() ? fallback : value;
-    }
-
     private String localizedCategory(String value) {
         if ("koncert".equalsIgnoreCase(value) || "concert".equalsIgnoreCase(value)) {
             return getString(R.string.category_concert);
@@ -4724,10 +4727,6 @@ public class MainActivity extends AppCompatActivity {
         return venue.name + " - " + venue.city + " - "
                 + (venue.isSeated() ? getString(R.string.venue_seated)
                 : getString(R.string.venue_standing));
-    }
-
-    private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     private void setupAdminCalendar() {
@@ -5701,180 +5700,4 @@ public class MainActivity extends AppCompatActivity {
         return zones;
     }
 
-    private void applySystemBarPadding(View rootView) {
-        ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
-        });
-    }
-
-    private abstract static class SimpleTextWatcher implements TextWatcher {
-        @Override
-        public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-        }
-
-        @Override
-        public void onTextChanged(CharSequence s, int start, int before, int count) {
-        }
-    }
-
-    private static class UserUpcomingTicket {
-        final String eventId;
-        int ticketCount = 0;
-        String title = "";
-        String date = "";
-        String time = "";
-        String venue = "";
-        String imageUri;
-        Date eventDate;
-
-        UserUpcomingTicket(String eventId) {
-            this.eventId = eventId;
-        }
-    }
-
-    private static class UserTicketGroup {
-        String eventId = "";
-        String title = "";
-        String date = "";
-        String time = "";
-        String venue = "";
-        int quantity;
-        double totalPrice;
-        final List<String> seatDescriptions = new ArrayList<>();
-    }
-
-    private static class AdminUserPurchaseGroup {
-        final String eventId;
-        String title = "";
-        String performer = "";
-        String category = "";
-        String date = "";
-        String time = "";
-        String venue = "";
-        int quantity;
-
-        AdminUserPurchaseGroup(String eventId) {
-            this.eventId = eventId;
-        }
-    }
-
-    private static class IndividualTicket {
-        final String eventId;
-        final String uniqueCode;
-        final String eventTitle;
-        final String imageUri;
-        final String section;
-        final String seatDescription;
-        final String location;
-        final int number;
-        final boolean scanned;
-
-        IndividualTicket(String eventId, String uniqueCode, String eventTitle, String imageUri,
-                         String section, String seatDescription, String location, int number,
-                         boolean scanned) {
-            this.eventId = eventId;
-            this.uniqueCode = uniqueCode;
-            this.eventTitle = eventTitle;
-            this.imageUri = imageUri;
-            this.section = section;
-            this.seatDescription = seatDescription;
-            this.location = location;
-            this.number = number;
-            this.scanned = scanned;
-        }
-    }
-
-    private static class ScanValidationResult {
-        final String section;
-        final String row;
-        final String seat;
-
-        ScanValidationResult(String section, String row, String seat) {
-            this.section = section;
-            this.row = row;
-            this.seat = seat;
-        }
-    }
-
-    private static class CalendarFilterState {
-        AlertDialog dialog;
-        EditText target;
-        TextView back;
-        TextView title;
-        LinearLayout content;
-        Calendar calendar;
-        int filterScope;
-        int level;
-    }
-
-    private static class SeatZone {
-        final String key;
-        final String name;
-        final int startRow;
-        final int endRow;
-        double price;
-
-        SeatZone(String key, String name, int startRow, int endRow) {
-            this.key = key;
-            this.name = name;
-            this.startRow = startRow;
-            this.endRow = endRow;
-        }
-
-        boolean containsRow(int row) {
-            return row >= startRow && row <= endRow;
-        }
-    }
-
-    private static class SavedPaymentMethod {
-        final String id;
-        final String cardholder;
-        final String last4;
-        final String expiry;
-
-        SavedPaymentMethod(String id, String cardholder, String last4, String expiry) {
-            this.id = id;
-            this.cardholder = cardholder;
-            this.last4 = last4;
-            this.expiry = expiry;
-        }
-
-        String displayText() {
-            return "•••• " + last4 + " • " + expiry;
-        }
-    }
-
-    private static class VenueOption {
-        final String id;
-        final String name;
-        final String type;
-        final String city;
-        final long capacity;
-
-        VenueOption(String id, String name, String type, String city, long capacity) {
-            this.id = id;
-            this.name = name;
-            this.type = type;
-            this.city = city;
-            this.capacity = capacity;
-        }
-
-        boolean isSeated() {
-            return "seated".equals(type);
-        }
-
-        String displayText() {
-            String venueType = isSeated() ? "sedenje" : "stajanje";
-            String cityLabel = city.isEmpty() ? "" : " - " + city;
-            return name + cityLabel + " - " + venueType;
-        }
-
-        String metaText() {
-            String venueType = isSeated() ? "Raspored sedista" : "Stajanje";
-            String capacityText = capacity > 0 ? " - kapacitet " + capacity : "";
-            return city + " - " + venueType + capacityText;
-        }
-    }
 }
