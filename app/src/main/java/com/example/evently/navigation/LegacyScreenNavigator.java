@@ -50,7 +50,6 @@ public final class LegacyScreenNavigator {
         else if (EventlyDestination.PROFILE.equals(screen)) destination = ProfileActivity.class;
         else if (EventlyDestination.EDIT_PROFILE.equals(screen)) destination = EditProfileActivity.class;
         else if (EventlyDestination.SETTINGS.equals(screen)) destination = SettingsActivity.class;
-        else if (EventlyDestination.NOTIFICATIONS.equals(screen)) destination = NotificationsActivity.class;
         source.startActivity(new Intent(source, destination)
                 .putExtra(EventlyDestination.EXTRA_SCREEN, screen)
                 .putExtra(EventlyDestination.EXTRA_USER_NAME, name)

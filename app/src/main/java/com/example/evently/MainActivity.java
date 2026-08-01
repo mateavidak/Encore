@@ -156,8 +156,6 @@ public class MainActivity extends EventlyBaseActivity {
     private final Handler saleRefreshHandler = new Handler(Looper.getMainLooper());
     private Runnable pendingSaleRefresh;
     private ListenerRegistration notificationBadgeListener;
-    private final List<com.google.firebase.firestore.DocumentSnapshot> notificationItems = new ArrayList<>();
-    private String notificationFilter = "all";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -595,110 +593,10 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showNotificationsScreen() {
-        if (!(this instanceof NotificationsActivity)) {
-            LegacyScreenNavigator.open(this, EventlyDestination.NOTIFICATIONS,
-                    currentFirstName, currentUserRole);
-            return;
-        }
-        setContentView(R.layout.activity_notifications);
-        applySystemBarPadding(findViewById(R.id.notificationsRoot));
-        notificationFilter = "all";
-        findViewById(R.id.notificationsBack).setOnClickListener(v -> returnToRoleHome());
-        findViewById(R.id.filterAll).setOnClickListener(v -> setNotificationFilter("all"));
-        findViewById(R.id.filterUnread).setOnClickListener(v -> setNotificationFilter("unread"));
-        findViewById(R.id.filterRead).setOnClickListener(v -> setNotificationFilter("read"));
-        findViewById(R.id.notificationsMarkAll).setOnClickListener(v -> markAllNotificationsRead());
-        setNotificationFilter("all");
-        loadNotifications();
+        startActivity(new Intent(this, NotificationsActivity.class)
+                .putExtra(EventlyDestination.EXTRA_USER_NAME, currentFirstName)
+                .putExtra(EventlyDestination.EXTRA_USER_ROLE, currentUserRole));
     }
-
-    private void returnToRoleHome() {
-        if ("admin".equals(currentUserRole)) showAdminHomeScreen(currentFirstName);
-        else showHomeScreen(currentFirstName);
-    }
-
-    private void loadNotifications() {
-        FirebaseUser user = auth.getCurrentUser();
-        if (user == null) return;
-        firestore.collection("notifications").whereEqualTo("userId", user.getUid()).get()
-                .addOnSuccessListener(snapshot -> {
-                    notificationItems.clear();
-                    notificationItems.addAll(snapshot.getDocuments());
-                    notificationItems.sort((a, b) -> {
-                        Timestamp at = a.getTimestamp("createdAt"), bt = b.getTimestamp("createdAt");
-                        if (at == null) return 1;
-                        if (bt == null) return -1;
-                        return bt.compareTo(at);
-                    });
-                    renderNotifications();
-                }).addOnFailureListener(this::showFriendlyError);
-    }
-
-    private void setNotificationFilter(String filter) {
-        notificationFilter = filter;
-        styleNotificationFilter(R.id.filterAll, "all".equals(filter));
-        styleNotificationFilter(R.id.filterUnread, "unread".equals(filter));
-        styleNotificationFilter(R.id.filterRead, "read".equals(filter));
-        renderNotifications();
-    }
-
-    private void styleNotificationFilter(int id, boolean selected) {
-        TextView view = findViewById(id);
-        if (view == null) return;
-        view.setBackgroundResource(selected ? R.drawable.notification_filter_selected
-                : R.drawable.notification_filter_unselected);
-        view.setTextColor(getColor(selected ? R.color.white : R.color.evently_ink));
-    }
-
-    private void renderNotifications() {
-        LinearLayout list = findViewById(R.id.notificationsList);
-        if (list == null) return;
-        list.removeAllViews();
-        int visible = 0;
-        for (com.google.firebase.firestore.DocumentSnapshot item : notificationItems) {
-            boolean read = Boolean.TRUE.equals(item.getBoolean("read"));
-            if (("read".equals(notificationFilter) && !read)
-                    || ("unread".equals(notificationFilter) && read)) continue;
-            visible++;
-            LinearLayout card = new LinearLayout(this);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-            params.setMargins(0, 0, 0, dp(12));
-            card.setLayoutParams(params);
-            card.setOrientation(LinearLayout.VERTICAL);
-            card.setPadding(dp(17), dp(15), dp(17), dp(15));
-            card.setBackgroundResource(read ? R.drawable.notification_card_background
-                    : R.drawable.notification_card_unread_background);
-            TextView title = userEventText(safeString(item.getString("title"), "Evently"),
-                    16, R.color.evently_ink, true);
-            TextView body = userEventText(safeString(item.getString("body"), ""),
-                    14, R.color.evently_muted, false);
-            body.setPadding(0, dp(6), 0, 0);
-            Timestamp created = item.getTimestamp("createdAt");
-            TextView time = userEventText(created == null ? getString(R.string.notifications_now)
-                    : android.text.format.DateUtils.getRelativeTimeSpanString(created.toDate().getTime(),
-                    System.currentTimeMillis(), 60_000L).toString(), 12, R.color.evently_purple, false);
-            time.setPadding(0, dp(9), 0, 0);
-            card.addView(title); card.addView(body); card.addView(time);
-            card.setOnClickListener(v -> {
-                if (!read) item.getReference().update("read", true).addOnSuccessListener(x -> loadNotifications());
-            });
-            list.addView(card);
-        }
-        if (visible == 0) {
-            TextView empty = userEventText(getString(R.string.notifications_empty), 15,
-                    R.color.evently_muted, false);
-            empty.setGravity(Gravity.CENTER); empty.setPadding(0, dp(70), 0, 0); list.addView(empty);
-        }
-    }
-
-    private void markAllNotificationsRead() {
-        com.google.firebase.firestore.WriteBatch batch = firestore.batch();
-        for (com.google.firebase.firestore.DocumentSnapshot item : notificationItems)
-            if (!Boolean.TRUE.equals(item.getBoolean("read"))) batch.update(item.getReference(), "read", true);
-        batch.commit().addOnSuccessListener(v -> loadNotifications());
-    }
-
-    /** Creates deterministic role notifications from the latest Firestore state. */
     private void reconcileRoleNotifications(String uid) {
         if ("admin".equals(currentUserRole) || "security".equals(currentUserRole)) {
             firestore.collection("events").get().addOnSuccessListener(snapshot -> {
