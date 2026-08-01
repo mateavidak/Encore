@@ -15,6 +15,12 @@ import com.example.evently.purchase.SeatSelectionActivity;
 import com.example.evently.purchase.TicketPurchaseActivity;
 import com.example.evently.purchase.PaymentActivity;
 import com.example.evently.purchase.PaymentMethodsActivity;
+import com.example.evently.admin.AdminEventsActivity;
+import com.example.evently.admin.AdminTicketSalesActivity;
+import com.example.evently.admin.AdminUsersActivity;
+import com.example.evently.admin.AdminUserDetailsActivity;
+import com.example.evently.admin.AdminEventDetailsActivity;
+import com.example.evently.admin.CreateEventActivity;
 
 /** Temporary bridge removed as each remaining feature receives its own Activity. */
 public final class LegacyScreenNavigator {
@@ -25,6 +31,10 @@ public final class LegacyScreenNavigator {
         else if (EventlyDestination.FAVORITES.equals(screen)) destination = UserFavoritesActivity.class;
         else if (EventlyDestination.TICKETS.equals(screen)) destination = UserTicketsActivity.class;
         else if (EventlyDestination.PAYMENT_METHODS.equals(screen)) destination = PaymentMethodsActivity.class;
+        else if (EventlyDestination.ADMIN_EVENTS.equals(screen)) destination = AdminEventsActivity.class;
+        else if (EventlyDestination.ADMIN_TICKETS.equals(screen)) destination = AdminTicketSalesActivity.class;
+        else if (EventlyDestination.ADMIN_USERS.equals(screen)) destination = AdminUsersActivity.class;
+        else if (EventlyDestination.CREATE_EVENT.equals(screen)) destination = CreateEventActivity.class;
         source.startActivity(new Intent(source, destination)
                 .putExtra(EventlyDestination.EXTRA_SCREEN, screen)
                 .putExtra(EventlyDestination.EXTRA_USER_NAME, name)
@@ -61,5 +71,24 @@ public final class LegacyScreenNavigator {
                 .putExtra(EventlyDestination.EXTRA_PURCHASE, payload)
                 .putExtra(EventlyDestination.EXTRA_USER_NAME, name)
                 .putExtra(EventlyDestination.EXTRA_USER_ROLE, role));
+    }
+
+    public static void openAdminEntity(Activity source, String screen, String entityId, String name) {
+        Class<?> target = EventlyDestination.ADMIN_USER_DETAILS.equals(screen)
+                ? AdminUserDetailsActivity.class : AdminEventDetailsActivity.class;
+        Intent intent = new Intent(source, target)
+                .putExtra(EventlyDestination.EXTRA_USER_NAME, name)
+                .putExtra(EventlyDestination.EXTRA_USER_ROLE, "admin");
+        if (EventlyDestination.ADMIN_USER_DETAILS.equals(screen))
+            intent.putExtra(EventlyDestination.EXTRA_USER_ID, entityId);
+        else intent.putExtra(EventlyDestination.EXTRA_EVENT_ID, entityId);
+        source.startActivity(intent);
+    }
+
+    public static void openCreateEvent(Activity source, String eventId, String name) {
+        source.startActivity(new Intent(source, CreateEventActivity.class)
+                .putExtra(EventlyDestination.EXTRA_EVENT_ID, eventId)
+                .putExtra(EventlyDestination.EXTRA_USER_NAME, name)
+                .putExtra(EventlyDestination.EXTRA_USER_ROLE, "admin"));
     }
 }

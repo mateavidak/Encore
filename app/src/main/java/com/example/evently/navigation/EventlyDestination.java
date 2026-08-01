@@ -30,4 +30,7 @@ public final class EventlyDestination {
     public static final String TICKET_PURCHASE = "ticket_purchase";
     public static final String PAYMENT = "payment";
     public static final String PAYMENT_METHODS = "payment_methods";
+    public static final String ADMIN_USER_DETAILS = "admin_user_details";
+    public static final String ADMIN_EVENT_DETAILS = "admin_event_details";
+    public static final String EXTRA_USER_ID = "evently.user_id";
 }

@@ -15,6 +15,12 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Evently">
+        <activity android:name=".admin.CreateEventActivity" android:exported="false" />
+        <activity android:name=".admin.AdminEventDetailsActivity" android:exported="false" />
+        <activity android:name=".admin.AdminUserDetailsActivity" android:exported="false" />
+        <activity android:name=".admin.AdminUsersActivity" android:exported="false" />
+        <activity android:name=".admin.AdminTicketSalesActivity" android:exported="false" />
+        <activity android:name=".admin.AdminEventsActivity" android:exported="false" />
         <activity android:name=".purchase.PaymentMethodsActivity" android:exported="false" />
         <activity android:name=".purchase.PaymentActivity" android:exported="false" />
         <activity android:name=".purchase.TicketPurchaseActivity" android:exported="false" />

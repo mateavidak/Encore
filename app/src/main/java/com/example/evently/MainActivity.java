@@ -72,6 +72,12 @@ import com.example.evently.purchase.SeatSelectionActivity;
 import com.example.evently.purchase.TicketPurchaseActivity;
 import com.example.evently.purchase.PaymentActivity;
 import com.example.evently.purchase.PaymentMethodsActivity;
+import com.example.evently.admin.AdminEventsActivity;
+import com.example.evently.admin.AdminTicketSalesActivity;
+import com.example.evently.admin.AdminUsersActivity;
+import com.example.evently.admin.AdminUserDetailsActivity;
+import com.example.evently.admin.AdminEventDetailsActivity;
+import com.example.evently.admin.CreateEventActivity;
 import com.example.evently.navigation.EventlyDestination;
 import com.example.evently.model.AdminUserPurchaseGroup;
 import com.example.evently.model.IndividualTicket;
@@ -227,7 +233,12 @@ public class MainActivity extends EventlyBaseActivity {
                 case EventlyDestination.ADMIN_EVENTS: showAdminEventsScreen("all"); break;
                 case EventlyDestination.ADMIN_TICKETS: showAdminTicketSalesScreen(); break;
                 case EventlyDestination.ADMIN_USERS: showAdminUsersScreen(); break;
-                case EventlyDestination.CREATE_EVENT: showCreateEventScreen(); break;
+                case EventlyDestination.ADMIN_USER_DETAILS:
+                    showAdminUserDetails(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_ID)); break;
+                case EventlyDestination.ADMIN_EVENT_DETAILS:
+                    showAdminEventDetailsScreen(getIntent().getStringExtra(EventlyDestination.EXTRA_EVENT_ID)); break;
+                case EventlyDestination.CREATE_EVENT:
+                    showCreateEventScreen(getIntent().getStringExtra(EventlyDestination.EXTRA_EVENT_ID)); break;
                 case EventlyDestination.SECURITY_HOME: showHomeScreen(currentFirstName); break;
                 default: finish();
             }
@@ -810,6 +821,10 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showCreateEventScreen(String eventId) {
+        if (!(this instanceof CreateEventActivity)) {
+            LegacyScreenNavigator.openCreateEvent(this, eventId, currentFirstName);
+            return;
+        }
         setContentView(R.layout.activity_create_event);
         applySystemBarPadding(findViewById(R.id.createEventRoot));
         createEventStep = 0;
@@ -3558,6 +3573,10 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showAdminTicketSalesScreen() {
+        if (!(this instanceof AdminTicketSalesActivity)) {
+            LegacyScreenNavigator.open(this, EventlyDestination.ADMIN_TICKETS, currentFirstName, "admin");
+            return;
+        }
         setContentView(R.layout.activity_admin_ticket_sales);
         applySystemBarPadding(findViewById(R.id.adminTicketSalesRoot));
         findViewById(R.id.adminTicketSalesNavDashboard).setOnClickListener(v ->
@@ -3792,6 +3811,10 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showAdminEventsScreen(String selectedStatus) {
+        if (!(this instanceof AdminEventsActivity)) {
+            LegacyScreenNavigator.open(this, EventlyDestination.ADMIN_EVENTS, currentFirstName, "admin");
+            return;
+        }
         adminEventsSelectedStatus = selectedStatus;
         setContentView(R.layout.activity_admin_events);
         applySystemBarPadding(findViewById(R.id.adminEventsRoot));
@@ -3965,6 +3988,10 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showAdminUsersScreen() {
+        if (!(this instanceof AdminUsersActivity)) {
+            LegacyScreenNavigator.open(this, EventlyDestination.ADMIN_USERS, currentFirstName, "admin");
+            return;
+        }
         setContentView(R.layout.activity_admin_users);
         applySystemBarPadding(findViewById(R.id.adminUsersRoot));
         findViewById(R.id.adminUsersNavDashboard).setOnClickListener(v ->
@@ -4058,6 +4085,11 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showAdminUserDetails(String userId) {
+        if (!(this instanceof AdminUserDetailsActivity)) {
+            LegacyScreenNavigator.openAdminEntity(this, EventlyDestination.ADMIN_USER_DETAILS,
+                    userId, currentFirstName);
+            return;
+        }
         setContentView(R.layout.activity_admin_user_details);
         applySystemBarPadding(findViewById(R.id.adminUserDetailsRoot));
         findViewById(R.id.adminUserDetailsBack).setOnClickListener(v -> showAdminUsersScreen());
@@ -4227,6 +4259,11 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showAdminEventDetailsScreen(String eventId) {
+        if (!(this instanceof AdminEventDetailsActivity)) {
+            LegacyScreenNavigator.openAdminEntity(this, EventlyDestination.ADMIN_EVENT_DETAILS,
+                    eventId, currentFirstName);
+            return;
+        }
         setContentView(R.layout.activity_admin_event_details);
         applySystemBarPadding(findViewById(R.id.adminEventDetailsRoot));
 
