@@ -63,6 +63,13 @@ public final class LegacyScreenNavigator {
                 .putExtra(EventlyDestination.EXTRA_USER_ROLE, role));
     }
 
+    public static void openAdminEvents(Activity source, String filter, String name) {
+        source.startActivity(new Intent(source, AdminEventsActivity.class)
+                .putExtra(EventlyDestination.EXTRA_SELECTED_FILTER, filter)
+                .putExtra(EventlyDestination.EXTRA_USER_NAME, name)
+                .putExtra(EventlyDestination.EXTRA_USER_ROLE, "admin"));
+    }
+
     public static void openEventTickets(Activity source, String eventId, String name, String role) {
         source.startActivity(new Intent(source, EventTicketsActivity.class)
                 .putExtra(EventlyDestination.EXTRA_EVENT_ID, eventId)

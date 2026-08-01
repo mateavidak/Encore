@@ -3045,53 +3045,7 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showAdminEventsScreen(String selectedStatus) {
-        if (!(this instanceof AdminEventsActivity)) {
-            LegacyScreenNavigator.open(this, EventlyDestination.ADMIN_EVENTS, currentFirstName, "admin");
-            return;
-        }
-        adminEventsSelectedStatus = selectedStatus;
-        setContentView(R.layout.activity_admin_events);
-        applySystemBarPadding(findViewById(R.id.adminEventsRoot));
-
-        EditText searchInput = findViewById(R.id.adminEventsSearchInput);
-        searchInput.setText(adminEventsSearchTerm);
-        searchInput.setSelection(searchInput.getText().length());
-        searchInput.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                adminEventsSearchTerm = s.toString();
-                loadAdminEvents(selectedStatus);
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-            }
-        });
-        EditText dateFilter = findViewById(R.id.adminEventsDateFilter);
-        dateFilter.setText(adminEventsDateFilter);
-        dateFilter.setOnClickListener(v -> showCalendarFilterDialog(dateFilter, 3));
-
-        findViewById(R.id.adminEventsCreateButton).setOnClickListener(v -> showCreateEventScreen());
-
-        setupAdminEventFilter(R.id.filterAll, "all", selectedStatus);
-        setupAdminEventFilter(R.id.filterPublished, "published", selectedStatus);
-        setupAdminEventFilter(R.id.filterDraft, "draft", selectedStatus);
-        setupAdminEventFilter(R.id.filterCompleted, "completed", selectedStatus);
-        setupAdminEventFilter(R.id.filterArchived, "archived", selectedStatus);
-        scrollToSelectedAdminEventFilter(selectedStatus);
-
-        View dashboard = findViewById(R.id.navAdminDashboardFromEvents);
-        if (dashboard != null) {
-            dashboard.setOnClickListener(v -> showAdminHomeScreen(currentFirstName));
-        }
-        findViewById(R.id.navAdminEventsProfile).setOnClickListener(v -> showProfileScreen());
-        findViewById(R.id.navAdminTicketsFromEvents).setOnClickListener(v -> showAdminTicketSalesScreen());
-        findViewById(R.id.navAdminUsersFromEvents).setOnClickListener(v -> showAdminUsersScreen());
-        loadAdminEvents(selectedStatus);
+        LegacyScreenNavigator.openAdminEvents(this, selectedStatus, currentFirstName);
     }
 
     private void setupAdminEventFilter(int chipId, String status, String selectedStatus) {
