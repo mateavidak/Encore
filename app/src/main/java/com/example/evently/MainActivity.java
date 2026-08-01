@@ -5188,79 +5188,8 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showSecurityHistoryScreen() {
-        if (!(this instanceof SecurityHistoryActivity)) {
-            LegacyScreenNavigator.open(this, EventlyDestination.SECURITY_HISTORY,
-                    currentFirstName, "security");
-            return;
-        }
-        setContentView(R.layout.activity_security_history);
-        applySystemBarPadding(findViewById(R.id.securityHistoryRoot));
-        findViewById(R.id.securityHistoryBack).setOnClickListener(v -> showProfileScreen());
-        findViewById(R.id.securityHistoryNavHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
-        findViewById(R.id.securityHistoryNavScan).setOnClickListener(v -> showSecurityScanScreen());
-        findViewById(R.id.securityHistoryNavProfile).setOnClickListener(v -> showProfileScreen());
-        FirebaseUser user = auth.getCurrentUser();
-        if (user == null) return;
-        LinearLayout list = findViewById(R.id.securityHistoryList);
-        firestore.collection("scanHistory")
-                .whereEqualTo("securityId", user.getUid())
-                .get()
-                .addOnSuccessListener(snapshot -> {
-                    if (findViewById(R.id.securityHistoryList) != list) return;
-                    list.removeAllViews();
-                    Map<String, List<com.google.firebase.firestore.DocumentSnapshot>> groups =
-                            new LinkedHashMap<>();
-                    for (com.google.firebase.firestore.DocumentSnapshot scan : snapshot.getDocuments()) {
-                        String eventId = safeString(scan.getString("eventId"), "unknown");
-                        if (!groups.containsKey(eventId)) groups.put(eventId, new ArrayList<>());
-                        groups.get(eventId).add(scan);
-                    }
-                    if (groups.isEmpty()) {
-                        TextView empty = userEventText(getString(R.string.security_profile_history_empty),
-                                15, R.color.evently_muted, false);
-                        empty.setGravity(Gravity.CENTER);
-                        empty.setPadding(dp(18), dp(34), dp(18), dp(34));
-                        empty.setBackgroundResource(R.drawable.admin_event_card_background);
-                        list.addView(empty);
-                        return;
-                    }
-                    for (List<com.google.firebase.firestore.DocumentSnapshot> scans : groups.values()) {
-                        addSecurityHistoryGroup(list, scans);
-                    }
-                }).addOnFailureListener(this::showFriendlyError);
-    }
-
-    private void addSecurityHistoryGroup(LinearLayout list,
-            List<com.google.firebase.firestore.DocumentSnapshot> scans) {
-        if (scans.isEmpty()) return;
-        LinearLayout card = new LinearLayout(this);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.setMargins(0, 0, 0, dp(15));
-        card.setLayoutParams(params);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(18), dp(17), dp(18), dp(17));
-        card.setBackgroundResource(R.drawable.admin_event_card_background);
-        TextView title = userEventText(
-                safeString(scans.get(0).getString("eventTitle"), "Događaj"),
-                19, R.color.evently_ink, true);
-        TextView count = userEventText(
-                getString(R.string.security_history_event_count, scans.size()),
-                13, R.color.evently_purple, true);
-        count.setPadding(0, dp(5), 0, dp(10));
-        card.addView(title);
-        card.addView(count);
-        for (com.google.firebase.firestore.DocumentSnapshot scan : scans) {
-            TextView row = userEventText(
-                    "✓ " + safeString(scan.getString("section"), "—")
-                            + "  ·  " + getString(R.string.security_scan_row,
-                            safeString(scan.getString("row"), "—"))
-                            + "  ·  " + getString(R.string.security_scan_seat,
-                            safeString(scan.getString("seat"), "—")),
-                    14, R.color.evently_muted, false);
-            row.setPadding(0, dp(8), 0, dp(8));
-            card.addView(row);
-        }
-        list.addView(card);
+        LegacyScreenNavigator.open(this, EventlyDestination.SECURITY_HISTORY,
+                currentFirstName, "security");
     }
 
     private void showSecurityHistoryDialog() {
