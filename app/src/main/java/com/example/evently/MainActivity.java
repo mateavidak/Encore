@@ -102,8 +102,6 @@ import com.example.evently.ui.SimpleTextWatcher;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.MultiFormatWriter;
 import com.google.zxing.common.BitMatrix;
-import com.journeyapps.barcodescanner.ScanContract;
-import com.journeyapps.barcodescanner.ScanOptions;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -152,7 +150,6 @@ public class MainActivity extends EventlyBaseActivity {
     private Uri selectedProfileImageUri;
     private ActivityResultLauncher<String[]> eventImagePickerLauncher;
     private ActivityResultLauncher<String[]> profileImagePickerLauncher;
-    private ActivityResultLauncher<ScanOptions> qrScannerLauncher;
     private final Handler saleRefreshHandler = new Handler(Looper.getMainLooper());
     private Runnable pendingSaleRefresh;
     private ListenerRegistration notificationBadgeListener;
@@ -187,12 +184,6 @@ public class MainActivity extends EventlyBaseActivity {
             getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
             selectedProfileImageUri = uri;
             bindEditProfileImage(uri.toString());
-        });
-        qrScannerLauncher = registerForActivityResult(new ScanContract(), result -> {
-            if (result.getContents() == null) {
-                return;
-            }
-            validateScannedTicket(result.getContents());
         });
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
@@ -3210,211 +3201,9 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showSecurityScanScreen() {
-        if (!(this instanceof SecurityScanActivity)) {
-            LegacyScreenNavigator.open(this, EventlyDestination.SECURITY_SCAN,
-                    currentFirstName, "security");
-            return;
-        }
-        if (!"security".equals(currentUserRole)) {
-            showHomeScreen(currentFirstName);
-            return;
-        }
-        setContentView(R.layout.activity_security_scan);
-        applySystemBarPadding(findViewById(R.id.securityScanRoot));
-        findViewById(R.id.securityScanNavHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
-        findViewById(R.id.securityScanNavProfile).setOnClickListener(v -> showProfileScreen());
-        findViewById(R.id.securityScanButton).setOnClickListener(v -> launchQrScanner());
+        LegacyScreenNavigator.open(this, EventlyDestination.SECURITY_SCAN,
+                currentFirstName, "security");
     }
-
-    private void launchQrScanner() {
-        ScanOptions options = new ScanOptions();
-        options.setPrompt(getString(R.string.security_scan_subtitle));
-        options.setBeepEnabled(true);
-        options.setOrientationLocked(true);
-        options.setCaptureActivity(SecurityCaptureActivity.class);
-        options.setDesiredBarcodeFormats(ScanOptions.QR_CODE);
-        qrScannerLauncher.launch(options);
-    }
-
-    private void validateScannedTicket(String qrContent) {
-        if (!"security".equals(currentUserRole)) {
-            showScanFailure(R.string.security_scan_invalid);
-            return;
-        }
-        String[] parts = qrContent.split("\\|", -1);
-        if (parts.length != 3 || !"EVENTLY".equals(parts[0])) {
-            showScanFailure(R.string.security_scan_invalid);
-            return;
-        }
-        String eventId = parts[1];
-        String uniqueCode = parts[2];
-        int separator = uniqueCode.lastIndexOf('-');
-        if (eventId.isEmpty() || separator <= 0 || separator == uniqueCode.length() - 1) {
-            showScanFailure(R.string.security_scan_invalid);
-            return;
-        }
-        String ticketDocumentId = uniqueCode.substring(0, separator);
-        int ticketIndex;
-        try {
-            ticketIndex = Integer.parseInt(uniqueCode.substring(separator + 1));
-        } catch (NumberFormatException error) {
-            showScanFailure(R.string.security_scan_invalid);
-            return;
-        }
-
-        TextView title = findViewById(R.id.securityScanResultTitle);
-        TextView message = findViewById(R.id.securityScanResultMessage);
-        MaterialButton button = findViewById(R.id.securityScanButton);
-        title.setVisibility(View.VISIBLE);
-        message.setVisibility(View.VISIBLE);
-        title.setText(R.string.login_loading);
-        message.setText("");
-        button.setEnabled(false);
-
-        com.google.firebase.firestore.DocumentReference ticketRef =
-                firestore.collection("tickets").document(ticketDocumentId);
-        com.google.firebase.firestore.DocumentReference eventRef =
-                firestore.collection("events").document(eventId);
-        com.google.firebase.firestore.DocumentReference historyRef =
-                firestore.collection("scanHistory").document(uniqueCode);
-        final int index = ticketIndex;
-        firestore.runTransaction(transaction -> {
-            com.google.firebase.firestore.DocumentSnapshot ticket = transaction.get(ticketRef);
-            if (!ticket.exists() || !eventId.equals(ticket.getString("eventId"))) {
-                throw scanException("not_found");
-            }
-            int quantity = Math.max(1, readInteger(ticket.get("quantity")));
-            if (index < 0 || index >= quantity) {
-                throw scanException("not_found");
-            }
-            if (!"active".equals(safeString(ticket.getString("status"), "active"))) {
-                throw scanException("inactive");
-            }
-            List<?> scannedCodes = ticket.get("scannedTicketCodes") instanceof List
-                    ? (List<?>) ticket.get("scannedTicketCodes") : new ArrayList<>();
-            if (scannedCodes.contains(uniqueCode)) {
-                throw scanException("used");
-            }
-            com.google.firebase.firestore.DocumentSnapshot event = transaction.get(eventRef);
-            if (!event.exists()) {
-                throw scanException("not_found");
-            }
-            Date eventStart = parseEventDate(event.getString("date"), event.getString("time"));
-            if (eventStart == null) {
-                throw scanException("time_invalid");
-            }
-            Date scanningOpensAt = new Date(eventStart.getTime() - 30L * 60L * 1000L);
-            Date now = new Date();
-            if (now.before(scanningOpensAt)) {
-                throw scanException("too_early");
-            }
-            if (!now.before(eventStart)) {
-                throw scanException("event_started");
-            }
-
-            List<?> labels = ticket.get("seatLabels") instanceof List
-                    ? (List<?>) ticket.get("seatLabels") : new ArrayList<>();
-            String label = index < labels.size() ? String.valueOf(labels.get(index)) : "";
-            int[] position = parseSeatPosition(label);
-            String sector = getString(R.string.ticket_general_admission);
-            String row = "—";
-            String seat = "—";
-            if (position[0] > 0) {
-                int capacity = Math.max(1, readInteger(event.get("venueCapacity")));
-                SeatZone zone = seatZoneForRow(buildSeatZones(capacity), position[0]);
-                sector = zone.name + " " + seatSectionLabel(position[1]);
-                row = String.valueOf(position[0]);
-                seat = String.valueOf(position[1]);
-            }
-
-            Map<String, Object> updates = new HashMap<>();
-            updates.put("scannedTicketCodes", FieldValue.arrayUnion(uniqueCode));
-            updates.put("lastScannedAt", FieldValue.serverTimestamp());
-            FirebaseUser securityUser = auth.getCurrentUser();
-            if (securityUser != null) updates.put("lastScannedBy", securityUser.getUid());
-            if (scannedCodes.size() + 1 >= quantity) updates.put("status", "scanned");
-            transaction.update(ticketRef, updates);
-            transaction.update(eventRef, "scannedTickets", FieldValue.increment(1));
-
-            Map<String, Object> history = new HashMap<>();
-            history.put("securityId", securityUser == null ? "" : securityUser.getUid());
-            history.put("ticketId", ticketDocumentId);
-            history.put("ticketCode", uniqueCode);
-            history.put("eventId", eventId);
-            history.put("eventTitle", safeString(ticket.getString("eventTitle"), "Događaj"));
-            history.put("section", sector);
-            history.put("row", row);
-            history.put("seat", seat);
-            history.put("scannedAt", FieldValue.serverTimestamp());
-            transaction.set(historyRef, history);
-            return new ScanValidationResult(sector, row, seat);
-                }).addOnSuccessListener(this::showScanSuccess)
-                .addOnFailureListener(error -> {
-                    Throwable cause = error;
-                    while (cause.getCause() != null && cause.getCause() != cause) {
-                        cause = cause.getCause();
-                    }
-                    String code = (error.getMessage() == null ? "" : error.getMessage())
-                            + " " + (cause.getMessage() == null ? "" : cause.getMessage());
-                    if (code != null && code.contains("used")) {
-                        showScanFailure(R.string.security_scan_used);
-                    } else if (code != null && code.contains("inactive")) {
-                        showScanFailure(R.string.security_scan_inactive);
-                    } else if (code != null && code.contains("not_found")) {
-                        showScanFailure(R.string.security_scan_not_found);
-                    } else if (code != null && code.contains("too_early")) {
-                        showScanFailure(R.string.security_scan_too_early);
-                    } else if (code != null && code.contains("time_invalid")) {
-                        showScanFailure(R.string.security_scan_time_invalid);
-                    } else if (code != null && code.contains("event_started")) {
-                        showScanFailure(R.string.security_scan_event_started);
-                    } else if ((error instanceof FirebaseFirestoreException
-                            && ((FirebaseFirestoreException) error).getCode()
-                            == FirebaseFirestoreException.Code.PERMISSION_DENIED)
-                            || (cause instanceof FirebaseFirestoreException
-                            && ((FirebaseFirestoreException) cause).getCode()
-                            == FirebaseFirestoreException.Code.PERMISSION_DENIED)) {
-                        showScanFailure(R.string.security_scan_permission_error);
-                    } else {
-                        showScanFailure(R.string.security_scan_error);
-                    }
-                });
-    }
-
-    private FirebaseFirestoreException scanException(String code) {
-        return new FirebaseFirestoreException("scan_" + code,
-                FirebaseFirestoreException.Code.ABORTED);
-    }
-
-    private void showScanSuccess(ScanValidationResult result) {
-        TextView title = findViewById(R.id.securityScanResultTitle);
-        TextView message = findViewById(R.id.securityScanResultMessage);
-        MaterialButton button = findViewById(R.id.securityScanButton);
-        if (title == null || message == null || button == null) return;
-        title.setText(R.string.security_scan_success);
-        title.setTextColor(getColor(R.color.evently_success));
-        message.setText(getString(R.string.security_scan_section, result.section)
-                + "\n" + getString(R.string.security_scan_row, result.row)
-                + "\n" + getString(R.string.security_scan_seat, result.seat));
-        button.setEnabled(true);
-        button.setText(R.string.security_scan_again);
-    }
-
-    private void showScanFailure(int messageResource) {
-        TextView title = findViewById(R.id.securityScanResultTitle);
-        TextView message = findViewById(R.id.securityScanResultMessage);
-        MaterialButton button = findViewById(R.id.securityScanButton);
-        if (title == null || message == null || button == null) return;
-        title.setVisibility(View.VISIBLE);
-        message.setVisibility(View.VISIBLE);
-        title.setText(R.string.security_scan_failed);
-        title.setTextColor(getColor(R.color.evently_error));
-        message.setText(messageResource);
-        button.setEnabled(true);
-        button.setText(R.string.security_scan_again);
-    }
-
-    @SuppressWarnings("unchecked")
     private void renderUserTicketPrices(Object ticketsObject) {
         LinearLayout list = findViewById(R.id.userDetailsTicketsList);
         list.removeAllViews();
