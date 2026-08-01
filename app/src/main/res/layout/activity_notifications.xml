@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/notificationsRoot" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:background="@color/white">
+
+    <LinearLayout android:id="@+id/notificationsHeader" android:layout_width="0dp"
+        android:layout_height="112dp" android:gravity="bottom" android:orientation="horizontal"
+        android:paddingStart="18dp" android:paddingEnd="18dp" android:paddingBottom="18dp"
+        app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+        <ImageView android:id="@+id/notificationsBack" android:layout_width="42dp" android:layout_height="42dp"
+            android:padding="10dp" android:src="@drawable/ic_arrow_back" app:tint="@color/evently_ink"
+            android:contentDescription="@string/back" />
+        <TextView android:layout_width="0dp" android:layout_height="42dp" android:layout_weight="1"
+            android:gravity="center_vertical" android:paddingStart="10dp" android:text="@string/notifications_title"
+            android:textColor="@color/evently_ink" android:textSize="24sp" android:textStyle="bold" />
+        <TextView android:id="@+id/notificationsMarkAll" android:layout_width="wrap_content" android:layout_height="42dp"
+            android:gravity="center" android:text="@string/notifications_mark_all" android:textColor="@color/evently_purple"
+            android:textSize="13sp" android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/notificationFilters" android:layout_width="0dp" android:layout_height="48dp"
+        android:orientation="horizontal" android:paddingStart="18dp" android:paddingEnd="18dp"
+        app:layout_constraintTop_toBottomOf="@id/notificationsHeader" app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+        <TextView android:id="@+id/filterAll" style="@style/NotificationFilter" android:text="@string/notifications_all" />
+        <TextView android:id="@+id/filterUnread" style="@style/NotificationFilter" android:text="@string/notifications_unread" />
+        <TextView android:id="@+id/filterRead" style="@style/NotificationFilter" android:text="@string/notifications_read" />
+    </LinearLayout>
+
+    <ScrollView android:layout_width="0dp" android:layout_height="0dp" android:fillViewport="true"
+        app:layout_constraintTop_toBottomOf="@id/notificationFilters" app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent">
+        <LinearLayout android:id="@+id/notificationsList" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:padding="18dp" />
+    </ScrollView>
+</androidx.constraintlayout.widget.ConstraintLayout>

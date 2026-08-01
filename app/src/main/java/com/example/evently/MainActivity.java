@@ -43,6 +43,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.os.LocaleListCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.app.ActivityCompat;
 
 import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.android.material.textfield.TextInputLayout;
@@ -56,7 +57,10 @@ import com.google.firebase.auth.UserProfileChangeRequest;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
+import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.Timestamp;
+import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.MultiFormatWriter;
 import com.google.zxing.common.BitMatrix;
@@ -116,6 +120,9 @@ public class MainActivity extends AppCompatActivity {
     private ActivityResultLauncher<ScanOptions> qrScannerLauncher;
     private final Handler saleRefreshHandler = new Handler(Looper.getMainLooper());
     private Runnable pendingSaleRefresh;
+    private ListenerRegistration notificationBadgeListener;
+    private final List<com.google.firebase.firestore.DocumentSnapshot> notificationItems = new ArrayList<>();
+    private String notificationFilter = "all";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -338,6 +345,7 @@ public class MainActivity extends AppCompatActivity {
         avatar.setText(firstName.substring(0, 1).toUpperCase());
 
         avatar.setOnClickListener(v -> showProfileScreen());
+        setupNotificationBell(R.id.homeNotificationButton, R.id.homeNotificationBadge);
         findViewById(R.id.navEvents).setOnClickListener(v -> showUserEventsScreen("all"));
         findViewById(R.id.navMyTickets).setOnClickListener(v -> showUserTicketsScreen());
         findViewById(R.id.navFavorites).setOnClickListener(v -> showUserFavoritesScreen());
@@ -349,6 +357,7 @@ public class MainActivity extends AppCompatActivity {
             findViewById(R.id.securityHomeNavProfile).setOnClickListener(v -> showProfileScreen());
             loadSecurityHomeEvents();
         }
+        prepareNotifications();
     }
 
     private void loadSecurityHomeEvents() {
@@ -515,12 +524,299 @@ public class MainActivity extends AppCompatActivity {
         avatar.setText(firstName.substring(0, 1).toUpperCase());
 
         avatar.setOnClickListener(v -> showProfileScreen());
+        setupNotificationBell(R.id.adminNotificationButton, R.id.adminNotificationBadge);
         findViewById(R.id.navAdminProfile).setOnClickListener(v -> showProfileScreen());
         findViewById(R.id.adminCreateEventAction).setOnClickListener(v -> showCreateEventScreen());
         findViewById(R.id.navAdminEvents).setOnClickListener(v -> showAdminEventsScreen("all"));
         findViewById(R.id.navAdminTickets).setOnClickListener(v -> showAdminTicketSalesScreen());
         findViewById(R.id.navAdminUsers).setOnClickListener(v -> showAdminUsersScreen());
         setupAdminCalendar();
+        prepareNotifications();
+    }
+
+    private void prepareNotifications() {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) return;
+        NotificationRepository.registerCurrentDevice(user.getUid());
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && ActivityCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this,
+                    new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 901);
+        }
+        reconcileRoleNotifications(user.getUid());
+        if (getIntent().getBooleanExtra("open_notifications", false)) {
+            getIntent().removeExtra("open_notifications");
+            showNotificationsScreen();
+        }
+    }
+
+    private void setupNotificationBell(int buttonId, int badgeId) {
+        View button = findViewById(buttonId);
+        TextView badge = findViewById(badgeId);
+        if (button == null || badge == null || auth.getCurrentUser() == null) return;
+        button.setOnClickListener(v -> showNotificationsScreen());
+        if (notificationBadgeListener != null) notificationBadgeListener.remove();
+        notificationBadgeListener = firestore.collection("notifications")
+                .whereEqualTo("userId", auth.getCurrentUser().getUid())
+                .addSnapshotListener((snapshot, error) -> {
+                    if (snapshot == null || findViewById(badgeId) != badge) return;
+                    int unread = 0;
+                    for (com.google.firebase.firestore.DocumentSnapshot item : snapshot.getDocuments())
+                        if (!Boolean.TRUE.equals(item.getBoolean("read"))) unread++;
+                    badge.setVisibility(unread == 0 ? View.GONE : View.VISIBLE);
+                    badge.setText(unread > 9 ? "9+" : String.valueOf(unread));
+                });
+    }
+
+    private void showNotificationsScreen() {
+        setContentView(R.layout.activity_notifications);
+        applySystemBarPadding(findViewById(R.id.notificationsRoot));
+        notificationFilter = "all";
+        findViewById(R.id.notificationsBack).setOnClickListener(v -> returnToRoleHome());
+        findViewById(R.id.filterAll).setOnClickListener(v -> setNotificationFilter("all"));
+        findViewById(R.id.filterUnread).setOnClickListener(v -> setNotificationFilter("unread"));
+        findViewById(R.id.filterRead).setOnClickListener(v -> setNotificationFilter("read"));
+        findViewById(R.id.notificationsMarkAll).setOnClickListener(v -> markAllNotificationsRead());
+        setNotificationFilter("all");
+        loadNotifications();
+    }
+
+    private void returnToRoleHome() {
+        if ("admin".equals(currentUserRole)) showAdminHomeScreen(currentFirstName);
+        else showHomeScreen(currentFirstName);
+    }
+
+    private void loadNotifications() {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) return;
+        firestore.collection("notifications").whereEqualTo("userId", user.getUid()).get()
+                .addOnSuccessListener(snapshot -> {
+                    notificationItems.clear();
+                    notificationItems.addAll(snapshot.getDocuments());
+                    notificationItems.sort((a, b) -> {
+                        Timestamp at = a.getTimestamp("createdAt"), bt = b.getTimestamp("createdAt");
+                        if (at == null) return 1;
+                        if (bt == null) return -1;
+                        return bt.compareTo(at);
+                    });
+                    renderNotifications();
+                }).addOnFailureListener(this::showFriendlyError);
+    }
+
+    private void setNotificationFilter(String filter) {
+        notificationFilter = filter;
+        styleNotificationFilter(R.id.filterAll, "all".equals(filter));
+        styleNotificationFilter(R.id.filterUnread, "unread".equals(filter));
+        styleNotificationFilter(R.id.filterRead, "read".equals(filter));
+        renderNotifications();
+    }
+
+    private void styleNotificationFilter(int id, boolean selected) {
+        TextView view = findViewById(id);
+        if (view == null) return;
+        view.setBackgroundResource(selected ? R.drawable.notification_filter_selected
+                : R.drawable.notification_filter_unselected);
+        view.setTextColor(getColor(selected ? R.color.white : R.color.evently_ink));
+    }
+
+    private void renderNotifications() {
+        LinearLayout list = findViewById(R.id.notificationsList);
+        if (list == null) return;
+        list.removeAllViews();
+        int visible = 0;
+        for (com.google.firebase.firestore.DocumentSnapshot item : notificationItems) {
+            boolean read = Boolean.TRUE.equals(item.getBoolean("read"));
+            if (("read".equals(notificationFilter) && !read)
+                    || ("unread".equals(notificationFilter) && read)) continue;
+            visible++;
+            LinearLayout card = new LinearLayout(this);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+            params.setMargins(0, 0, 0, dp(12));
+            card.setLayoutParams(params);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setPadding(dp(17), dp(15), dp(17), dp(15));
+            card.setBackgroundResource(read ? R.drawable.notification_card_background
+                    : R.drawable.notification_card_unread_background);
+            TextView title = userEventText(safeString(item.getString("title"), "Evently"),
+                    16, R.color.evently_ink, true);
+            TextView body = userEventText(safeString(item.getString("body"), ""),
+                    14, R.color.evently_muted, false);
+            body.setPadding(0, dp(6), 0, 0);
+            Timestamp created = item.getTimestamp("createdAt");
+            TextView time = userEventText(created == null ? getString(R.string.notifications_now)
+                    : android.text.format.DateUtils.getRelativeTimeSpanString(created.toDate().getTime(),
+                    System.currentTimeMillis(), 60_000L).toString(), 12, R.color.evently_purple, false);
+            time.setPadding(0, dp(9), 0, 0);
+            card.addView(title); card.addView(body); card.addView(time);
+            card.setOnClickListener(v -> {
+                if (!read) item.getReference().update("read", true).addOnSuccessListener(x -> loadNotifications());
+            });
+            list.addView(card);
+        }
+        if (visible == 0) {
+            TextView empty = userEventText(getString(R.string.notifications_empty), 15,
+                    R.color.evently_muted, false);
+            empty.setGravity(Gravity.CENTER); empty.setPadding(0, dp(70), 0, 0); list.addView(empty);
+        }
+    }
+
+    private void markAllNotificationsRead() {
+        com.google.firebase.firestore.WriteBatch batch = firestore.batch();
+        for (com.google.firebase.firestore.DocumentSnapshot item : notificationItems)
+            if (!Boolean.TRUE.equals(item.getBoolean("read"))) batch.update(item.getReference(), "read", true);
+        batch.commit().addOnSuccessListener(v -> loadNotifications());
+    }
+
+    /** Creates deterministic role notifications from the latest Firestore state. */
+    private void reconcileRoleNotifications(String uid) {
+        if ("admin".equals(currentUserRole) || "security".equals(currentUserRole)) {
+            firestore.collection("events").get().addOnSuccessListener(snapshot -> {
+                Date now = new Date();
+                for (com.google.firebase.firestore.DocumentSnapshot event : snapshot.getDocuments()) {
+                    String eventId = event.getId();
+                    String title = safeString(event.getString("title"), "Događaj");
+                    Date start = parseEventDate(event.getString("date"), event.getString("time"));
+                    int sold = Math.max(0, readInteger(event.get("soldTickets")));
+                    int capacity = notificationEventCapacity(event);
+                    if ("admin".equals(currentUserRole)) {
+                        Timestamp sale = event.getTimestamp("saleStartsAt");
+                        if (sale != null && !now.before(sale.toDate()))
+                            NotificationRepository.create(uid, "sale_started", "Prodaja je počela",
+                                    "Počela je prodaja ulaznica za „" + title + "“.", eventId,
+                                    uid + "_sale_" + eventId);
+                        if (capacity > 0 && sold >= capacity)
+                            NotificationRepository.create(uid, "sold_out", "Događaj je rasprodat",
+                                    "Sve ulaznice za „" + title + "“ su prodate.", eventId,
+                                    uid + "_soldout_" + eventId);
+                        if (start != null && !now.before(start)) {
+                            int scanned = Math.max(0, readInteger(event.get("scannedTickets")));
+                            NotificationRepository.create(uid, "event_started", "Događaj je počeo",
+                                    title + ": kupljeno " + sold + "/" + capacity
+                                            + ", skenirano " + scanned + "/" + sold + ".", eventId,
+                                    uid + "_started_" + eventId);
+                        }
+                    } else if (start != null) {
+                        long minutes = (start.getTime() - now.getTime()) / 60_000L;
+                        if (minutes <= 60 && minutes > 30)
+                            NotificationRepository.create(uid, "security_prepare", "Priprema za ulazak",
+                                    "Do početka događaja „" + title + "“ ostalo je oko sat vremena. Skeniranje počinje za 30 minuta.",
+                                    eventId, uid + "_security60_" + eventId);
+                        if (minutes <= 30 && minutes >= 0)
+                            NotificationRepository.create(uid, "security_scan_open", "Ulazak je otvoren",
+                                    "Sada je moguće skeniranje ulaznica za „" + title + "“.",
+                                    eventId, uid + "_security30_" + eventId);
+                    }
+                }
+                if ("admin".equals(currentUserRole)) reconcileAdminPurchaseNotifications(uid);
+            });
+            return;
+        }
+        reconcileUserNotifications(uid);
+    }
+
+    private int notificationEventCapacity(com.google.firebase.firestore.DocumentSnapshot event) {
+        Object ticketsObject = event.get("tickets");
+        if (ticketsObject instanceof Map) {
+            int value = readInteger(((Map<?, ?>) ticketsObject).get("capacity"));
+            if (value > 0) return value;
+        }
+        return Math.max(0, readInteger(event.get("venueCapacity")));
+    }
+
+    private void reconcileUserNotifications(String uid) {
+        firestore.collection("tickets").whereEqualTo("userId", uid).get().addOnSuccessListener(tickets -> {
+            Set<String> purchasedIds = new java.util.HashSet<>();
+            List<Task<com.google.firebase.firestore.DocumentSnapshot>> purchasedEventTasks = new ArrayList<>();
+            for (com.google.firebase.firestore.DocumentSnapshot ticket : tickets.getDocuments()) {
+                String eventId = ticket.getString("eventId");
+                if (eventId == null) continue;
+                purchasedIds.add(eventId);
+                purchasedEventTasks.add(firestore.collection("events").document(eventId).get());
+                firestore.collection("events").document(eventId).get().addOnSuccessListener(event -> {
+                    if (!event.exists()) return;
+                    String title = safeString(event.getString("title"), safeString(ticket.getString("eventTitle"), "Događaj"));
+                    String status = safeString(event.getString("status"), "");
+                    if ("cancelled".equals(status) || "canceled".equals(status))
+                        NotificationRepository.create(uid, "event_cancelled", "Događaj je otkazan",
+                                "Događaj „" + title + "“ je otkazan. Otvorite detalje za više informacija.",
+                                eventId, uid + "_cancelled_" + eventId);
+                    String oldDate = safeString(ticket.getString("eventDate"), "");
+                    String oldTime = safeString(ticket.getString("eventTime"), "");
+                    String newDate = safeString(event.getString("date"), "");
+                    String newTime = safeString(event.getString("time"), "");
+                    if (!oldDate.isEmpty() && (!oldDate.equals(newDate) || !oldTime.equals(newTime)))
+                        NotificationRepository.create(uid, "event_changed", "Promenjen termin događaja",
+                                "Novi termin za „" + title + "“ je " + newDate + " u " + newTime + ".",
+                                eventId, uid + "_changed_" + eventId + "_" + Math.abs((newDate + newTime).hashCode()));
+                    Date start = parseEventDate(newDate, newTime);
+                    if (start != null && android.text.format.DateUtils.isToday(start.getTime()))
+                        NotificationRepository.create(uid, "event_today", "Danas: " + title,
+                                "Vaš događaj je danas u " + newTime + ", lokacija: "
+                                        + safeString(event.getString("venueName"), "biće navedena u detaljima") + ".",
+                                eventId, uid + "_today_" + eventId);
+                });
+            }
+            if (!purchasedEventTasks.isEmpty()) {
+                Tasks.whenAllSuccess(purchasedEventTasks).addOnSuccessListener(results -> {
+                    Map<String, Integer> interests = new HashMap<>();
+                    for (Object result : results) {
+                        com.google.firebase.firestore.DocumentSnapshot event =
+                                (com.google.firebase.firestore.DocumentSnapshot) result;
+                        String category = safeString(event.getString("category"), "").toLowerCase(Locale.ROOT);
+                        if (!category.isEmpty()) interests.put(category, interests.getOrDefault(category, 0) + 1);
+                    }
+                    if (interests.isEmpty()) return;
+                    String favoriteCategory = java.util.Collections.max(interests.entrySet(),
+                            Map.Entry.comparingByValue()).getKey();
+                    firestore.collection("events").get().addOnSuccessListener(events -> {
+                        com.google.firebase.firestore.DocumentSnapshot newest = null;
+                        for (com.google.firebase.firestore.DocumentSnapshot event : events.getDocuments()) {
+                            if (purchasedIds.contains(event.getId()) || !"published".equals(event.getString("status"))
+                                    || !favoriteCategory.equals(safeString(event.getString("category"), "").toLowerCase(Locale.ROOT))) continue;
+                            Timestamp created = event.getTimestamp("createdAt");
+                            if (created == null || System.currentTimeMillis() - created.toDate().getTime() > 7L * 24 * 60 * 60 * 1000) continue;
+                            if (newest == null || created.compareTo(newest.getTimestamp("createdAt")) > 0) newest = event;
+                        }
+                        if (newest != null) NotificationRepository.create(uid, "recommendation",
+                                "Novi događaj za vas", "Na osnovu vaših kupovina preporučujemo „"
+                                        + safeString(newest.getString("title"), "novi događaj") + "“.", newest.getId(),
+                                uid + "_recommend_" + newest.getId());
+                    });
+                });
+            }
+        });
+        firestore.collection("favorites").whereEqualTo("userId", uid).get().addOnSuccessListener(favorites -> {
+            for (com.google.firebase.firestore.DocumentSnapshot favorite : favorites.getDocuments()) {
+                String eventId = favorite.getString("eventId");
+                if (eventId == null) continue;
+                firestore.collection("events").document(eventId).get().addOnSuccessListener(event -> {
+                    int capacity = notificationEventCapacity(event);
+                    int remaining = capacity - Math.max(0, readInteger(event.get("soldTickets")));
+                    if (capacity > 0 && remaining > 0 && remaining <= Math.max(5, capacity / 10))
+                        NotificationRepository.create(uid, "low_stock", "Još malo ulaznica",
+                                "Za „" + safeString(event.getString("title"), "omiljeni događaj")
+                                        + "“ ostalo je još samo " + remaining + " ulaznica.", eventId,
+                                uid + "_lowstock_" + eventId);
+                });
+            }
+        });
+    }
+
+    private void reconcileAdminPurchaseNotifications(String uid) {
+        firestore.collection("tickets").get().addOnSuccessListener(tickets -> {
+            for (com.google.firebase.firestore.DocumentSnapshot ticket : tickets.getDocuments()) {
+                String title = safeString(ticket.getString("eventTitle"), "Događaj");
+                int quantity = Math.max(1, readInteger(ticket.get("quantity")));
+                Double totalValue = ticket.getDouble("totalPrice");
+                double total = totalValue == null ? 0d : totalValue;
+                NotificationRepository.create(uid, "ticket_purchase", "Nova kupovina ulaznica",
+                        "Kupljeno: " + quantity + " × „" + title + "“, ukupno " + formatRsd(total)
+                                + ". Datum: " + safeString(ticket.getString("eventDate"), "—")
+                                + " u " + safeString(ticket.getString("eventTime"), "—") + ".",
+                        safeString(ticket.getString("eventId"), ""), uid + "_purchase_" + ticket.getId());
+            }
+        });
     }
 
     private void showCreateEventScreen() {
@@ -3042,6 +3338,7 @@ public class MainActivity extends AppCompatActivity {
             if (securityUser != null) updates.put("lastScannedBy", securityUser.getUid());
             if (scannedCodes.size() + 1 >= quantity) updates.put("status", "scanned");
             transaction.update(ticketRef, updates);
+            transaction.update(eventRef, "scannedTickets", FieldValue.increment(1));
 
             Map<String, Object> history = new HashMap<>();
             history.put("securityId", securityUser == null ? "" : securityUser.getUid());

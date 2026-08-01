@@ -473,4 +473,13 @@
         <item>predstava</item>
         <item>utakmica</item>
     </string-array>
+    <string name="back">Nazad</string>
+    <string name="notifications_title">Obaveštenja</string>
+    <string name="notifications_mark_all">Označi sve</string>
+    <string name="notifications_all">Sve</string>
+    <string name="notifications_unread">Nepročitano</string>
+    <string name="notifications_read">Pročitano</string>
+    <string name="notifications_empty">Nema obaveštenja u ovoj kategoriji.</string>
+    <string name="notifications_now">Upravo sada</string>
+    <string name="notifications_permission">Dozvoli obaveštenja da bi važni podsetnici stizali i na telefon.</string>
 </resources>
