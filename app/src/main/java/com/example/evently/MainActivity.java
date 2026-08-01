@@ -5019,57 +5019,8 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showSettingsScreen() {
-        if (!(this instanceof SettingsActivity)) {
-            LegacyScreenNavigator.open(this, EventlyDestination.SETTINGS,
-                    currentFirstName, currentUserRole);
-            return;
-        }
-        setContentView(R.layout.activity_settings);
-        applySystemBarPadding(findViewById(R.id.settingsRoot));
-        findViewById(R.id.settingsBack).setOnClickListener(v -> showProfileScreen());
-
-        boolean darkMode = preferences.getBoolean(KEY_DARK_MODE, false);
-        SwitchMaterial darkModeSwitch = findViewById(R.id.settingsDarkModeSwitch);
-        TextView description = findViewById(R.id.settingsThemeDescription);
-        darkModeSwitch.setChecked(darkMode);
-        description.setText(darkMode
-                ? R.string.settings_dark_active
-                : R.string.settings_light_active);
-        darkModeSwitch.setOnCheckedChangeListener((button, checked) -> {
-            if (checked == preferences.getBoolean(KEY_DARK_MODE, false)) {
-                return;
-            }
-            preferences.edit()
-                    .putBoolean(KEY_DARK_MODE, checked)
-                    .putBoolean(KEY_REOPEN_SETTINGS, true)
-                    .apply();
-            AppCompatDelegate.setDefaultNightMode(checked
-                    ? AppCompatDelegate.MODE_NIGHT_YES
-                    : AppCompatDelegate.MODE_NIGHT_NO);
-        });
-
-        String language = preferences.getString(KEY_LANGUAGE, "sr");
-        bindLanguageOption(findViewById(R.id.settingsLanguageSerbian), "sr".equals(language));
-        bindLanguageOption(findViewById(R.id.settingsLanguageEnglish), "en".equals(language));
-        findViewById(R.id.settingsLanguageSerbian).setOnClickListener(v -> changeLanguage("sr"));
-        findViewById(R.id.settingsLanguageEnglish).setOnClickListener(v -> changeLanguage("en"));
-    }
-
-    private void bindLanguageOption(TextView option, boolean selected) {
-        option.setBackgroundResource(selected
-                ? R.drawable.admin_events_filter_selected
-                : R.drawable.admin_events_filter_unselected);
-        option.setTextColor(selected ? Color.WHITE : getColor(R.color.evently_ink));
-    }
-
-    private void changeLanguage(String languageTag) {
-        if (languageTag.equals(preferences.getString(KEY_LANGUAGE, "sr"))) return;
-        preferences.edit()
-                .putString(KEY_LANGUAGE, languageTag)
-                .putBoolean(KEY_REOPEN_SETTINGS, true)
-                .apply();
-        AppCompatDelegate.setApplicationLocales(
-                LocaleListCompat.forLanguageTags(languageTag));
+        LegacyScreenNavigator.open(this, EventlyDestination.SETTINGS,
+                currentFirstName, currentUserRole);
     }
 
     private void bindUserProfileHeader(FirebaseUser user) {
