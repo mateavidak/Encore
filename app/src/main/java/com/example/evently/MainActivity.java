@@ -418,25 +418,9 @@ public class MainActivity extends EventlyBaseActivity {
 
     private void showSecurityEventDetails(String eventId, String title, String date,
                                           String time, String venue, int soldTickets) {
-        if (!(this instanceof SecurityEventDetailsActivity)) {
-            LegacyScreenNavigator.openSecurityEvent(this,
-                    new SecurityEventPayload(eventId, title, date, time, venue, "", soldTickets),
-                    currentFirstName);
-            return;
-        }
-        setContentView(R.layout.activity_security_event_details);
-        applySystemBarPadding(findViewById(R.id.securityEventDetailsRoot));
-        ((TextView) findViewById(R.id.securityEventTitle)).setText(title);
-        ((TextView) findViewById(R.id.securityEventMeta)).setText(
-                date + (time.isEmpty() ? "" : " • " + time)
-                        + (venue.isEmpty() ? "" : "\n" + venue));
-        findViewById(R.id.securityEventBack).setOnClickListener(v -> showHomeScreen(currentFirstName));
-        findViewById(R.id.securityEventNavHome).setOnClickListener(v -> showHomeScreen(currentFirstName));
-        findViewById(R.id.securityEventNavScan).setOnClickListener(v -> showSecurityScanScreen());
-        findViewById(R.id.securityEventNavProfile).setOnClickListener(v -> showProfileScreen());
-        ((TextView) findViewById(R.id.securityEventScanProgress)).setText(
-                getString(R.string.security_event_scan_progress, 0, soldTickets));
-        loadSecurityEventScans(eventId, soldTickets);
+        LegacyScreenNavigator.openSecurityEvent(this,
+                new SecurityEventPayload(eventId, title, date, time, venue, "", soldTickets),
+                currentFirstName);
     }
 
     private void loadSecurityEventScans(String eventId, int soldTickets) {
