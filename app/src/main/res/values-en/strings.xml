@@ -327,6 +327,7 @@
     <string name="payment_cvv_invalid">CVV must contain exactly 3 digits.</string>
     <string name="payment_success">Tickets purchased successfully.</string>
     <string name="payment_failed">The transaction failed. Tickets were not purchased or reserved.</string>
+    <string name="payment_busy">Many users are purchasing tickets right now. Please try again in a few moments.</string>
     <string name="my_tickets_title">My tickets</string>
     <string name="my_tickets_subtitle">All your purchased tickets in one place.</string>
     <string name="my_tickets_empty">You haven’t purchased any tickets yet.</string>
