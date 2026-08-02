@@ -2807,19 +2807,8 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showAdminTicketSalesScreen() {
-        if (!(this instanceof AdminTicketSalesActivity)) {
-            LegacyScreenNavigator.open(this, EventlyDestination.ADMIN_TICKETS, currentFirstName, "admin");
-            return;
-        }
-        setContentView(R.layout.activity_admin_ticket_sales);
-        applySystemBarPadding(findViewById(R.id.adminTicketSalesRoot));
-        findViewById(R.id.adminTicketSalesNavDashboard).setOnClickListener(v ->
-                showAdminHomeScreen(currentFirstName));
-        findViewById(R.id.adminTicketSalesNavEvents).setOnClickListener(v ->
-                showAdminEventsScreen("all"));
-        findViewById(R.id.adminTicketSalesNavUsers).setOnClickListener(v -> showAdminUsersScreen());
-        findViewById(R.id.adminTicketSalesNavProfile).setOnClickListener(v -> showProfileScreen());
-        loadAdminTicketSales();
+        LegacyScreenNavigator.open(this, EventlyDestination.ADMIN_TICKETS,
+                currentFirstName, "admin");
     }
 
     private void loadAdminTicketSales() {

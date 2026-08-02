@@ -1,3 +1,51 @@
 package com.example.evently.admin;
-import android.os.Bundle; import com.example.evently.MainActivity; import com.example.evently.navigation.EventlyDestination;
-public final class AdminTicketSalesActivity extends MainActivity { @Override protected void onCreate(Bundle s) { getIntent().putExtra(EventlyDestination.EXTRA_SCREEN, EventlyDestination.ADMIN_TICKETS); super.onCreate(s); } }
+
+import android.app.DatePickerDialog;
+import android.app.TimePickerDialog;
+import android.content.Intent;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+import com.example.evently.R;
+import com.example.evently.core.EventlyBaseActivity;
+import com.example.evently.data.EventAvailability;
+import com.example.evently.home.AdminHomeActivity;
+import com.example.evently.navigation.EventlyDestination;
+import com.example.evently.navigation.LegacyScreenNavigator;
+import com.google.firebase.Timestamp;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FieldValue;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/** Admin sale publication and scheduling, independent from MainActivity. */
+public final class AdminTicketSalesActivity extends EventlyBaseActivity {
+    private String name;
+    private final Handler handler=new Handler(Looper.getMainLooper());
+    private final Runnable refresh=this::loadSales;
+    @Override protected void onCreate(Bundle state){super.onCreate(state);name=safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME),"Admin");setContentView(R.layout.activity_admin_ticket_sales);applySystemBarPadding(findViewById(R.id.adminTicketSalesRoot));findViewById(R.id.adminTicketSalesNavDashboard).setOnClickListener(v->startActivity(new Intent(this, AdminHomeActivity.class).putExtra(EventlyDestination.EXTRA_USER_NAME,name).putExtra(EventlyDestination.EXTRA_USER_ROLE,"admin")));findViewById(R.id.adminTicketSalesNavEvents).setOnClickListener(v->open(EventlyDestination.ADMIN_EVENTS));findViewById(R.id.adminTicketSalesNavUsers).setOnClickListener(v->open(EventlyDestination.ADMIN_USERS));findViewById(R.id.adminTicketSalesNavProfile).setOnClickListener(v->open(EventlyDestination.PROFILE));loadSales();}
+    private void open(String screen){LegacyScreenNavigator.open(this,screen,name,"admin");}
+    private void loadSales(){LinearLayout list=findViewById(R.id.adminTicketSalesList);list.removeAllViews();handler.removeCallbacks(refresh);firestore.collection("events").get().addOnSuccessListener(snapshot->{List<DocumentSnapshot> events=new ArrayList<>();long next=Long.MAX_VALUE,now=System.currentTimeMillis();for(DocumentSnapshot event:snapshot.getDocuments()){String status=safeString(event.getString("status"),"draft"),sale=safeString(event.getString("saleStatus"),"not_scheduled");if("draft".equals(status)||"scheduled".equals(sale)||("published".equals(status)&&"active".equals(sale)))events.add(event);Timestamp start=event.getTimestamp("saleStartsAt");if("scheduled".equals(sale)&&start!=null&&start.toDate().getTime()>now)next=Math.min(next,start.toDate().getTime());}events.sort((a,b)->{Date first=EventAvailability.parseDate(a.getString("date"),a.getString("time")),second=EventAvailability.parseDate(b.getString("date"),b.getString("time"));if(first==null)return 1;if(second==null)return-1;return first.compareTo(second);});if(events.isEmpty())addEmpty(list);else for(DocumentSnapshot event:events)addCard(list,event);if(next<Long.MAX_VALUE)handler.postDelayed(refresh,Math.max(250,next-now+250));}).addOnFailureListener(e->showError());}
+    private void addEmpty(LinearLayout list){TextView empty=text(getString(R.string.admin_ticket_sales_empty),15,R.color.evently_muted,false);empty.setGravity(Gravity.CENTER);empty.setPadding(dp(20),dp(48),dp(20),dp(20));list.addView(empty);}
+    private void addCard(LinearLayout list,DocumentSnapshot event){LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(18),dp(17),dp(18),dp(17));card.setBackgroundResource(R.drawable.admin_event_card_background);LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.setMargins(0,0,0,dp(14));card.setLayoutParams(params);String title=safeString(event.getString("title"),"Događaj"),date=safeString(event.getString("date"),""),time=safeString(event.getString("time"),""),venue=safeString(event.getString("venueName"),""),sale=safeString(event.getString("saleStatus"),"not_scheduled");boolean active="published".equals(event.getString("status"))&&EventAvailability.isSaleOpen(event),scheduled="scheduled".equals(sale)&&!active;card.addView(text(title,18,R.color.evently_ink,true));TextView meta=text(date+(time.isEmpty()?"":" • "+time)+(venue.isEmpty()?"":"\n"+venue),13,R.color.evently_muted,false);meta.setPadding(0,dp(5),0,0);card.addView(meta);String label=active?getString(R.string.admin_ticket_sales_active):scheduled?getString(R.string.admin_ticket_sales_scheduled,event.getTimestamp("saleStartsAt")==null?"—":formatDate(event.getTimestamp("saleStartsAt").toDate())):getString(R.string.admin_ticket_sales_draft);TextView status=text(label,14,active?R.color.evently_success:R.color.evently_purple,true);status.setPadding(0,dp(12),0,dp(12));card.addView(status);if(!active){TextView publish=button(getString(R.string.admin_ticket_sales_publish_now),true);publish.setOnClickListener(v->publish(event));card.addView(publish);TextView schedule=button(getString(scheduled?R.string.admin_ticket_sales_reschedule:R.string.admin_ticket_sales_schedule),false);schedule.setOnClickListener(v->schedule(event));card.addView(schedule);if(scheduled){TextView cancel=button(getString(R.string.admin_ticket_sales_cancel),false);cancel.setTextColor(getColor(R.color.evently_error));cancel.setOnClickListener(v->cancel(event));card.addView(cancel);}}list.addView(card);}
+    private TextView button(String value,boolean primary){TextView button=text(value,14,primary?R.color.white:R.color.evently_purple,true);LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,dp(50));params.setMargins(0,dp(7),0,0);button.setLayoutParams(params);button.setGravity(Gravity.CENTER);button.setBackgroundResource(primary?R.drawable.admin_events_primary_button:R.drawable.admin_events_search_background);return button;}
+    private boolean ready(DocumentSnapshot event){if(!(event.get("tickets") instanceof Map))return false;Map<?,?> tickets=(Map<?,?>)event.get("tickets");String mode=String.valueOf(tickets.get("mode"));if("standing".equals(mode))return readInt(tickets.get("capacity"))>0&&!String.valueOf(tickets.get("price")).trim().isEmpty();return "seated".equals(mode)&&tickets.get("zonePrices") instanceof Map&&!((Map<?,?>)tickets.get("zonePrices")).isEmpty();}
+    private void publish(DocumentSnapshot event){if(!ready(event)){Toast.makeText(this,R.string.admin_ticket_sales_not_ready,Toast.LENGTH_LONG).show();return;}Map<String,Object> updates=new HashMap<>();updates.put("status","published");updates.put("saleStatus","active");updates.put("saleStartsAt",FieldValue.serverTimestamp());updates.put("publishedAt",FieldValue.serverTimestamp());updates.put("updatedAt",FieldValue.serverTimestamp());event.getReference().update(updates).addOnSuccessListener(v->{Toast.makeText(this,R.string.admin_ticket_sales_published,Toast.LENGTH_SHORT).show();loadSales();}).addOnFailureListener(e->showError());}
+    private void schedule(DocumentSnapshot event){if(!ready(event)){Toast.makeText(this,R.string.admin_ticket_sales_not_ready,Toast.LENGTH_LONG).show();return;}Calendar selected=Calendar.getInstance();if(event.getTimestamp("saleStartsAt")!=null)selected.setTime(event.getTimestamp("saleStartsAt").toDate());DatePickerDialog dialog=new DatePickerDialog(this,(view,year,month,day)->{selected.set(year,month,day);new TimePickerDialog(this,(timeView,hour,minute)->{selected.set(Calendar.HOUR_OF_DAY,hour);selected.set(Calendar.MINUTE,minute);selected.set(Calendar.SECOND,0);selected.set(Calendar.MILLISECOND,0);Date eventStart=EventAvailability.parseDate(event.getString("date"),event.getString("time"));if(!selected.getTime().after(new Date())||eventStart==null||!selected.getTime().before(eventStart)){Toast.makeText(this,R.string.admin_ticket_sales_invalid_time,Toast.LENGTH_LONG).show();return;}Map<String,Object> updates=new HashMap<>();updates.put("status","published");updates.put("saleStatus","scheduled");updates.put("saleStartsAt",new Timestamp(selected.getTime()));updates.put("saleScheduledAt",FieldValue.serverTimestamp());updates.put("updatedAt",FieldValue.serverTimestamp());event.getReference().update(updates).addOnSuccessListener(v->{Toast.makeText(this,R.string.admin_ticket_sales_schedule_saved,Toast.LENGTH_SHORT).show();loadSales();}).addOnFailureListener(e->showError());},selected.get(Calendar.HOUR_OF_DAY),selected.get(Calendar.MINUTE),true).show();},selected.get(Calendar.YEAR),selected.get(Calendar.MONTH),selected.get(Calendar.DAY_OF_MONTH));dialog.getDatePicker().setMinDate(System.currentTimeMillis()-1000);dialog.show();}
+    private void cancel(DocumentSnapshot event){Map<String,Object> updates=new HashMap<>();updates.put("status","draft");updates.put("saleStatus","not_scheduled");updates.put("saleStartsAt",FieldValue.delete());updates.put("saleScheduledAt",FieldValue.delete());updates.put("updatedAt",FieldValue.serverTimestamp());event.getReference().update(updates).addOnSuccessListener(v->{Toast.makeText(this,R.string.admin_ticket_sales_schedule_cancelled,Toast.LENGTH_SHORT).show();loadSales();}).addOnFailureListener(e->showError());}
+    private String formatDate(Date value){return new SimpleDateFormat("dd.MM.yyyy. 'u' HH:mm",Locale.getDefault()).format(value);}
+    private TextView text(String value,int size,int color,boolean bold){TextView view=new TextView(this);view.setText(value);view.setTextSize(size);view.setTextColor(getColor(color));if(bold)view.setTypeface(null,android.graphics.Typeface.BOLD);return view;}
+    private int readInt(Object value){if(value instanceof Number)return((Number)value).intValue();try{return Integer.parseInt(String.valueOf(value));}catch(Exception e){return 0;}}
+    private void showError(){Toast.makeText(this,R.string.auth_error_generic,Toast.LENGTH_LONG).show();}
+    @Override protected void onDestroy(){handler.removeCallbacks(refresh);super.onDestroy();}
+}
