@@ -349,6 +349,7 @@
     <string name="payment_cvv_invalid">CVV mora imati tačno 3 cifre.</string>
     <string name="payment_success">Karte su uspešno kupljene.</string>
     <string name="payment_failed">Transakcija nije uspela. Karte nisu kupljene niti rezervisane.</string>
+    <string name="payment_busy">Veliki broj korisnika trenutno kupuje karte. Pokušaj ponovo za nekoliko trenutaka.</string>
     <string name="my_tickets_title">Moje karte</string>
     <string name="my_tickets_subtitle">Sve tvoje kupljene karte na jednom mestu.</string>
     <string name="my_tickets_empty">Još nemaš kupljenih karata.</string>
