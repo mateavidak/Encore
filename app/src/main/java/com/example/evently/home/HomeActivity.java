@@ -100,7 +100,7 @@ public final class HomeActivity extends EventlyBaseActivity {
     private void addHomeCard(LinearLayout list, DocumentSnapshot event) {
         String id = event.getId();
         HomeEventCardRenderer.add(this, list,
-                safeString(event.getString("title"), "Concert"),
+                safeString(event.getString("title"), getString(R.string.generic_event)),
                 safeString(event.getString("performer"), ""),
                 safeString(event.getString("date"), ""),
                 safeString(event.getString("time"), ""),

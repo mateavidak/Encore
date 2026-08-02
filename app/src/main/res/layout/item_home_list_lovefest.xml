@@ -23,7 +23,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Lovefest 2026"
+        android:text="@string/sample_lovefest_title"
             android:textColor="@color/evently_ink"
             android:textSize="16sp"
             android:textStyle="bold" />
@@ -32,7 +32,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="7-9. avg • Vrnjačka Banja"
+        android:text="@string/sample_lovefest_meta"
             android:textColor="@color/evently_muted"
             android:textSize="12sp" />
 
