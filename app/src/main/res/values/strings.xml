@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Evently</string>
+    <string name="app_name">Encore</string>
     <string name="splash_tagline">Your ticket to unforgettable events</string>
     <string name="login_title">Dobrodošao nazad!</string>
     <string name="login_subtitle">Prijavi se da nastaviš</string>
@@ -152,9 +152,6 @@
     <string name="admin_month_january">January</string>
     <string name="admin_month_february">February</string>
     <string name="admin_month_march">March</string>
-    <string name="admin_category_concerts">Concerts</string>
-    <string name="admin_category_festivals">Festivals</string>
-    <string name="admin_category_sports">Sports</string>
     <string name="admin_week_one">Week 1</string>
     <string name="admin_week_two">Week 2</string>
     <string name="admin_week_three">Week 3</string>
@@ -211,9 +208,8 @@
     <string name="admin_user_events">%1$d\ndogađaja</string>
     <string name="admin_user_status_changed">Status korisnika je promenjen.</string>
     <string name="admin_user_purchased_events">Kupljeni događaji</string>
-    <string name="admin_user_purchased_events_subtitle">Pregled interesovanja po kategoriji i izvođaču.</string>
+    <string name="admin_user_purchased_events_subtitle">Pregled kupljenih koncerata i izvođača.</string>
     <string name="admin_user_event_tickets">%1$d kupljenih karata</string>
-    <string name="admin_user_event_category">Kategorija: %1$s</string>
     <string name="admin_user_event_performer">Izvođač: %1$s</string>
     <string name="admin_user_no_events">Korisnik još nije kupio karte.</string>
     <string name="blocked_account_message">Tvoj nalog je blokiran. Obrati se administratoru.</string>
@@ -227,10 +223,8 @@
     <string name="create_event_next">Dalje</string>
     <string name="create_event_save_draft">Sacuvaj draft</string>
     <string name="event_title_hint">Naziv dogadjaja</string>
-    <string name="event_category_hint">Kategorija</string>
     <string name="event_description_hint">Opis dogadjaja</string>
     <string name="event_title_label">Naziv dogadjaja</string>
-    <string name="event_category_label">Kategorija</string>
     <string name="event_performer_label">Izvođač</string>
     <string name="event_performer_hint">Unesi ili izaberi izvođača</string>
     <string name="event_performer_required">Unesi izvođača za koncert.</string>
@@ -267,19 +261,15 @@
     <string name="admin_events_title">Moji dogadjaji</string>
     <string name="admin_events_subtitle">Upravljaj i prati sve dogadjaje na jednom mestu.</string>
     <string name="admin_events_create_button">+ Kreiraj</string>
-    <string name="admin_events_search_hint">Pretrazi po nazivu, mestu ili kategoriji...</string>
+    <string name="admin_events_search_hint">Pretraži po nazivu, mestu ili izvođaču...</string>
     <string name="admin_events_filter_icon">≡</string>
     <string name="filter_all">Svi</string>
     <string name="filter_published">Objavljeni</string>
     <string name="filter_draft">Draft</string>
     <string name="filter_completed">Zavrseni</string>
     <string name="filter_archived">Arhiva</string>
-    <string name="filter_concerts">Koncerti</string>
-    <string name="filter_theatre">Predstave</string>
-    <string name="filter_matches">Utakmice</string>
     <string name="event_date_value">Datum: %1$s</string>
     <string name="event_location_value">Lokacija: %1$s</string>
-    <string name="event_category_value">Kategorija: %1$s</string>
     <string name="ticket_regular">Regularna karta</string>
     <string name="ticket_generic">Karte</string>
     <string name="ticket_price_missing">Cena nije dodata</string>
@@ -302,11 +292,12 @@
     <string name="metric_completed">Događaj je završen</string>
     <string name="metric_archived">Događaj je arhiviran</string>
     <string name="metric_draft">Još nije objavljen</string>
-    <string name="review_summary">Status: Draft\n\nNaziv: %1$s\nKategorija: %2$s\nDatum: %3$s u %4$s\nLokacija: %5$s\n\n%6$s</string>
+    <string name="review_summary">Status: Draft\n\nNaziv: %1$s\nIzvođač: %2$s\nDatum: %3$s u %4$s\nLokacija: %5$s\n\n%6$s</string>
     <string name="review_regular">Regularna karta: %1$s RSD\nKapacitet: %2$s</string>
     <string name="review_zone">%1$s (redovi %2$d–%3$d): %4$s RSD</string>
     <string name="event_saved_draft">Draft dogadjaja je sacuvan.</string>
     <string name="event_empty_state">Nema dogadjaja za izabrani status.</string>
+    <string name="admin_home_no_upcoming_events">Nema predstojećih koncerata.</string>
     <string name="event_required_message">Popuni obavezna polja za ovaj korak.</string>
     <string name="venue_no_results">Nema lokacija za tu pretragu.</string>
     <string name="details_tickets_sold">Prodate karte</string>
@@ -321,12 +312,9 @@
     <string name="details_published_success">Dogadjaj je objavljen.</string>
     <string name="details_archived_success">Dogadjaj je arhiviran.</string>
     <string name="details_completed_auto">Dogadjaj je automatski oznacen kao zavrsen.</string>
-    <string name="category_concert">koncert</string>
-    <string name="category_theatre">predstava</string>
-    <string name="category_match">utakmica</string>
     <string name="user_events_title">Događaji</string>
     <string name="user_events_subtitle">Pronađi sledeći događaj za sebe.</string>
-    <string name="user_events_search_hint">Pretraži po nazivu, mestu ili kategoriji...</string>
+    <string name="user_events_search_hint">Pretraži po nazivu, mestu ili izvođaču...</string>
     <string name="user_events_empty">Nema predstojećih događaja za ovu pretragu.</string>
     <string name="user_event_details_title">Detalji događaja</string>
     <string name="user_event_buy_tickets">Kupi karte</string>
@@ -424,7 +412,7 @@
     <string name="security_scan_again">Skeniraj sledeću kartu</string>
     <string name="security_scan_success">Uspešno očitano</string>
     <string name="security_scan_failed">Neuspešno skeniranje</string>
-    <string name="security_scan_invalid">QR kod nije važeća Evently karta.</string>
+    <string name="security_scan_invalid">QR kod nije važeća Encore karta.</string>
     <string name="security_scan_used">Ova karta je već očitana.</string>
     <string name="security_scan_inactive">Karta nije aktivna.</string>
     <string name="security_scan_not_found">Karta ne postoji.</string>
@@ -468,18 +456,13 @@
     <string name="admin_ticket_sales_invalid_time">Izaberi budući termin pre početka događaja.</string>
     <string name="admin_ticket_sales_not_ready">Događaj nema potpune podatke o kartama.</string>
     <string name="ticket_sale_not_active">Prodaja karata trenutno nije aktivna.</string>
-    <string-array name="event_categories">
-        <item>koncert</item>
-        <item>predstava</item>
-        <item>utakmica</item>
-    </string-array>
     <string name="back">Nazad</string>
     <string name="notifications_title">Obaveštenja</string>
     <string name="notifications_mark_all">Označi sve</string>
     <string name="notifications_all">Sve</string>
     <string name="notifications_unread">Nepročitano</string>
     <string name="notifications_read">Pročitano</string>
-    <string name="notifications_empty">Nema obaveštenja u ovoj kategoriji.</string>
+    <string name="notifications_empty">Nema obaveštenja za izabrani filter.</string>
     <string name="notifications_now">Upravo sada</string>
     <string name="notifications_permission">Dozvoli obaveštenja da bi važni podsetnici stizali i na telefon.</string>
 </resources>

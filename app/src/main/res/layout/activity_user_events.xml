@@ -9,7 +9,8 @@
     <LinearLayout
         android:id="@+id/userEventsHeader"
         android:layout_width="0dp"
-        android:layout_height="352dp"
+        android:layout_height="wrap_content"
+        android:paddingBottom="8dp"
         android:background="@color/evently_very_light_lavender"
         android:orientation="vertical"
         android:paddingStart="20dp"
@@ -82,26 +83,6 @@
             android:textColorHint="@color/evently_muted"
             android:textSize="14sp" />
 
-        <HorizontalScrollView
-            android:id="@+id/userEventsFilterScroll"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/admin_events_filter_panel"
-            android:overScrollMode="never"
-            android:padding="7dp"
-            android:scrollbars="none">
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-                <TextView android:id="@+id/userFilterAll" style="@style/AdminFilterChip" android:layout_height="52dp" android:text="@string/filter_all" />
-                <TextView android:id="@+id/userFilterConcert" style="@style/AdminFilterChip" android:layout_height="52dp" android:text="@string/filter_concerts" />
-                <TextView android:id="@+id/userFilterTheatre" style="@style/AdminFilterChip" android:layout_height="52dp" android:text="@string/filter_theatre" />
-                <TextView android:id="@+id/userFilterMatch" style="@style/AdminFilterChip" android:layout_height="52dp" android:text="@string/filter_matches" />
-            </LinearLayout>
-        </HorizontalScrollView>
     </LinearLayout>
 
     <ScrollView
@@ -125,14 +106,19 @@
     </ScrollView>
 
     <LinearLayout
+        style="@style/EncoreBottomNavigation"
         android:id="@+id/userEventsBottomNav"
         android:layout_width="0dp"
-        android:layout_height="108dp"
+        android:layout_height="@dimen/encore_bottom_nav_height"
+        android:layout_marginStart="@dimen/encore_bottom_nav_edge_offset"
+        android:layout_marginEnd="@dimen/encore_bottom_nav_edge_offset"
         android:background="@drawable/home_bottom_nav_background"
         android:gravity="center"
         android:orientation="horizontal"
-        android:paddingTop="8dp"
-        android:paddingBottom="32dp"
+        android:paddingStart="@dimen/encore_bottom_nav_horizontal_padding"
+        android:paddingEnd="@dimen/encore_bottom_nav_horizontal_padding"
+        android:paddingTop="@dimen/encore_bottom_nav_vertical_padding"
+        android:paddingBottom="@dimen/encore_bottom_nav_bottom_padding"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">

@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="black">#FF000000</color>
-    <color name="white">#FF211633</color>
-    <color name="evently_lavender">#B995F2</color>
-    <color name="evently_purple">#A879F2</color>
-    <color name="evently_light_lavender">#4B356D</color>
-    <color name="evently_very_light_lavender">#140D22</color>
-    <color name="evently_ink">#F7F1FF</color>
-    <color name="evently_muted">#C6B8DE</color>
-    <color name="evently_field_stroke">#49365F</color>
-    <color name="evently_error">#FF7898</color>
-    <color name="evently_success">#68D6A7</color>
-    <color name="evently_home_bg">#2D1D46</color>
-    <color name="evently_home_bg_dark">#211432</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="evently_lavender">@color/encore_primary_soft</color>
+    <color name="evently_purple">@color/encore_primary</color>
+    <color name="evently_light_lavender">@color/encore_primary_container</color>
+    <color name="evently_very_light_lavender">@color/encore_background</color>
+    <color name="evently_ink">@color/encore_on_background</color>
+    <color name="evently_muted">@color/encore_on_surface_muted</color>
+    <color name="evently_field_stroke">@color/encore_outline</color>
+    <color name="evently_error">@color/encore_error</color>
+    <color name="evently_success">@color/encore_success</color>
+    <color name="evently_home_bg">@color/encore_home_background</color>
+    <color name="evently_home_bg_dark">@color/encore_home_background_deep</color>
 </resources>

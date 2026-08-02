@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="encore_background">#121018</color>
+    <color name="encore_surface">#1C1825</color>
+    <color name="encore_surface_variant">#272032</color>
+    <color name="encore_surface_elevated">#2B2337</color>
+    <color name="encore_primary">#9A75D6</color>
+    <color name="encore_primary_soft">#B28DE8</color>
+    <color name="encore_primary_container">#352747</color>
+    <color name="encore_on_primary">#FFFFFF</color>
+    <color name="encore_on_background">#F7F3FB</color>
+    <color name="encore_on_surface_muted">#B9AFC4</color>
+    <color name="encore_outline">#382C47</color>
+    <color name="encore_error">#F07B94</color>
+    <color name="encore_success">#67C99F</color>
+    <color name="encore_home_background">#1A1622</color>
+    <color name="encore_home_background_deep">#121018</color>
+    <dimen name="encore_bottom_nav_height">88dp</dimen>
+    <dimen name="encore_bottom_nav_vertical_padding">4dp</dimen>
+    <dimen name="encore_bottom_nav_bottom_padding">18dp</dimen>
+    <dimen name="encore_bottom_nav_edge_offset">-16dp</dimen>
+    <dimen name="encore_bottom_nav_horizontal_padding">12dp</dimen>
+</resources>

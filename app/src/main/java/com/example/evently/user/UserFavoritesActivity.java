@@ -26,7 +26,7 @@ public final class UserFavoritesActivity extends EventlyBaseActivity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state); setContentView(R.layout.activity_user_favorites);
         applySystemBarPadding(findViewById(R.id.userFavoritesRoot));
-        name = safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME), "Evently");
+        name = safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME), "Encore");
         findViewById(R.id.navFavoritesHome).setOnClickListener(v -> openHome());
         findViewById(R.id.navFavoritesEvents).setOnClickListener(v -> open(EventlyDestination.EVENTS));
         findViewById(R.id.navFavoritesTickets).setOnClickListener(v -> open(EventlyDestination.TICKETS));
@@ -50,7 +50,7 @@ public final class UserFavoritesActivity extends EventlyBaseActivity {
                 if(!favorites.contains(d.getId())||!EventAvailability.isVisibleForPurchase(d))continue;
                 String id=d.getId();
                 UserEventCardRenderer.add(this,list,id,safeString(d.getString("title"),"Događaj"),
-                        safeString(d.getString("category"),"Bez kategorije"),safeString(d.getString("date"),""),
+                        safeString(d.getString("date"),""),
                         safeString(d.getString("time"),""),safeString(d.getString("venueName"),"Lokacija nije dodata"),
                         d.getString("performer"),d.getString("imageUri"),true,
                         ()->LegacyScreenNavigator.openEventDetails(this,id,name,"user"),heart->toggle(id,heart)); count++;

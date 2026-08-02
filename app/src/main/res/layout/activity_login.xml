@@ -42,15 +42,41 @@
             android:scaleType="fitXY"
             android:src="@drawable/login_wave" />
 
-        <ImageView
+        <FrameLayout
             android:id="@+id/loginIcon"
-            android:layout_width="126dp"
-            android:layout_height="126dp"
+            android:layout_width="180dp"
+            android:layout_height="180dp"
             android:layout_gravity="center_horizontal|top"
-            android:layout_marginTop="72dp"
-            android:contentDescription="@string/app_name"
-            android:scaleType="fitCenter"
-            android:src="@drawable/evently_splash_icon" />
+            android:layout_marginTop="43dp">
+
+            <View
+                android:layout_width="170dp"
+                android:layout_height="170dp"
+                android:layout_gravity="center"
+                android:background="@drawable/encore_vinyl_glow_ring" />
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/app_name"
+                android:scaleType="fitCenter"
+                android:src="@drawable/encore_vinyl" />
+
+            <FrameLayout
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:layout_gravity="center"
+                android:background="@drawable/encore_record_label_ring">
+
+                <ImageView
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@string/app_name"
+                    android:padding="3dp"
+                    android:src="@drawable/ic_encore_record_mark" />
+            </FrameLayout>
+        </FrameLayout>
     </FrameLayout>
 
     <View
@@ -113,7 +139,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="34dp"
                 android:hint="@string/email_hint"
-                app:boxBackgroundColor="@color/white"
+                app:boxBackgroundColor="@color/encore_surface"
                 app:boxCornerRadiusBottomEnd="14dp"
                 app:boxCornerRadiusBottomStart="14dp"
                 app:boxCornerRadiusTopEnd="14dp"
@@ -145,7 +171,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:hint="@string/password_hint"
-                app:boxBackgroundColor="@color/white"
+                app:boxBackgroundColor="@color/encore_surface"
                 app:boxCornerRadiusBottomEnd="14dp"
                 app:boxCornerRadiusBottomStart="14dp"
                 app:boxCornerRadiusTopEnd="14dp"

@@ -39,7 +39,7 @@ public final class SecurityScanActivity extends EventlyBaseActivity {
         });
         setContentView(R.layout.activity_security_scan);
         applySystemBarPadding(findViewById(R.id.securityScanRoot));
-        name = safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME), "Evently");
+        name = safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME), "Encore");
         findViewById(R.id.securityScanNavHome).setOnClickListener(v -> open(EventlyDestination.SECURITY_HOME));
         findViewById(R.id.securityScanNavProfile).setOnClickListener(v -> open(EventlyDestination.PROFILE));
         findViewById(R.id.securityScanButton).setOnClickListener(v -> launchScanner());

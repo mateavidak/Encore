@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="EncoreText">
+        <item name="android:textColor">@color/encore_on_background</item>
+    </style>
+
+    <style name="EncoreText.Title" parent="EncoreText">
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="EncoreText.Secondary" parent="EncoreText">
+        <item name="android:textColor">@color/encore_on_surface_muted</item>
+    </style>
+
+    <style name="EncoreInput">
+        <item name="android:background">@drawable/create_event_input_background</item>
+        <item name="android:textColor">@color/encore_on_background</item>
+        <item name="android:textColorHint">@color/encore_on_surface_muted</item>
+    </style>
+
+    <style name="EncorePrimaryButtonText" parent="EncoreText.Title">
+        <item name="android:textColor">@color/encore_on_primary</item>
+        <item name="android:gravity">center</item>
+    </style>
+
+    <style name="EncoreBottomNavigation">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">@dimen/encore_bottom_nav_height</item>
+        <item name="android:layout_marginStart">@dimen/encore_bottom_nav_edge_offset</item>
+        <item name="android:layout_marginEnd">@dimen/encore_bottom_nav_edge_offset</item>
+        <item name="android:background">@drawable/home_bottom_nav_background</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">@dimen/encore_bottom_nav_horizontal_padding</item>
+        <item name="android:paddingEnd">@dimen/encore_bottom_nav_horizontal_padding</item>
+        <item name="android:paddingTop">@dimen/encore_bottom_nav_vertical_padding</item>
+        <item name="android:paddingBottom">@dimen/encore_bottom_nav_bottom_padding</item>
+    </style>
+</resources>

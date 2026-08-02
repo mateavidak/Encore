@@ -29,10 +29,10 @@
         <LinearLayout android:id="@+id/adminUsersList" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical" />
     </ScrollView>
-    <LinearLayout android:id="@+id/adminUsersBottomNav" android:layout_width="0dp"
-        android:layout_height="108dp" android:background="@drawable/home_bottom_nav_background"
+    <LinearLayout style="@style/EncoreBottomNavigation" android:id="@+id/adminUsersBottomNav" android:layout_width="0dp"
+        android:layout_height="@dimen/encore_bottom_nav_height" android:background="@drawable/home_bottom_nav_background"
         android:gravity="center" android:orientation="horizontal"
-        android:paddingTop="8dp" android:paddingBottom="32dp"
+        android:paddingTop="@dimen/encore_bottom_nav_vertical_padding" android:paddingBottom="@dimen/encore_bottom_nav_bottom_padding"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent">
         <include android:id="@+id/adminUsersNavDashboard" layout="@layout/item_nav_admin_dashboard_inactive" />

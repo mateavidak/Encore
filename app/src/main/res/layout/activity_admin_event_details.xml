@@ -5,7 +5,7 @@
     android:id="@+id/adminEventDetailsRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white"
+    android:background="@color/encore_surface"
     tools:context=".MainActivity">
 
     <ScrollView
@@ -145,14 +145,6 @@
                         </LinearLayout>
 
                         <TextView
-                            android:id="@+id/detailsCategory"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:textColor="@color/evently_muted"
-                            android:textSize="14sp" />
-
-                        <TextView
                             android:id="@+id/detailsDate"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -244,7 +236,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="58dp"
                 android:layout_marginTop="14dp"
-                android:background="@color/white"
+                android:background="@color/encore_surface"
                 android:gravity="center"
                 android:orientation="horizontal"
                 android:paddingStart="18dp"
@@ -332,14 +324,6 @@
                         android:textSize="14sp" />
 
                     <TextView
-                        android:id="@+id/detailsCategoryRowValue"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:textColor="@color/evently_ink"
-                        android:textSize="14sp" />
-
-                    <TextView
                         android:id="@+id/detailsPerformerRowValue"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -409,14 +393,15 @@
     </ScrollView>
 
     <LinearLayout
+        style="@style/EncoreBottomNavigation"
         android:id="@+id/adminEventDetailsBottomNav"
         android:layout_width="0dp"
-        android:layout_height="108dp"
+        android:layout_height="@dimen/encore_bottom_nav_height"
         android:background="@drawable/home_bottom_nav_background"
         android:gravity="center"
         android:orientation="horizontal"
-        android:paddingTop="8dp"
-        android:paddingBottom="32dp"
+        android:paddingTop="@dimen/encore_bottom_nav_vertical_padding"
+        android:paddingBottom="@dimen/encore_bottom_nav_bottom_padding"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">

@@ -40,13 +40,12 @@ public final class UserEventsActivity extends EventlyBaseActivity {
     private final Handler refreshHandler = new Handler(Looper.getMainLooper());
     private final Runnable scheduledSaleRefresh = this::loadEvents;
     private String name;
-    private String selectedCategory = "all";
     private String searchTerm = "";
     private String dateFilter = "";
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        name = safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME), "Evently");
+        name = safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME), "Encore");
         render();
     }
 
@@ -64,11 +63,6 @@ public final class UserEventsActivity extends EventlyBaseActivity {
         EditText date = findViewById(R.id.userEventsDateFilter);
         date.setText(dateFilter);
         date.setOnClickListener(v -> DateFilterDialog.show(this,value->applyDate(date,value)));
-        setupCategory(R.id.userFilterAll,"all");
-        setupCategory(R.id.userFilterConcert,"koncert");
-        setupCategory(R.id.userFilterTheatre,"predstava");
-        setupCategory(R.id.userFilterMatch,"utakmica");
-        centerSelectedCategory();
         findViewById(R.id.navUserEventsHome).setOnClickListener(v -> startActivity(new Intent(this, HomeActivity.class)
                 .putExtra(EventlyDestination.EXTRA_USER_NAME,name).putExtra(EventlyDestination.EXTRA_USER_ROLE,"user")));
         findViewById(R.id.navUserEventsTickets).setOnClickListener(v -> open(EventlyDestination.TICKETS));
@@ -78,18 +72,6 @@ public final class UserEventsActivity extends EventlyBaseActivity {
     }
 
     private void open(String screen){LegacyScreenNavigator.open(this,screen,name,"user");}
-    private void setupCategory(int id,String category){
-        TextView chip=findViewById(id); boolean selected=category.equals(selectedCategory);
-        chip.setBackgroundResource(selected?R.drawable.admin_events_filter_selected:R.drawable.admin_events_filter_unselected);
-        chip.setTextColor(getColor(selected?R.color.white:R.color.evently_ink));
-        chip.setOnClickListener(v->{selectedCategory=category;render();});
-    }
-    private void centerSelectedCategory(){
-        HorizontalScrollView scroll=findViewById(R.id.userEventsFilterScroll);
-        int id="koncert".equals(selectedCategory)?R.id.userFilterConcert:"predstava".equals(selectedCategory)?R.id.userFilterTheatre:"utakmica".equals(selectedCategory)?R.id.userFilterMatch:R.id.userFilterAll;
-        View chip=findViewById(id); scroll.post(()->{int width=scroll.getWidth()-scroll.getPaddingLeft()-scroll.getPaddingRight();scroll.scrollTo(Math.max(0,chip.getLeft()-(width-chip.getWidth())/2),0);});
-    }
-
     private void loadFavoriteIds(){
         if(auth.getUid()==null){loadEvents();return;}
         firestore.collection("favorites").whereEqualTo("userId",auth.getUid()).get().addOnSuccessListener(s->{
@@ -107,21 +89,19 @@ public final class UserEventsActivity extends EventlyBaseActivity {
             for(DocumentSnapshot d:events){
                 scheduleSaleRefresh(d);
                 if(!EventAvailability.isVisibleForPurchase(d))continue;
-                String category=safeString(d.getString("category"),"Bez kategorije");
                 String title=safeString(d.getString("title"),"Događaj bez naziva");
                 String venue=safeString(d.getString("venueName"),"Lokacija nije dodata");
                 String date=safeString(d.getString("date"),""); String time=safeString(d.getString("time"),"");
-                if(!"all".equals(selectedCategory)&&!selectedCategory.equalsIgnoreCase(category))continue;
-                if(!matchesSearch(title,category,venue)||!matchesDate(date,time))continue;
+                if(!matchesSearch(title,venue,d.getString("performer"))||!matchesDate(date,time))continue;
                 String id=d.getId();
-                UserEventCardRenderer.add(this,list,id,title,category,date,time,venue,d.getString("performer"),d.getString("imageUri"),favoriteIds.contains(id),
+                UserEventCardRenderer.add(this,list,id,title,date,time,venue,d.getString("performer"),d.getString("imageUri"),favoriteIds.contains(id),
                         ()->LegacyScreenNavigator.openEventDetails(this,id,name,"user"),heart->toggleFavorite(id,heart));
                 count++;
             }
             if(count==0)addEmpty(list);
         }).addOnFailureListener(e->{addEmpty(list);showError();});
     }
-    private boolean matchesSearch(String title,String category,String venue){String q=searchTerm.trim().toLowerCase(Locale.ROOT);return q.isEmpty()||title.toLowerCase(Locale.ROOT).contains(q)||category.toLowerCase(Locale.ROOT).contains(q)||venue.toLowerCase(Locale.ROOT).contains(q);}
+    private boolean matchesSearch(String title,String venue,String performer){String q=searchTerm.trim().toLowerCase(Locale.ROOT);return q.isEmpty()||title.toLowerCase(Locale.ROOT).contains(q)||venue.toLowerCase(Locale.ROOT).contains(q)||(performer!=null&&performer.toLowerCase(Locale.ROOT).contains(q));}
     private boolean matchesDate(String date,String time){
         if(dateFilter.trim().isEmpty())return true; java.util.Date parsed=EventAvailability.parseDate(date,time);if(parsed==null)return false;
         Calendar c=Calendar.getInstance();c.setTime(parsed);String n=dateFilter.replace('.', '/').replace('-', '/').replace(" ","");String[] p=n.split("/");

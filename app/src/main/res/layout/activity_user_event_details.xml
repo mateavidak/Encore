@@ -4,7 +4,7 @@
     android:id="@+id/userEventDetailsRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white">
+    android:background="@color/encore_background">
 
     <ScrollView
         android:layout_width="0dp"
@@ -22,7 +22,7 @@
             android:paddingBottom="28dp">
             <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="270dp">
+                android:layout_height="228dp">
                 <ImageView
                     android:id="@+id/userDetailsHero"
                     android:layout_width="match_parent"
@@ -48,7 +48,6 @@
                 android:paddingHorizontal="22dp"
                 android:paddingTop="22dp"
                 android:orientation="vertical">
-                <TextView android:id="@+id/userDetailsCategory" android:layout_width="wrap_content" android:layout_height="34dp" android:background="@drawable/admin_events_status_published" android:gravity="center" android:paddingHorizontal="14dp" android:textColor="#087A46" android:textStyle="bold" />
                 <TextView android:id="@+id/userDetailsTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:textColor="@color/evently_ink" android:textSize="28sp" android:textStyle="bold" />
                 <TextView android:id="@+id/userDetailsPerformer" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:textColor="@color/evently_purple" android:textSize="16sp" android:textStyle="bold" android:visibility="gone" />
                 <TextView android:id="@+id/userDetailsDate" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textColor="@color/evently_muted" android:textSize="15sp" />
@@ -64,14 +63,19 @@
     </ScrollView>
 
     <LinearLayout
+        style="@style/EncoreBottomNavigation"
         android:id="@+id/userDetailsBottomNav"
         android:layout_width="0dp"
-        android:layout_height="108dp"
+        android:layout_height="@dimen/encore_bottom_nav_height"
+        android:layout_marginStart="@dimen/encore_bottom_nav_edge_offset"
+        android:layout_marginEnd="@dimen/encore_bottom_nav_edge_offset"
         android:background="@drawable/home_bottom_nav_background"
         android:gravity="center"
         android:orientation="horizontal"
-        android:paddingTop="8dp"
-        android:paddingBottom="32dp"
+        android:paddingStart="@dimen/encore_bottom_nav_horizontal_padding"
+        android:paddingEnd="@dimen/encore_bottom_nav_horizontal_padding"
+        android:paddingTop="@dimen/encore_bottom_nav_vertical_padding"
+        android:paddingBottom="@dimen/encore_bottom_nav_bottom_padding"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">

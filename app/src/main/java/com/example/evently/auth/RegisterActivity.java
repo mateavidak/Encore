@@ -1,5 +1,6 @@
 package com.example.evently.auth;
 
+import android.animation.ObjectAnimator;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.text.Editable;
@@ -10,6 +11,7 @@ import android.widget.Toast;
 
 import com.example.evently.R;
 import com.example.evently.ui.SimpleTextWatcher;
+import com.example.evently.ui.VinylAnimator;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FieldValue;
@@ -18,10 +20,13 @@ import java.util.HashMap;
 import java.util.Map;
 
 public final class RegisterActivity extends AuthActivity {
+    private ObjectAnimator vinylAnimator;
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_register);
         applySystemBarPadding(findViewById(R.id.registerRoot));
+        vinylAnimator = VinylAnimator.start(findViewById(R.id.registerIcon));
         EditText first = findViewById(R.id.firstNameInput), last = findViewById(R.id.lastNameInput);
         EditText email = findViewById(R.id.registerEmailInput), password = findViewById(R.id.registerPasswordInput);
         EditText confirm = findViewById(R.id.confirmPasswordInput);
@@ -70,5 +75,10 @@ public final class RegisterActivity extends AuthActivity {
         user.sendEmailVerification().addOnSuccessListener(unused -> {
             auth.signOut(); Toast.makeText(this, R.string.email_verification_sent, Toast.LENGTH_LONG).show(); finish();
         }).addOnFailureListener(this::showFriendlyError);
+    }
+
+    @Override protected void onDestroy() {
+        if (vinylAnimator != null) vinylAnimator.cancel();
+        super.onDestroy();
     }
 }
