@@ -95,6 +95,7 @@ import com.example.evently.model.SeatZone;
 import com.example.evently.model.UserTicketGroup;
 import com.example.evently.model.UserUpcomingTicket;
 import com.example.evently.model.VenueOption;
+import com.example.evently.data.EventDraftFactory;
 import com.example.evently.model.PurchasePayload;
 import com.example.evently.ui.CalendarFilterState;
 import com.example.evently.ui.SimpleTextWatcher;
@@ -1262,58 +1263,28 @@ public class MainActivity extends EventlyBaseActivity {
             return;
         }
 
-        Map<String, Object> event = new HashMap<>();
-        event.put("title", textOf(R.id.eventTitleInput));
-        event.put("category", selectedCategoryText());
         String performer = textOf(R.id.eventPerformerInput);
         if (isConcertCategory(selectedCategoryText())) {
-            event.put("performer", performer);
             ensurePerformerExists(performer);
-        } else if (editingEventId != null) {
-            event.put("performer", FieldValue.delete());
         }
-        event.put("description", textOf(R.id.eventDescriptionInput));
-        event.put("date", textOf(R.id.eventDateInput));
-        event.put("time", textOf(R.id.eventTimeInput));
-        event.put("status", "draft");
-        event.put("venueId", selectedVenue.id);
-        event.put("venueName", selectedVenue.name);
-        event.put("venueType", selectedVenue.type);
-        event.put("venueCity", selectedVenue.city);
-        event.put("venueCapacity", selectedVenue.capacity);
-        if (selectedEventImageUri != null) {
-            event.put("imageUri", selectedEventImageUri.toString());
-        }
-        event.put("createdBy", user.getUid());
-        event.put("updatedAt", FieldValue.serverTimestamp());
-
-        Map<String, Object> tickets = new HashMap<>();
+        Map<String, String> zonePrices = new HashMap<>();
         if (selectedVenue.isSeated()) {
-            Map<String, Object> zonePrices = new HashMap<>();
-            List<Map<String, Object>> zoneDefinitions = new ArrayList<>();
             for (SeatZone zone : adminSeatZones) {
                 EditText input = seatedZonePriceInputs.get(zone.key);
                 zonePrices.put(zone.key, input == null ? "" : input.getText().toString().trim());
-                Map<String, Object> definition = new HashMap<>();
-                definition.put("key", zone.key);
-                definition.put("name", zone.name);
-                definition.put("startRow", zone.startRow);
-                definition.put("endRow", zone.endRow);
-                zoneDefinitions.add(definition);
             }
-            tickets.put("mode", "seated");
-            tickets.put("zonePrices", zonePrices);
-            tickets.put("zoneDefinitions", zoneDefinitions);
-        } else {
-            tickets.put("mode", "standing");
-            tickets.put("price", textOf(R.id.generalPriceInput));
-            tickets.put("capacity", textOf(R.id.standingCapacityInput));
         }
-        event.put("tickets", tickets);
+        Map<String, Object> event = EventDraftFactory.create(
+                textOf(R.id.eventTitleInput), selectedCategoryText(),
+                isConcertCategory(selectedCategoryText()) ? performer : "",
+                textOf(R.id.eventDescriptionInput), textOf(R.id.eventDateInput),
+                textOf(R.id.eventTimeInput),
+                selectedEventImageUri == null ? null : selectedEventImageUri.toString(),
+                selectedVenue, user.getUid(), editingEventId == null,
+                adminSeatZones, zonePrices, textOf(R.id.generalPriceInput),
+                textOf(R.id.standingCapacityInput));
 
         if (editingEventId == null) {
-            event.put("saleStatus", "not_scheduled");
-            event.put("createdAt", FieldValue.serverTimestamp());
             firestore.collection("events")
                     .add(event)
                     .addOnSuccessListener(documentReference -> {
