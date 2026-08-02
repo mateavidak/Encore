@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
         android:allowBackup="true"
@@ -15,6 +16,35 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Evently">
+        <activity android:name=".notification.NotificationsActivity" android:exported="false" />
+        <activity android:name=".profile.SettingsActivity" android:exported="false" />
+        <activity android:name=".profile.EditProfileActivity" android:exported="false" />
+        <activity android:name=".profile.ProfileActivity" android:exported="false" />
+        <activity android:name=".security.SecurityHistoryActivity" android:exported="false" />
+        <activity android:name=".security.SecurityScanActivity" android:exported="false" />
+        <activity android:name=".security.SecurityEventDetailsActivity" android:exported="false" />
+        <activity android:name=".security.SecurityHomeActivity" android:exported="false" />
+        <activity android:name=".admin.CreateEventActivity" android:exported="false" />
+        <activity android:name=".admin.AdminEventDetailsActivity" android:exported="false" />
+        <activity android:name=".admin.AdminUserDetailsActivity" android:exported="false" />
+        <activity android:name=".admin.AdminUsersActivity" android:exported="false" />
+        <activity android:name=".admin.AdminTicketSalesActivity" android:exported="false" />
+        <activity android:name=".admin.AdminEventsActivity" android:exported="false" />
+        <activity android:name=".purchase.PaymentMethodsActivity" android:exported="false" />
+        <activity android:name=".purchase.PaymentActivity" android:exported="false" />
+        <activity android:name=".purchase.TicketPurchaseActivity" android:exported="false" />
+        <activity android:name=".purchase.SeatSelectionActivity" android:exported="false" />
+        <activity android:name=".user.TicketFullscreenActivity" android:exported="false" />
+        <activity android:name=".user.EventTicketsActivity" android:exported="false" />
+        <activity android:name=".user.UserTicketsActivity" android:exported="false" />
+        <activity android:name=".user.UserEventDetailsActivity" android:exported="false" />
+        <activity android:name=".user.UserFavoritesActivity" android:exported="false" />
+        <activity android:name=".user.UserEventsActivity" android:exported="false" />
+        <activity android:name=".home.AdminHomeActivity" android:exported="false" />
+        <activity android:name=".home.HomeActivity" android:exported="false" />
+        <activity android:name=".auth.ForgotPasswordActivity" android:exported="false" />
+        <activity android:name=".auth.RegisterActivity" android:exported="false" />
+        <activity android:name=".auth.LoginActivity" android:exported="false" />
         <service
             android:name=".EventlyMessagingService"
             android:exported="false">

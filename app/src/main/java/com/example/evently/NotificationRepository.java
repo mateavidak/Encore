@@ -9,7 +9,6 @@ import com.google.firebase.messaging.FirebaseMessaging;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Firestore contract shared by the UI, FCM receiver and future server automation. */
 public final class NotificationRepository {
     private NotificationRepository() {}
 

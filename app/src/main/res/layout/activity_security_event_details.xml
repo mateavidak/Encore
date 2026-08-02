@@ -23,12 +23,6 @@
             android:gravity="center" android:paddingHorizontal="12dp"
             android:textColor="@color/evently_purple" android:textSize="13sp"
             android:textStyle="bold" />
-        <TextView android:id="@+id/securityEventScanProgress" android:layout_width="wrap_content"
-            android:layout_height="28dp" android:layout_marginTop="7dp"
-            android:background="@drawable/profile_tier_badge_background"
-            android:gravity="center" android:paddingHorizontal="12dp"
-            android:textColor="@color/evently_purple" android:textSize="13sp"
-            android:textStyle="bold" />
     </LinearLayout>
     <ScrollView android:layout_width="0dp" android:layout_height="0dp"
         android:paddingHorizontal="20dp" android:paddingTop="12dp" android:paddingBottom="24dp"
