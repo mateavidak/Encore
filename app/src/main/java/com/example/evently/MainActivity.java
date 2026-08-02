@@ -3176,29 +3176,8 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showAdminUsersScreen() {
-        if (!(this instanceof AdminUsersActivity)) {
-            LegacyScreenNavigator.open(this, EventlyDestination.ADMIN_USERS, currentFirstName, "admin");
-            return;
-        }
-        setContentView(R.layout.activity_admin_users);
-        applySystemBarPadding(findViewById(R.id.adminUsersRoot));
-        findViewById(R.id.adminUsersNavDashboard).setOnClickListener(v ->
-                showAdminHomeScreen(currentFirstName));
-        findViewById(R.id.adminUsersNavEvents).setOnClickListener(v ->
-                showAdminEventsScreen("all"));
-        findViewById(R.id.adminUsersNavTickets).setOnClickListener(v -> showAdminTicketSalesScreen());
-        findViewById(R.id.adminUsersNavProfile).setOnClickListener(v -> showProfileScreen());
-        EditText search = findViewById(R.id.adminUsersSearch);
-        search.setText(adminUsersSearchTerm);
-        search.setSelection(search.length());
-        search.addTextChangedListener(new SimpleTextWatcher() {
-            @Override
-            public void afterTextChanged(Editable editable) {
-                adminUsersSearchTerm = editable.toString();
-                loadAdminUsers();
-            }
-        });
-        loadAdminUsers();
+        LegacyScreenNavigator.open(this, EventlyDestination.ADMIN_USERS,
+                currentFirstName, "admin");
     }
 
     private void loadAdminUsers() {
