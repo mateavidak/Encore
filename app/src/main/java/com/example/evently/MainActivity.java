@@ -3252,43 +3252,8 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showAdminUserDetails(String userId) {
-        if (!(this instanceof AdminUserDetailsActivity)) {
-            LegacyScreenNavigator.openAdminEntity(this, EventlyDestination.ADMIN_USER_DETAILS,
-                    userId, currentFirstName);
-            return;
-        }
-        setContentView(R.layout.activity_admin_user_details);
-        applySystemBarPadding(findViewById(R.id.adminUserDetailsRoot));
-        findViewById(R.id.adminUserDetailsBack).setOnClickListener(v -> showAdminUsersScreen());
-        firestore.collection("users").document(userId).get()
-                .addOnSuccessListener(user -> {
-                    if (!user.exists() || findViewById(R.id.adminUserDetailsName) == null) return;
-                    String firstName = safeString(user.getString("firstName"), "");
-                    String lastName = safeString(user.getString("lastName"), "");
-                    String name = (firstName + " " + lastName).trim();
-                    if (name.isEmpty()) name = "Korisnik";
-                    ((TextView) findViewById(R.id.adminUserDetailsName)).setText(name);
-                    ((TextView) findViewById(R.id.adminUserDetailsEmail)).setText(
-                            safeString(user.getString("email"), ""));
-                    ((TextView) findViewById(R.id.adminUserDetailsInitial)).setText(
-                            name.substring(0, 1).toUpperCase());
-                    com.google.firebase.Timestamp joined = user.getTimestamp("createdAt");
-                    String joinedText = joined == null ? "—" :
-                            new SimpleDateFormat("dd.MM.yyyy.", Locale.getDefault())
-                                    .format(joined.toDate());
-                    ((TextView) findViewById(R.id.adminUserDetailsJoined)).setText(
-                            getString(R.string.admin_user_joined, joinedText));
-                    String imageUri = user.getString("profileImageUri");
-                    if (imageUri != null && !imageUri.trim().isEmpty()) {
-                        ImageView image = findViewById(R.id.adminUserDetailsImage);
-                        image.setImageURI(Uri.parse(imageUri));
-                        image.setVisibility(View.VISIBLE);
-                        findViewById(R.id.adminUserDetailsInitial).setVisibility(View.GONE);
-                    }
-                    boolean blocked = Boolean.TRUE.equals(user.getBoolean("blocked"));
-                    bindAdminUserBlockButton(userId, blocked);
-                    loadAdminUserPurchaseStats(userId);
-                }).addOnFailureListener(this::showFriendlyError);
+        LegacyScreenNavigator.openAdminEntity(this, EventlyDestination.ADMIN_USER_DETAILS,
+                userId, currentFirstName);
     }
 
     private void loadAdminUserPurchaseStats(String userId) {
