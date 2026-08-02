@@ -699,10 +699,9 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showCreateEventScreen(String eventId) {
-        if (!(this instanceof CreateEventActivity)) {
-            LegacyScreenNavigator.openCreateEvent(this, eventId, currentFirstName);
-            return;
-        }
+        LegacyScreenNavigator.openCreateEvent(this, eventId, currentFirstName);
+        return;
+        /* Legacy implementation retained temporarily until the final MainActivity cleanup.
         setContentView(R.layout.activity_create_event);
         applySystemBarPadding(findViewById(R.id.createEventRoot));
         createEventStep = 0;
@@ -756,6 +755,7 @@ public class MainActivity extends EventlyBaseActivity {
             loadDraftForEdit(eventId, venueList, selectedVenueInfo);
         }
         showCreateEventStep();
+        */
     }
 
     private void setupEventImageUpload() {
