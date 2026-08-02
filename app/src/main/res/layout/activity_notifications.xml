@@ -2,7 +2,7 @@
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/notificationsRoot" android:layout_width="match_parent"
-    android:layout_height="match_parent" android:background="@color/white">
+    android:layout_height="match_parent" android:background="@color/encore_background">
 
     <LinearLayout android:id="@+id/notificationsHeader" android:layout_width="0dp"
         android:layout_height="112dp" android:gravity="bottom" android:orientation="horizontal"

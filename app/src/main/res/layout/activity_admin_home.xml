@@ -5,14 +5,14 @@
     android:id="@+id/adminHomeRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white"
+    android:background="@color/encore_surface"
     tools:context=".home.AdminHomeActivity">
 
     <LinearLayout
         android:id="@+id/adminHeader"
         android:layout_width="0dp"
         android:layout_height="128dp"
-        android:background="@color/white"
+        android:background="@color/encore_surface"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="24dp"

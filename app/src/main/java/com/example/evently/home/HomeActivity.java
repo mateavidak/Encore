@@ -30,6 +30,7 @@ public final class HomeActivity extends EventlyBaseActivity {
         avatar.setText(name.substring(0, 1).toUpperCase());
         avatar.setOnClickListener(v -> open(EventlyDestination.PROFILE));
         findViewById(R.id.navEvents).setOnClickListener(v -> open(EventlyDestination.EVENTS));
+        findViewById(R.id.homeSearch).setOnClickListener(v -> open(EventlyDestination.EVENTS));
         findViewById(R.id.navMyTickets).setOnClickListener(v -> open(EventlyDestination.TICKETS));
         findViewById(R.id.navFavorites).setOnClickListener(v -> open(EventlyDestination.FAVORITES));
         findViewById(R.id.navProfile).setOnClickListener(v -> open(EventlyDestination.PROFILE));

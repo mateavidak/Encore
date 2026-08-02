@@ -5,19 +5,19 @@
     android:id="@+id/homeRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white"
+    android:background="@color/encore_background"
     tools:context=".home.HomeActivity">
 
     <LinearLayout
         android:id="@+id/homeHeader"
         android:layout_width="0dp"
-        android:layout_height="128dp"
-        android:background="@color/white"
+        android:layout_height="92dp"
+        android:background="@color/encore_background"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingTop="34dp"
-        android:paddingStart="24dp"
-        android:paddingEnd="24dp"
+        android:paddingStart="22dp"
+        android:paddingTop="32dp"
+        android:paddingEnd="22dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
@@ -32,46 +32,39 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
-                android:text="@string/welcome_home"
+                android:text="@string/app_name"
                 android:textColor="@color/evently_purple"
-                android:textSize="17sp"
+                android:textSize="20sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/homeUserName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:alpha="1"
-                android:fontFamily="sans-serif-medium"
+                android:layout_marginTop="3dp"
                 android:includeFontPadding="false"
                 android:text="@string/app_name"
                 android:textColor="@color/evently_ink"
-                android:textSize="25sp"
-                android:textStyle="bold" />
+                android:textSize="15sp"
+                android:visibility="gone" />
         </LinearLayout>
 
         <FrameLayout
             android:id="@+id/homeNotificationButton"
             style="@style/EventlyNotificationBell">
-
-            <ImageView
-                style="@style/EventlyNotificationBellIcon" />
-
-            <TextView
-                android:id="@+id/homeNotificationBadge"
-                style="@style/EventlyNotificationBadge" />
+            <ImageView style="@style/EventlyNotificationBellIcon" />
+            <TextView android:id="@+id/homeNotificationBadge" style="@style/EventlyNotificationBadge" />
         </FrameLayout>
 
         <TextView
             android:id="@+id/profileAvatar"
-            android:layout_width="46dp"
-            android:layout_height="46dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
             android:background="@drawable/home_profile_avatar"
             android:gravity="center"
             android:text="@string/profile_placeholder"
             android:textColor="@android:color/white"
-            android:textSize="20sp"
+            android:textSize="18sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -79,125 +72,103 @@
         android:id="@+id/homeContentFrame"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:background="@drawable/home_middle_background"
+        android:background="@color/encore_background"
         app:layout_constraintBottom_toTopOf="@id/homeBottomNav"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/homeHeader">
 
-        <ImageView
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:contentDescription="@null"
-            android:scaleType="fitXY"
-            android:src="@drawable/home_top_wave" />
-
-        <ImageView
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:alpha="0.18"
-            android:contentDescription="@null"
-            android:scaleType="centerCrop"
-            android:src="@drawable/splash_swirl_lines" />
-
         <ScrollView
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingTop="36dp"
-            android:paddingBottom="26dp">
+            android:fillViewport="true"
+            android:paddingBottom="24dp">
 
             <LinearLayout
                 android:id="@+id/homeMainContent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp">
+                android:orientation="vertical">
 
                 <FrameLayout
-                    android:id="@+id/heroCard"
-                    android:layout_width="match_parent"
-                    android:layout_height="214dp"
-                    android:background="@drawable/home_hero_background"
-                    android:layout_marginStart="-4dp"
-                    android:layout_marginEnd="-4dp"
-                    android:padding="18dp">
+                    android:layout_width="390dp"
+                    android:layout_height="390dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="4dp">
+
+                    <View
+                        android:layout_width="362dp"
+                        android:layout_height="362dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/encore_vinyl_glow_ring" />
 
                     <ImageView
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:alpha="0.24"
-                        android:contentDescription="@null"
-                        android:scaleType="centerCrop"
-                        android:src="@drawable/splash_sparkles" />
+                        android:contentDescription="@string/app_name"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/encore_vinyl" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="bottom"
-                        android:orientation="vertical">
+                    <FrameLayout
+                        android:layout_width="116dp"
+                        android:layout_height="116dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/encore_record_label_ring">
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif-medium"
-                            android:text="@string/home_featured_title"
-                            android:textColor="@android:color/white"
-                            android:textSize="34sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="@string/home_featured_subtitle"
-                            android:textColor="#EDE2FF"
-                            android:textSize="17sp" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:text="@string/home_featured_date"
-                            android:textColor="#F7F1FE"
-                            android:textSize="13sp" />
-
-                        <TextView
-                            android:layout_width="128dp"
-                            android:layout_height="42dp"
-                            android:layout_marginTop="18dp"
-                            android:background="@drawable/login_button_background"
-                            android:gravity="center"
-                            android:text="@string/home_buy_ticket"
-                            android:textColor="@android:color/white"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
+                        <ImageView
+                            android:layout_width="66dp"
+                            android:layout_height="66dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@string/app_name"
+                            android:padding="7dp"
+                            android:src="@drawable/ic_encore_record_mark" />
+                    </FrameLayout>
                 </FrameLayout>
 
-            <LinearLayout
-                android:layout_width="match_parent"
+                <TextView
+                    android:id="@+id/homeSearch"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginStart="22dp"
+                    android:layout_marginTop="-58dp"
+                    android:layout_marginEnd="22dp"
+                    android:background="@drawable/admin_events_search_background"
+                    android:drawableStart="@drawable/ic_search"
+                    android:drawablePadding="10dp"
+                    android:clickable="true"
+                    android:elevation="8dp"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:paddingStart="17dp"
+                    android:paddingEnd="17dp"
+                    android:text="@string/user_events_search_hint"
+                    android:textColor="@color/evently_muted"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="24dp"
+                    android:layout_marginStart="22dp"
+                    android:layout_marginTop="26dp"
+                    android:layout_marginEnd="22dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
-
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/home_trending"
-                        android:textColor="@android:color/white"
-                        android:textSize="20sp"
+                        android:textColor="@color/evently_ink"
+                        android:textSize="19sp"
                         android:textStyle="bold" />
-
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/home_see_all"
-                        android:textColor="#F8F0FF"
-                        android:textSize="13sp" />
+                        android:textColor="@color/evently_purple"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
 
                 <HorizontalScrollView
@@ -205,21 +176,16 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:clipToPadding="false"
-                    android:paddingStart="0dp"
-                    android:paddingEnd="0dp"
                     android:overScrollMode="never"
+                    android:paddingStart="22dp"
+                    android:paddingEnd="14dp"
                     android:scrollbars="none">
-
-            <LinearLayout
-                android:layout_width="match_parent"
+                    <LinearLayout
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:weightSum="3">
-
+                        android:orientation="horizontal">
                         <include layout="@layout/item_event_coldplay" />
-
                         <include layout="@layout/item_event_weeknd" />
-
                         <include layout="@layout/item_event_exit" />
                     </LinearLayout>
                 </HorizontalScrollView>
@@ -227,30 +193,37 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="24dp"
+                    android:layout_marginStart="22dp"
+                    android:layout_marginTop="26dp"
+                    android:layout_marginEnd="22dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
-
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/home_for_you"
-                        android:textColor="@android:color/white"
-                        android:textSize="20sp"
+                        android:textColor="@color/evently_ink"
+                        android:textSize="19sp"
                         android:textStyle="bold" />
-
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/home_see_all"
-                        android:textColor="#F8F0FF"
-                        android:textSize="13sp" />
+                        android:textColor="@color/evently_purple"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
 
-                <include layout="@layout/item_home_list_lovefest" />
-
-                <include layout="@layout/item_home_list_halfmarathon" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="22dp"
+                    android:layout_marginEnd="22dp"
+                    android:orientation="vertical">
+                    <include layout="@layout/item_home_list_lovefest" />
+                    <include layout="@layout/item_home_list_halfmarathon" />
+                </LinearLayout>
             </LinearLayout>
         </ScrollView>
     </FrameLayout>
@@ -258,54 +231,45 @@
     <LinearLayout
         android:id="@+id/homeBottomNav"
         android:layout_width="0dp"
-        android:layout_height="108dp"
+        android:layout_height="@dimen/encore_bottom_nav_height"
+        android:layout_marginStart="@dimen/encore_bottom_nav_edge_offset"
+        android:layout_marginEnd="@dimen/encore_bottom_nav_edge_offset"
         android:background="@drawable/home_bottom_nav_background"
         android:gravity="center"
         android:orientation="horizontal"
-        android:paddingTop="8dp"
-        android:paddingBottom="32dp"
+        android:paddingStart="@dimen/encore_bottom_nav_horizontal_padding"
+        android:paddingEnd="@dimen/encore_bottom_nav_horizontal_padding"
+        android:paddingTop="@dimen/encore_bottom_nav_vertical_padding"
+        android:paddingBottom="@dimen/encore_bottom_nav_bottom_padding"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
-
         <include layout="@layout/item_nav_home" />
-
-        <include
-            android:id="@+id/navEvents"
-            layout="@layout/item_nav_search" />
-
-        <include
-            android:id="@+id/navMyTickets"
-            layout="@layout/item_nav_tickets" />
-
+        <include android:id="@+id/navEvents" layout="@layout/item_nav_search" />
+        <include android:id="@+id/navMyTickets" layout="@layout/item_nav_tickets" />
         <include android:id="@+id/navFavorites" layout="@layout/item_nav_favorites" />
-
-        <include
-            android:id="@+id/navProfile"
-            layout="@layout/item_nav_profile" />
+        <include android:id="@+id/navProfile" layout="@layout/item_nav_profile" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/securityHomeBottomNav"
         android:layout_width="0dp"
-        android:layout_height="108dp"
+        android:layout_height="@dimen/encore_bottom_nav_height"
+        android:layout_marginStart="@dimen/encore_bottom_nav_edge_offset"
+        android:layout_marginEnd="@dimen/encore_bottom_nav_edge_offset"
         android:background="@drawable/home_bottom_nav_background"
         android:gravity="center"
         android:orientation="horizontal"
-        android:paddingTop="8dp"
-        android:paddingBottom="32dp"
+        android:paddingStart="@dimen/encore_bottom_nav_horizontal_padding"
+        android:paddingEnd="@dimen/encore_bottom_nav_horizontal_padding"
+        android:paddingTop="@dimen/encore_bottom_nav_vertical_padding"
+        android:paddingBottom="@dimen/encore_bottom_nav_bottom_padding"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
-
         <include layout="@layout/item_nav_security_home_active" />
-        <include
-            android:id="@+id/securityHomeNavScan"
-            layout="@layout/item_nav_security_scan" />
-        <include
-            android:id="@+id/securityHomeNavProfile"
-            layout="@layout/item_nav_profile" />
+        <include android:id="@+id/securityHomeNavScan" layout="@layout/item_nav_security_scan" />
+        <include android:id="@+id/securityHomeNavProfile" layout="@layout/item_nav_profile" />
     </LinearLayout>
-
 </androidx.constraintlayout.widget.ConstraintLayout>

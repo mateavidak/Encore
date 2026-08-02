@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="EncoreText">
+        <item name="android:textColor">@color/encore_on_background</item>
+    </style>
+
+    <style name="EncoreText.Title" parent="EncoreText">
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="EncoreText.Secondary" parent="EncoreText">
+        <item name="android:textColor">@color/encore_on_surface_muted</item>
+    </style>
+
+    <style name="EncoreInput">
+        <item name="android:background">@drawable/create_event_input_background</item>
+        <item name="android:textColor">@color/encore_on_background</item>
+        <item name="android:textColorHint">@color/encore_on_surface_muted</item>
+    </style>
+
+    <style name="EncorePrimaryButtonText" parent="EncoreText.Title">
+        <item name="android:textColor">@color/encore_on_primary</item>
+        <item name="android:gravity">center</item>
+    </style>
+</resources>

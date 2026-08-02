@@ -5,7 +5,7 @@
     android:id="@+id/adminEventDetailsRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white"
+    android:background="@color/encore_surface"
     tools:context=".MainActivity">
 
     <ScrollView
@@ -236,7 +236,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="58dp"
                 android:layout_marginTop="14dp"
-                android:background="@color/white"
+                android:background="@color/encore_surface"
                 android:gravity="center"
                 android:orientation="horizontal"
                 android:paddingStart="18dp"

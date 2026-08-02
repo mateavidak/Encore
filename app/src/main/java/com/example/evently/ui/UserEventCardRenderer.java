@@ -5,40 +5,111 @@ import android.graphics.Typeface;
 import android.net.Uri;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
 import com.example.evently.R;
 
 public final class UserEventCardRenderer {
+    private static final int CARDS_PER_ROW = 3;
+
     private UserEventCardRenderer() {}
-    public static void add(Activity a, LinearLayout list, String eventId, String title,
+
+    public static void add(Activity activity, LinearLayout list, String eventId, String title,
                            String date, String time, String venue, String performer, String imageUri,
                            boolean favorite, Runnable open, java.util.function.Consumer<ImageView> toggle) {
-        int d = (int) a.getResources().getDisplayMetrics().density;
-        java.util.function.IntUnaryOperator dp = v -> Math.round(v * a.getResources().getDisplayMetrics().density);
-        LinearLayout card = new LinearLayout(a); LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1,-2);
-        cp.setMargins(0,0,0,dp.applyAsInt(14)); card.setLayoutParams(cp); card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL); card.setPadding(dp.applyAsInt(12),dp.applyAsInt(12),dp.applyAsInt(14),dp.applyAsInt(12));
-        card.setBackgroundResource(R.drawable.admin_event_card_background); card.setClickable(true); card.setFocusable(true);
-        card.setOnClickListener(v -> open.run());
-        ImageView image = new ImageView(a); LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp.applyAsInt(104),dp.applyAsInt(116));
-        ip.setMargins(0,0,dp.applyAsInt(14),0); image.setLayoutParams(ip); image.setBackgroundResource(R.drawable.admin_event_thumbnail_background);
-        image.setClipToOutline(true); image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        LinearLayout row = currentRow(activity, list);
+        int screenWidth = activity.getResources().getDisplayMetrics().widthPixels;
+        int cardWidth = (screenWidth - dp(activity, 40) - dp(activity, 20)) / CARDS_PER_ROW;
+
+        LinearLayout card = new LinearLayout(activity);
+        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(cardWidth, dp(activity, 244));
+        cardParams.setMargins(0, 0, dp(activity, 10), dp(activity, 16));
+        card.setLayoutParams(cardParams);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(activity, 8), dp(activity, 8), dp(activity, 8), dp(activity, 9));
+        card.setBackgroundResource(R.drawable.admin_event_card_background);
+        card.setClickable(true);
+        card.setFocusable(true);
+        card.setOnClickListener(view -> open.run());
+
+        FrameLayout artwork = new FrameLayout(activity);
+        artwork.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(activity, 132)));
+
+        ImageView image = new ImageView(activity);
+        image.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
+        image.setBackgroundResource(R.drawable.admin_event_thumbnail_background);
+        image.setClipToOutline(true);
+        image.setScaleType(ImageView.ScaleType.CENTER_CROP);
         if (imageUri != null && !imageUri.trim().isEmpty()) image.setImageURI(Uri.parse(imageUri));
-        else { image.setImageResource(R.drawable.create_event_tickets_illustration); int p=dp.applyAsInt(14); image.setPadding(p,p,p,p); }
-        LinearLayout content = new LinearLayout(a); content.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1f)); content.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout titleRow = new LinearLayout(a); titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView titleView = text(a,title,18,R.color.evently_ink,true); titleView.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1f));
-        titleView.setSingleLine(true); titleView.setEllipsize(TextUtils.TruncateAt.END);
-        ImageView heart = new ImageView(a); heart.setLayoutParams(new LinearLayout.LayoutParams(dp.applyAsInt(38),dp.applyAsInt(38)));
-        int hp=dp.applyAsInt(7); heart.setPadding(hp,hp,hp,hp); heart.setImageResource(favorite?R.drawable.ic_heart_filled:R.drawable.ic_heart);
-        heart.setContentDescription(a.getString(favorite?R.string.favorite_remove:R.string.favorite_add)); heart.setOnClickListener(v -> toggle.accept(heart));
-        titleRow.addView(titleView); titleRow.addView(heart); content.addView(titleRow);
-        if (performer != null && !performer.trim().isEmpty()) { TextView pv=text(a,performer,13,R.color.evently_purple,true); pv.setPadding(0,dp.applyAsInt(7),0,0); content.addView(pv); }
-        TextView dv=text(a,date+(time.isEmpty()?"":" • "+time),13,R.color.evently_muted,false); dv.setPadding(0,dp.applyAsInt(7),0,0); content.addView(dv);
-        TextView vv=text(a,venue,13,R.color.evently_muted,false); vv.setPadding(0,dp.applyAsInt(5),0,0); vv.setSingleLine(true); vv.setEllipsize(TextUtils.TruncateAt.END); content.addView(vv);
-        card.addView(image); card.addView(content); list.addView(card);
+        else {
+            image.setImageResource(R.drawable.create_event_tickets_illustration);
+            int padding = dp(activity, 18);
+            image.setPadding(padding, padding, padding, padding);
+        }
+
+        ImageView heart = new ImageView(activity);
+        FrameLayout.LayoutParams heartParams = new FrameLayout.LayoutParams(dp(activity, 34), dp(activity, 34), Gravity.TOP | Gravity.END);
+        heartParams.setMargins(0, dp(activity, 3), dp(activity, 3), 0);
+        heart.setLayoutParams(heartParams);
+        int heartPadding = dp(activity, 7);
+        heart.setPadding(heartPadding, heartPadding, heartPadding, heartPadding);
+        heart.setBackgroundResource(R.drawable.notification_bell_background);
+        heart.setImageResource(favorite ? R.drawable.ic_heart_filled : R.drawable.ic_heart);
+        heart.setContentDescription(activity.getString(favorite ? R.string.favorite_remove : R.string.favorite_add));
+        heart.setOnClickListener(view -> toggle.accept(heart));
+        artwork.addView(image);
+        artwork.addView(heart);
+        card.addView(artwork);
+
+        TextView titleView = text(activity, title, 14, R.color.evently_ink, true);
+        titleView.setSingleLine(true);
+        titleView.setEllipsize(TextUtils.TruncateAt.END);
+        titleView.setPadding(0, dp(activity, 9), 0, 0);
+        card.addView(titleView);
+
+        String artist = performer == null || performer.trim().isEmpty() ? venue : performer;
+        TextView performerView = text(activity, artist, 11, R.color.evently_muted, false);
+        performerView.setSingleLine(true);
+        performerView.setEllipsize(TextUtils.TruncateAt.END);
+        performerView.setPadding(0, dp(activity, 4), 0, 0);
+        card.addView(performerView);
+
+        TextView dateView = text(activity, date + (time.isEmpty() ? "" : " · " + time), 10, R.color.evently_muted, false);
+        dateView.setSingleLine(true);
+        dateView.setEllipsize(TextUtils.TruncateAt.END);
+        dateView.setPadding(0, dp(activity, 5), 0, 0);
+        card.addView(dateView);
+        row.addView(card);
     }
-    private static TextView text(Activity a,String value,int size,int color,boolean bold){TextView v=new TextView(a);v.setText(value);v.setTextSize(size);v.setTextColor(a.getColor(color));if(bold)v.setTypeface(null,Typeface.BOLD);return v;}
+
+    private static LinearLayout currentRow(Activity activity, LinearLayout list) {
+        if (list.getChildCount() > 0) {
+            View last = list.getChildAt(list.getChildCount() - 1);
+            if (last instanceof LinearLayout && "encore_event_row".equals(last.getTag())
+                    && ((LinearLayout) last).getChildCount() < CARDS_PER_ROW) return (LinearLayout) last;
+        }
+        LinearLayout row = new LinearLayout(activity);
+        row.setTag("encore_event_row");
+        row.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        list.addView(row);
+        return row;
+    }
+
+    private static TextView text(Activity activity, String value, int size, int color, boolean bold) {
+        TextView view = new TextView(activity);
+        view.setText(value);
+        view.setTextSize(size);
+        view.setTextColor(activity.getColor(color));
+        if (bold) view.setTypeface(null, Typeface.BOLD);
+        return view;
+    }
+
+    private static int dp(Activity activity, int value) {
+        return Math.round(value * activity.getResources().getDisplayMetrics().density);
+    }
 }

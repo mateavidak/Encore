@@ -11,6 +11,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.example.evently.R;
 
 public abstract class EventlyBaseActivity extends AppCompatActivity {
     protected static final String EVENTLY_PREFERENCES = "evently_prefs";
@@ -29,9 +30,28 @@ public abstract class EventlyBaseActivity extends AppCompatActivity {
     protected final void applySystemBarPadding(View rootView) {
         ViewCompat.setOnApplyWindowInsetsListener(rootView, (view, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            boolean persistentNavigation = hasPersistentBottomNavigation(view.getId());
+            view.setPadding(persistentNavigation ? 0 : bars.left, bars.top,
+                    persistentNavigation ? 0 : bars.right,
+                    persistentNavigation ? 0 : bars.bottom);
             return insets;
         });
+    }
+
+    private boolean hasPersistentBottomNavigation(int rootId) {
+        return rootId == R.id.profileRoot
+                || rootId == R.id.userEventsRoot
+                || rootId == R.id.userFavoritesRoot
+                || rootId == R.id.userTicketsRoot
+                || rootId == R.id.userEventDetailsRoot
+                || rootId == R.id.adminEventsRoot
+                || rootId == R.id.adminEventDetailsRoot
+                || rootId == R.id.adminTicketSalesRoot
+                || rootId == R.id.adminUsersRoot
+                || rootId == R.id.createEventRoot
+                || rootId == R.id.securityScanRoot
+                || rootId == R.id.securityHistoryRoot
+                || rootId == R.id.securityEventDetailsRoot;
     }
 
     protected final int dp(int value) {
