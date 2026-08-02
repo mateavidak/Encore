@@ -28,7 +28,7 @@ public class EventlyMessagingService extends FirebaseMessagingService {
     @Override
     public void onMessageReceived(RemoteMessage message) {
         String title = value(message, "title", "Encore");
-        String body = value(message, "body", "Imate novo obaveštenje.");
+        String body = value(message, "body", getString(R.string.notification_default_body));
         String type = value(message, "type", "general");
         String eventId = value(message, "eventId", "");
         String uid = FirebaseAuth.getInstance().getUid();
@@ -51,7 +51,7 @@ public class EventlyMessagingService extends FirebaseMessagingService {
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(new NotificationChannel(CHANNEL_ID,
-                    "Encore obaveštenja", NotificationManager.IMPORTANCE_HIGH));
+                    getString(R.string.notification_channel_name), NotificationManager.IMPORTANCE_HIGH));
         }
         Intent intent = new Intent(this, NotificationsActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);

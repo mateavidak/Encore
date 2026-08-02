@@ -59,15 +59,15 @@ public final class UserEventDetailsActivity extends EventlyBaseActivity {
     private void bindEvent(DocumentSnapshot event){
         if(!event.exists()||!EventAvailability.isVisibleForPurchase(event)){open(EventlyDestination.EVENTS);finish();return;}
         bindImage(findViewById(R.id.userDetailsHero),event.getString("imageUri"));
-        String title=safeString(event.getString("title"),"Događaj");
-        String date=safeString(event.getString("date"),"Datum nije dodat"); String time=safeString(event.getString("time"),"");
-        String venue=safeString(event.getString("venueName"),"Lokacija nije dodata"); String city=safeString(event.getString("venueCity"),"");
+        String title=safeString(event.getString("title"),getString(R.string.generic_event));
+        String date=safeString(event.getString("date"),getString(R.string.missing_event_date)); String time=safeString(event.getString("time"),"");
+        String venue=safeString(event.getString("venueName"),getString(R.string.missing_event_location)); String city=safeString(event.getString("venueCity"),"");
         ((TextView)findViewById(R.id.userDetailsTitle)).setText(title);
         TextView performer=findViewById(R.id.userDetailsPerformer);String performerValue=event.getString("performer");
         if(performerValue!=null&&!performerValue.trim().isEmpty()){performer.setText(getString(R.string.event_performer_value,performerValue));performer.setVisibility(View.VISIBLE);}
         ((TextView)findViewById(R.id.userDetailsDate)).setText(getString(R.string.event_date_value,date+(time.isEmpty()?"":", "+time)));
         ((TextView)findViewById(R.id.userDetailsVenue)).setText(getString(R.string.event_location_value,venue+(city.isEmpty()?"":", "+city)));
-        ((TextView)findViewById(R.id.userDetailsDescription)).setText(safeString(event.getString("description"),"Opis događaja nije dodat."));
+        ((TextView)findViewById(R.id.userDetailsDescription)).setText(safeString(event.getString("description"),getString(R.string.missing_event_description)));
         Object tickets=event.get("tickets"); renderPrices(tickets);
         setupPurchase(title,date,time,venue,tickets,readInt(event.get("soldTickets")),readInt(event.get("venueCapacity")),event.get("occupiedSeats"));
         loadOwnedTickets();
@@ -88,7 +88,7 @@ public final class UserEventDetailsActivity extends EventlyBaseActivity {
     private void addPrice(LinearLayout list,String title,String value){LinearLayout row=new LinearLayout(this);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,0,0,dp(9));row.setLayoutParams(p);row.setBackgroundResource(R.drawable.admin_event_card_background);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(16),dp(14),dp(16),dp(14));TextView left=text(title,R.color.evently_ink);left.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));row.addView(left);row.addView(text(value,R.color.evently_purple));list.addView(row);}
     private TextView text(String value,int color){TextView view=new TextView(this);view.setText(value);view.setTextSize(14);view.setTextColor(getColor(color));view.setTypeface(null,android.graphics.Typeface.BOLD);return view;}
     private void loadOwnedTickets(){if(auth.getUid()==null)return;firestore.collection("tickets").whereEqualTo("userId",auth.getUid()).get().addOnSuccessListener(s->{int count=0;for(DocumentSnapshot ticket:s.getDocuments())if(eventId.equals(ticket.getString("eventId")))count+=Math.max(1,readInt(ticket.get("quantity")));if(count>0)showOwned(count);});}
-    private void showOwned(int count){TextView message=findViewById(R.id.userOwnedTicketsMessage);String value=getString(R.string.user_event_owned_tickets,count);int start=value.lastIndexOf("ovde");SpannableString text=new SpannableString(value);if(start>=0)text.setSpan(new ClickableSpan(){public void onClick(View widget){open(EventlyDestination.TICKETS);}},start,start+4,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);message.setText(text);message.setMovementMethod(LinkMovementMethod.getInstance());message.setHighlightColor(Color.TRANSPARENT);message.setVisibility(View.VISIBLE);}
+    private void showOwned(int count){TextView message=findViewById(R.id.userOwnedTicketsMessage);String link=getString(R.string.user_event_owned_tickets_link);String value=getString(R.string.user_event_owned_tickets,count,link);int start=value.lastIndexOf(link);SpannableString text=new SpannableString(value);if(start>=0)text.setSpan(new ClickableSpan(){public void onClick(View widget){open(EventlyDestination.TICKETS);}},start,start+link.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);message.setText(text);message.setMovementMethod(LinkMovementMethod.getInstance());message.setHighlightColor(Color.TRANSPARENT);message.setVisibility(View.VISIBLE);}
     private int readInt(Object value){if(value instanceof Number)return ((Number)value).intValue();try{return Integer.parseInt(clean(value));}catch(Exception e){return 0;}}
     private double parsePrice(Object value){String v=clean(value).replace("RSD","").replace("rsd","").replace(" ","");if(v.contains(","))v=v.replace(".","").replace(",",".");try{return Double.parseDouble(v);}catch(Exception e){return 0;}}
     private String priceText(Object... values){for(Object value:values){String v=clean(value);if(!v.isEmpty()){double amount=parsePrice(v);NumberFormat f=NumberFormat.getNumberInstance(new Locale("sr","RS"));f.setMaximumFractionDigits(2);return f.format(amount)+" RSD";}}return getString(R.string.ticket_price_missing);}

@@ -67,7 +67,7 @@ public final class SecurityHistoryActivity extends EventlyBaseActivity {
         params.setMargins(0, 0, 0, dp(15)); card.setLayoutParams(params);
         card.setOrientation(LinearLayout.VERTICAL); card.setPadding(dp(18), dp(17), dp(18), dp(17));
         card.setBackgroundResource(R.drawable.admin_event_card_background);
-        card.addView(text(safeString(scans.get(0).getString("eventTitle"), "Događaj"),
+        card.addView(text(safeString(scans.get(0).getString("eventTitle"), getString(R.string.generic_event)),
                 19, R.color.evently_ink, true));
         TextView count = text(getString(R.string.security_history_event_count, scans.size()),
                 13, R.color.evently_purple, true);
