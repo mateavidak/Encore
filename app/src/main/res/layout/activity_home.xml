@@ -92,6 +92,7 @@
                 android:orientation="vertical">
 
                 <FrameLayout
+                    android:id="@+id/homeVinyl"
                     android:layout_width="390dp"
                     android:layout_height="390dp"
                     android:layout_gravity="center_horizontal"
@@ -163,6 +164,7 @@
                         android:textSize="19sp"
                         android:textStyle="bold" />
                     <TextView
+                        android:id="@+id/homeTrendingSeeAll"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/home_see_all"
@@ -171,24 +173,14 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <HorizontalScrollView
+                <LinearLayout
+                    android:id="@+id/homeTrendingList"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="22dp"
                     android:layout_marginTop="12dp"
-                    android:clipToPadding="false"
-                    android:overScrollMode="never"
-                    android:paddingStart="22dp"
-                    android:paddingEnd="14dp"
-                    android:scrollbars="none">
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-                        <include layout="@layout/item_event_coldplay" />
-                        <include layout="@layout/item_event_weeknd" />
-                        <include layout="@layout/item_event_exit" />
-                    </LinearLayout>
-                </HorizontalScrollView>
+                    android:layout_marginEnd="22dp"
+                    android:orientation="vertical" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -207,6 +199,7 @@
                         android:textSize="19sp"
                         android:textStyle="bold" />
                     <TextView
+                        android:id="@+id/homeForYouSeeAll"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/home_see_all"
@@ -216,19 +209,19 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/homeForYouList"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="22dp"
+                    android:layout_marginTop="12dp"
                     android:layout_marginEnd="22dp"
-                    android:orientation="vertical">
-                    <include layout="@layout/item_home_list_lovefest" />
-                    <include layout="@layout/item_home_list_halfmarathon" />
-                </LinearLayout>
+                    android:orientation="vertical" />
             </LinearLayout>
         </ScrollView>
     </FrameLayout>
 
     <LinearLayout
+        style="@style/EncoreBottomNavigation"
         android:id="@+id/homeBottomNav"
         android:layout_width="0dp"
         android:layout_height="@dimen/encore_bottom_nav_height"
@@ -252,6 +245,7 @@
     </LinearLayout>
 
     <LinearLayout
+        style="@style/EncoreBottomNavigation"
         android:id="@+id/securityHomeBottomNav"
         android:layout_width="0dp"
         android:layout_height="@dimen/encore_bottom_nav_height"

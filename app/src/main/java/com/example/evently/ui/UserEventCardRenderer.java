@@ -51,18 +51,20 @@ public final class UserEventCardRenderer {
             image.setPadding(padding, padding, padding, padding);
         }
 
-        ImageView heart = new ImageView(activity);
-        FrameLayout.LayoutParams heartParams = new FrameLayout.LayoutParams(dp(activity, 34), dp(activity, 34), Gravity.TOP | Gravity.END);
-        heartParams.setMargins(0, dp(activity, 3), dp(activity, 3), 0);
-        heart.setLayoutParams(heartParams);
-        int heartPadding = dp(activity, 7);
-        heart.setPadding(heartPadding, heartPadding, heartPadding, heartPadding);
-        heart.setBackgroundResource(R.drawable.notification_bell_background);
-        heart.setImageResource(favorite ? R.drawable.ic_heart_filled : R.drawable.ic_heart);
-        heart.setContentDescription(activity.getString(favorite ? R.string.favorite_remove : R.string.favorite_add));
-        heart.setOnClickListener(view -> toggle.accept(heart));
         artwork.addView(image);
-        artwork.addView(heart);
+        if (toggle != null) {
+            ImageView heart = new ImageView(activity);
+            FrameLayout.LayoutParams heartParams = new FrameLayout.LayoutParams(dp(activity, 34), dp(activity, 34), Gravity.TOP | Gravity.END);
+            heartParams.setMargins(0, dp(activity, 3), dp(activity, 3), 0);
+            heart.setLayoutParams(heartParams);
+            int heartPadding = dp(activity, 7);
+            heart.setPadding(heartPadding, heartPadding, heartPadding, heartPadding);
+            heart.setBackgroundResource(R.drawable.notification_bell_background);
+            heart.setImageResource(favorite ? R.drawable.ic_heart_filled : R.drawable.ic_heart);
+            heart.setContentDescription(activity.getString(favorite ? R.string.favorite_remove : R.string.favorite_add));
+            heart.setOnClickListener(view -> toggle.accept(heart));
+            artwork.addView(heart);
+        }
         card.addView(artwork);
 
         TextView titleView = text(activity, title, 14, R.color.evently_ink, true);
@@ -84,6 +86,28 @@ public final class UserEventCardRenderer {
         dateView.setPadding(0, dp(activity, 5), 0, 0);
         card.addView(dateView);
         row.addView(card);
+    }
+
+    public static void addAdmin(Activity activity, LinearLayout list, String eventId, String title,
+                                String date, String time, String venue, String performer, String imageUri,
+                                String status, int statusColor, int statusBackground, Runnable open) {
+        add(activity, list, eventId, title, date, time, venue, performer, imageUri, false, open, null);
+        View rowView = list.getChildAt(list.getChildCount() - 1);
+        if (!(rowView instanceof LinearLayout)) return;
+        LinearLayout row = (LinearLayout) rowView;
+        View cardView = row.getChildAt(row.getChildCount() - 1);
+        if (!(cardView instanceof LinearLayout)) return;
+        View artworkView = ((LinearLayout) cardView).getChildAt(0);
+        if (!(artworkView instanceof FrameLayout)) return;
+        TextView badge = text(activity, status, 9, R.color.evently_ink, true);
+        FrameLayout.LayoutParams badgeParams = new FrameLayout.LayoutParams(-2, dp(activity, 28), Gravity.TOP | Gravity.END);
+        badgeParams.setMargins(0, dp(activity, 4), dp(activity, 4), 0);
+        badge.setLayoutParams(badgeParams);
+        badge.setGravity(Gravity.CENTER);
+        badge.setPadding(dp(activity, 8), 0, dp(activity, 8), 0);
+        badge.setTextColor(statusColor);
+        badge.setBackgroundResource(statusBackground);
+        ((FrameLayout) artworkView).addView(badge);
     }
 
     private static LinearLayout currentRow(Activity activity, LinearLayout list) {

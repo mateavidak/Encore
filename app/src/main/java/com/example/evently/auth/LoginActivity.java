@@ -1,5 +1,6 @@
 package com.example.evently.auth;
 
+import android.animation.ObjectAnimator;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -11,17 +12,20 @@ import com.example.evently.home.AdminHomeActivity;
 import com.example.evently.home.HomeActivity;
 import com.example.evently.R;
 import com.example.evently.navigation.EventlyDestination;
+import com.example.evently.ui.VinylAnimator;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseUser;
 
 public final class LoginActivity extends AuthActivity {
     private static final String KEY_REMEMBER_ME = "remember_me";
+    private ObjectAnimator vinylAnimator;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_login);
         applySystemBarPadding(findViewById(R.id.loginRoot));
+        vinylAnimator = VinylAnimator.start(findViewById(R.id.loginIcon));
         EditText email = findViewById(R.id.emailInput), password = findViewById(R.id.passwordInput);
         TextInputLayout emailLayout = findViewById(R.id.emailLayout), passwordLayout = findViewById(R.id.passwordLayout);
         View rememberRow = findViewById(R.id.rememberMeRow);
@@ -61,4 +65,9 @@ public final class LoginActivity extends AuthActivity {
     }
 
     private void reset(MaterialButton button) { button.setEnabled(true); button.setText(R.string.login_button); }
+
+    @Override protected void onDestroy() {
+        if (vinylAnimator != null) vinylAnimator.cancel();
+        super.onDestroy();
+    }
 }

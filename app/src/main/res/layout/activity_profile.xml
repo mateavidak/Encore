@@ -591,6 +591,7 @@
     </ScrollView>
 
     <LinearLayout
+        style="@style/EncoreBottomNavigation"
         android:id="@+id/profileBottomNav"
         android:layout_width="0dp"
         android:layout_height="@dimen/encore_bottom_nav_height"
@@ -623,6 +624,7 @@
     </LinearLayout>
 
     <LinearLayout
+        style="@style/EncoreBottomNavigation"
         android:id="@+id/adminProfileBottomNav"
         android:layout_width="0dp"
         android:layout_height="@dimen/encore_bottom_nav_height"
@@ -652,6 +654,7 @@
     </LinearLayout>
 
     <LinearLayout
+        style="@style/EncoreBottomNavigation"
         android:id="@+id/securityProfileBottomNav"
         android:layout_width="0dp"
         android:layout_height="@dimen/encore_bottom_nav_height"

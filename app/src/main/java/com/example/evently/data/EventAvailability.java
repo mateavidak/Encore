@@ -23,7 +23,7 @@ public final class EventAvailability {
     public static Date parseDate(String date, String time) {
         if (date == null) return null;
         String value = date.trim() + " " + (time == null || time.trim().isEmpty() ? "00:00" : time.trim());
-        for (String pattern : new String[]{"dd/MM/yyyy HH:mm", "dd.MM.yyyy HH:mm", "yyyy-MM-dd HH:mm"})
+        for (String pattern : new String[]{"dd/MM/yyyy HH:mm", "dd.MM.yyyy. HH:mm", "dd.MM.yyyy HH:mm", "yyyy-MM-dd HH:mm"})
             try { return new SimpleDateFormat(pattern, Locale.US).parse(value); } catch (Exception ignored) {}
         return null;
     }

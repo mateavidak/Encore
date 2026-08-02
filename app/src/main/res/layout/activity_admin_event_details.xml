@@ -393,14 +393,15 @@
     </ScrollView>
 
     <LinearLayout
+        style="@style/EncoreBottomNavigation"
         android:id="@+id/adminEventDetailsBottomNav"
         android:layout_width="0dp"
-        android:layout_height="108dp"
+        android:layout_height="@dimen/encore_bottom_nav_height"
         android:background="@drawable/home_bottom_nav_background"
         android:gravity="center"
         android:orientation="horizontal"
-        android:paddingTop="8dp"
-        android:paddingBottom="32dp"
+        android:paddingTop="@dimen/encore_bottom_nav_vertical_padding"
+        android:paddingBottom="@dimen/encore_bottom_nav_bottom_padding"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">

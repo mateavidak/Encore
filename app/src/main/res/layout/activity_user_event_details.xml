@@ -63,6 +63,7 @@
     </ScrollView>
 
     <LinearLayout
+        style="@style/EncoreBottomNavigation"
         android:id="@+id/userDetailsBottomNav"
         android:layout_width="0dp"
         android:layout_height="@dimen/encore_bottom_nav_height"
