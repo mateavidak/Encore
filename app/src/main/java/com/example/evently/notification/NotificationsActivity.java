@@ -82,7 +82,7 @@ public final class NotificationsActivity extends EventlyBaseActivity {
             card.setPadding(dp(17), dp(15), dp(17), dp(15));
             card.setBackgroundResource(read ? R.drawable.notification_card_background
                     : R.drawable.notification_card_unread_background);
-            TextView title = text(safeString(item.getString("title"), "Evently"), 16,
+            TextView title = text(safeString(item.getString("title"), "Encore"), 16,
                     R.color.evently_ink, true);
             TextView body = text(safeString(item.getString("body"), ""), 14,
                     R.color.evently_muted, false);

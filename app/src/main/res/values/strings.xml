@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Evently</string>
+    <string name="app_name">Encore</string>
     <string name="splash_tagline">Your ticket to unforgettable events</string>
     <string name="login_title">Dobrodošao nazad!</string>
     <string name="login_subtitle">Prijavi se da nastaviš</string>
@@ -411,7 +411,7 @@
     <string name="security_scan_again">Skeniraj sledeću kartu</string>
     <string name="security_scan_success">Uspešno očitano</string>
     <string name="security_scan_failed">Neuspešno skeniranje</string>
-    <string name="security_scan_invalid">QR kod nije važeća Evently karta.</string>
+    <string name="security_scan_invalid">QR kod nije važeća Encore karta.</string>
     <string name="security_scan_used">Ova karta je već očitana.</string>
     <string name="security_scan_inactive">Karta nije aktivna.</string>
     <string name="security_scan_not_found">Karta ne postoji.</string>

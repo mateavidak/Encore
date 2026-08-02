@@ -45,7 +45,7 @@ public final class UserEventsActivity extends EventlyBaseActivity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        name = safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME), "Evently");
+        name = safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME), "Encore");
         render();
     }
 

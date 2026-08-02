@@ -45,7 +45,7 @@
                 android:alpha="1"
                 android:fontFamily="sans-serif-medium"
                 android:includeFontPadding="false"
-                android:text="Evently"
+                android:text="@string/app_name"
                 android:textColor="@color/evently_ink"
                 android:textSize="25sp"
                 android:textStyle="bold" />

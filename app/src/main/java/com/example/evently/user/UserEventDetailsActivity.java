@@ -41,7 +41,7 @@ public final class UserEventDetailsActivity extends EventlyBaseActivity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        name=safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME),"Evently");
+        name=safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME),"Encore");
         eventId=getIntent().getStringExtra(EventlyDestination.EXTRA_EVENT_ID);
         if(eventId==null||eventId.trim().isEmpty()){finish();return;}
         setContentView(R.layout.activity_user_event_details);

@@ -21,7 +21,7 @@ public final class AdminHomeActivity extends EventlyBaseActivity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state); setContentView(R.layout.activity_admin_home);
-        name = safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME), "Evently");
+        name = safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME), "Encore");
         prepareDeviceNotifications();
         ((TextView) findViewById(R.id.adminUserName)).setText(name);
         TextView avatar = findViewById(R.id.adminProfileAvatar);

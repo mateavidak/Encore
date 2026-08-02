@@ -25,7 +25,7 @@ public final class SecurityHistoryActivity extends EventlyBaseActivity {
         super.onCreate(state);
         setContentView(R.layout.activity_security_history);
         applySystemBarPadding(findViewById(R.id.securityHistoryRoot));
-        name = safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME), "Evently");
+        name = safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME), "Encore");
         findViewById(R.id.securityHistoryBack).setOnClickListener(v -> finish());
         findViewById(R.id.securityHistoryNavHome).setOnClickListener(v -> open(EventlyDestination.SECURITY_HOME));
         findViewById(R.id.securityHistoryNavScan).setOnClickListener(v -> open(EventlyDestination.SECURITY_SCAN));

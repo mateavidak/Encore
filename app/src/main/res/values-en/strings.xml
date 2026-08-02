@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Evently</string>
+    <string name="app_name">Encore</string>
     <string name="splash_tagline">Your ticket to unforgettable events</string>
     <string name="login_title">Welcome back!</string>
     <string name="login_subtitle">Sign in to continue</string>

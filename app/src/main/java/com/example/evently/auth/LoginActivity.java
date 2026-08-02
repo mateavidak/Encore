@@ -51,7 +51,7 @@ public final class LoginActivity extends AuthActivity {
             }
             preferences.edit().putBoolean(KEY_REMEMBER_ME, remember).apply();
             String role = safeString(profile.getString("role"), "user");
-            String name = safeString(profile.getString("firstName"), "Evently");
+            String name = safeString(profile.getString("firstName"), "Encore");
             Intent intent = new Intent(this, "admin".equals(role) ? AdminHomeActivity.class : HomeActivity.class)
                     .putExtra(EventlyDestination.EXTRA_USER_ROLE, role)
                     .putExtra(EventlyDestination.EXTRA_USER_NAME, name)

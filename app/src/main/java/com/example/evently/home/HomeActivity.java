@@ -17,7 +17,7 @@ public final class HomeActivity extends EventlyBaseActivity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        name = safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME), "Evently");
+        name = safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME), "Encore");
         role = safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_ROLE), "user");
         prepareDeviceNotifications();
         if ("security".equals(role)) {

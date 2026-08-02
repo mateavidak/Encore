@@ -58,7 +58,7 @@ public final class MainActivity extends EventlyBaseActivity {
                         openLogin();
                         return;
                     }
-                    String name = safeString(profile.getString("firstName"), "Evently");
+                    String name = safeString(profile.getString("firstName"), "Encore");
                     String role = safeString(profile.getString("role"), "user");
                     if (!"admin".equals(role) && !"security".equals(role)) role = "user";
                     Class<?> target = "admin".equals(role) ? AdminHomeActivity.class
@@ -66,7 +66,7 @@ public final class MainActivity extends EventlyBaseActivity {
                             : HomeActivity.class;
                     open(target, name, role);
                 })
-                .addOnFailureListener(error -> open(HomeActivity.class, "Evently", "user"));
+                .addOnFailureListener(error -> open(HomeActivity.class, "Encore", "user"));
     }
 
     private void openLogin() {
