@@ -28,7 +28,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Complete QR validation and Firestore scan transaction, independent from MainActivity. */
 public final class SecurityScanActivity extends EventlyBaseActivity {
     private ActivityResultLauncher<ScanOptions> scanner;
     private String name;

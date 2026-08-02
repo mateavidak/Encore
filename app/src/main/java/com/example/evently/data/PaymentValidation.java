@@ -2,7 +2,6 @@ package com.example.evently.data;
 
 import java.util.Calendar;
 
-/** Shared validation and normalization for card forms. */
 public final class PaymentValidation {
     private PaymentValidation() {}
     public static boolean validHolder(String value){return value!=null&&value.trim().replaceAll("\\s+"," ").matches("\\p{L}+(?:[ '-]\\p{L}+)+");}

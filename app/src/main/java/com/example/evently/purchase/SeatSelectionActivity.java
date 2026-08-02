@@ -22,7 +22,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/** Interactive venue and seat selection, independent from MainActivity. */
 public final class SeatSelectionActivity extends EventlyBaseActivity {
     private PurchasePayload payload;
     private String name,role;

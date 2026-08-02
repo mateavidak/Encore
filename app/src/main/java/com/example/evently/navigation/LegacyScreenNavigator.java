@@ -2,7 +2,6 @@ package com.example.evently.navigation;
 
 import android.app.Activity;
 import android.content.Intent;
-import com.example.evently.MainActivity;
 import com.example.evently.user.UserEventsActivity;
 import com.example.evently.user.UserFavoritesActivity;
 import com.example.evently.user.UserEventDetailsActivity;
@@ -31,11 +30,10 @@ import com.example.evently.profile.SettingsActivity;
 import com.example.evently.notification.NotificationsActivity;
 import com.example.evently.model.SecurityEventPayload;
 
-/** Temporary bridge removed as each remaining feature receives its own Activity. */
 public final class LegacyScreenNavigator {
     private LegacyScreenNavigator() {}
     public static void open(Activity source, String screen, String name, String role) {
-        Class<?> destination = MainActivity.class;
+        Class<?> destination;
         if (EventlyDestination.EVENTS.equals(screen)) destination = UserEventsActivity.class;
         else if (EventlyDestination.FAVORITES.equals(screen)) destination = UserFavoritesActivity.class;
         else if (EventlyDestination.TICKETS.equals(screen)) destination = UserTicketsActivity.class;
@@ -50,6 +48,8 @@ public final class LegacyScreenNavigator {
         else if (EventlyDestination.PROFILE.equals(screen)) destination = ProfileActivity.class;
         else if (EventlyDestination.EDIT_PROFILE.equals(screen)) destination = EditProfileActivity.class;
         else if (EventlyDestination.SETTINGS.equals(screen)) destination = SettingsActivity.class;
+        else if (EventlyDestination.NOTIFICATIONS.equals(screen)) destination = NotificationsActivity.class;
+        else throw new IllegalArgumentException("Unsupported destination: " + screen);
         source.startActivity(new Intent(source, destination)
                 .putExtra(EventlyDestination.EXTRA_SCREEN, screen)
                 .putExtra(EventlyDestination.EXTRA_USER_NAME, name)

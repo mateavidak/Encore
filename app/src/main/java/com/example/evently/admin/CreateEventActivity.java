@@ -34,7 +34,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Multi-step event creation and draft editing flow. */
 public final class CreateEventActivity extends EventlyBaseActivity {
     private final List<VenueOption> venues=new ArrayList<>();
     private final Map<String,EditText> priceInputs=new LinkedHashMap<>();

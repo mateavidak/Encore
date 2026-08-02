@@ -349,15 +349,6 @@
                         android:visibility="gone" />
 
                     <TextView
-                        android:id="@+id/detailsPerformerRowValue"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:textColor="@color/evently_ink"
-                        android:textSize="14sp"
-                        android:visibility="gone" />
-
-                    <TextView
                         android:id="@+id/detailsVenueTypeRowValue"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

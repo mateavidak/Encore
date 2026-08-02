@@ -4,7 +4,6 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Immutable-enough navigation data for the ticket purchase flow. */
 public final class PurchasePayload implements Serializable {
     private static final long serialVersionUID = 1L;
     public String mode, eventId, title, date, time, venue;

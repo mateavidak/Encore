@@ -18,7 +18,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** Saved card listing, creation and deletion, independent from MainActivity. */
 public final class PaymentMethodsActivity extends EventlyBaseActivity {
     @Override protected void onCreate(Bundle state){super.onCreate(state);setContentView(R.layout.activity_payment_methods);applySystemBarPadding(findViewById(R.id.paymentMethodsRoot));findViewById(R.id.paymentMethodsBack).setOnClickListener(v->finish());findViewById(R.id.paymentMethodsAdd).setOnClickListener(v->showAddDialog());loadMethods();}
     private void loadMethods(){LinearLayout list=findViewById(R.id.paymentMethodsList);if(auth.getUid()==null){addEmpty(list);return;}firestore.collection("paymentMethods").whereEqualTo("userId",auth.getUid()).get().addOnSuccessListener(snapshot->{list.removeAllViews();if(snapshot.isEmpty()){addEmpty(list);return;}for(com.google.firebase.firestore.DocumentSnapshot document:snapshot.getDocuments())addCard(list,new SavedPaymentMethod(document.getId(),safeString(document.getString("cardholder"),""),safeString(document.getString("last4"),""),safeString(document.getString("expiry"),"")));}).addOnFailureListener(e->showError());}

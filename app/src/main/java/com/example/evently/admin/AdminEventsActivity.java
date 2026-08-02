@@ -30,7 +30,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
-/** Admin event search, status/date filters and event cards. */
 public final class AdminEventsActivity extends EventlyBaseActivity {
     private String name,status,search="",dateFilter="";
     @Override protected void onCreate(Bundle state){super.onCreate(state);name=safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME),"Admin");status=safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_SELECTED_FILTER),"all");render();}

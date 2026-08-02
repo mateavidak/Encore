@@ -27,7 +27,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** Admin account details, purchase history and blocking controls. */
 public final class AdminUserDetailsActivity extends EventlyBaseActivity {
     private String userId;
     @Override protected void onCreate(Bundle state){super.onCreate(state);userId=getIntent().getStringExtra(EventlyDestination.EXTRA_USER_ID);if(userId==null){finish();return;}setContentView(R.layout.activity_admin_user_details);applySystemBarPadding(findViewById(R.id.adminUserDetailsRoot));findViewById(R.id.adminUserDetailsBack).setOnClickListener(v->finish());loadUser();}

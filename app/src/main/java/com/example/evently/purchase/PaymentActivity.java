@@ -34,7 +34,6 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Card validation and atomic standing/seated ticket purchase. */
 public final class PaymentActivity extends EventlyBaseActivity {
     private PurchasePayload payload;
     private String name,role;

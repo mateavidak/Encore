@@ -6,7 +6,6 @@ import com.google.zxing.BarcodeFormat;
 import com.google.zxing.MultiFormatWriter;
 import com.google.zxing.common.BitMatrix;
 
-/** Central QR rendering used by ticket presentation screens. */
 public final class QrBitmapGenerator {
     private QrBitmapGenerator() {}
     public static Bitmap create(String content,int size){

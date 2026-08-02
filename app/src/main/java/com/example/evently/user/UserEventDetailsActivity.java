@@ -35,7 +35,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Published event details and entry point into the purchase flow. */
 public final class UserEventDetailsActivity extends EventlyBaseActivity {
     private String name;
     private String eventId;

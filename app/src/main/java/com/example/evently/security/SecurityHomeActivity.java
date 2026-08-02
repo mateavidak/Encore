@@ -25,7 +25,6 @@ import java.util.Calendar;
 import java.util.Comparator;
 import java.util.List;
 
-/** Security event dashboard and date filtering, independent from MainActivity. */
 public final class SecurityHomeActivity extends EventlyBaseActivity {
     private String name,dateFilter="";
     private final Handler handler=new Handler(Looper.getMainLooper());

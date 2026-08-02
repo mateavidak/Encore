@@ -22,7 +22,6 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Full admin event information, ticket configuration and status actions. */
 public final class AdminEventDetailsActivity extends EventlyBaseActivity {
     private String name,eventId;
     @Override protected void onCreate(Bundle state){super.onCreate(state);name=safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME),"Admin");eventId=getIntent().getStringExtra(EventlyDestination.EXTRA_EVENT_ID);if(eventId==null){finish();return;}setContentView(R.layout.activity_admin_event_details);applySystemBarPadding(findViewById(R.id.adminEventDetailsRoot));findViewById(R.id.detailsBackButton).setOnClickListener(v->finish());findViewById(R.id.navAdminDetailsDashboard).setOnClickListener(v->startActivity(new Intent(this, AdminHomeActivity.class).putExtra(EventlyDestination.EXTRA_USER_NAME,name).putExtra(EventlyDestination.EXTRA_USER_ROLE,"admin")));findViewById(R.id.navAdminDetailsEvents).setOnClickListener(v->open(EventlyDestination.ADMIN_EVENTS));findViewById(R.id.navAdminDetailsTickets).setOnClickListener(v->open(EventlyDestination.ADMIN_TICKETS));findViewById(R.id.navAdminDetailsUsers).setOnClickListener(v->open(EventlyDestination.ADMIN_USERS));findViewById(R.id.navAdminDetailsProfile).setOnClickListener(v->open(EventlyDestination.PROFILE));load();}

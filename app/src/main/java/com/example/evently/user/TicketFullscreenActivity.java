@@ -11,7 +11,6 @@ import com.example.evently.navigation.EventlyDestination;
 import com.example.evently.navigation.LegacyScreenNavigator;
 import com.example.evently.ui.QrBitmapGenerator;
 
-/** Full-screen ticket presentation and QR code, independent from MainActivity. */
 public final class TicketFullscreenActivity extends EventlyBaseActivity {
     private IndividualTicket ticket;
     private String name;

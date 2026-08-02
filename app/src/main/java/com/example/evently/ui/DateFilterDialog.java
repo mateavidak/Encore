@@ -9,7 +9,6 @@ import java.util.Calendar;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-/** Shared day/month/year chooser used by event and ticket lists. */
 public final class DateFilterDialog {
     private DateFilterDialog() {}
     public static void show(Activity activity, Consumer<String> selected) {

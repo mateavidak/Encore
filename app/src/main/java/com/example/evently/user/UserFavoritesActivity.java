@@ -20,7 +20,6 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/** Complete favorites screen and CRUD, independent from MainActivity. */
 public final class UserFavoritesActivity extends EventlyBaseActivity {
     private final Set<String> favorites = new HashSet<>();
     private String name;

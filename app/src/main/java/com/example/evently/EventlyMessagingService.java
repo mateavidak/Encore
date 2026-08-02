@@ -8,6 +8,7 @@ import android.os.Build;
 
 import androidx.core.app.NotificationCompat;
 
+import com.example.evently.notification.NotificationsActivity;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
@@ -15,7 +16,6 @@ import com.google.firebase.messaging.RemoteMessage;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Receives FCM messages and mirrors them into the in-app notification centre. */
 public class EventlyMessagingService extends FirebaseMessagingService {
     public static final String CHANNEL_ID = "evently_notifications";
 
@@ -53,8 +53,7 @@ public class EventlyMessagingService extends FirebaseMessagingService {
             manager.createNotificationChannel(new NotificationChannel(CHANNEL_ID,
                     "Evently obaveštenja", NotificationManager.IMPORTANCE_HIGH));
         }
-        Intent intent = new Intent(this, MainActivity.class)
-                .putExtra("open_notifications", true)
+        Intent intent = new Intent(this, NotificationsActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pending = PendingIntent.getActivity(this, 0, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

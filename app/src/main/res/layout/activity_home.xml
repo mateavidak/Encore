@@ -133,7 +133,6 @@
                         android:src="@drawable/splash_sparkles" />
 
             <LinearLayout
-                android:id="@+id/homeMainContent"
                 android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:gravity="bottom"
@@ -178,7 +177,6 @@
                 </FrameLayout>
 
             <LinearLayout
-                android:id="@+id/homeMainContent"
                 android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="24dp"
@@ -213,7 +211,6 @@
                     android:scrollbars="none">
 
             <LinearLayout
-                android:id="@+id/homeMainContent"
                 android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"

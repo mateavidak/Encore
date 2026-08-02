@@ -26,7 +26,6 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Purchased-ticket groups, filtering and navigation, independent from MainActivity. */
 public final class UserTicketsActivity extends EventlyBaseActivity {
     private String name;
     private String dateFilter="";

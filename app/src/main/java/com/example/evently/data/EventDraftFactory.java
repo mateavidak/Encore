@@ -8,7 +8,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Creates the Firestore payload for the create/edit event flow. */
 public final class EventDraftFactory {
     private EventDraftFactory() {}
 

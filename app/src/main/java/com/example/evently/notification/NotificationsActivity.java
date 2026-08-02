@@ -16,7 +16,6 @@ import com.google.firebase.firestore.WriteBatch;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Complete in-app notification centre, independent from MainActivity. */
 public final class NotificationsActivity extends EventlyBaseActivity {
     private final List<DocumentSnapshot> items = new ArrayList<>();
     private String filter = "all";

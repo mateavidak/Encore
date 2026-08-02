@@ -16,7 +16,6 @@ import com.example.evently.navigation.EventlyDestination;
 import com.example.evently.security.SecurityHomeActivity;
 import com.google.firebase.auth.FirebaseUser;
 
-/** Application entry point. Feature UI is owned by dedicated activities. */
 public final class MainActivity extends EventlyBaseActivity {
     private static final long SPLASH_DURATION_MS = 1400L;
     private static final String KEY_REMEMBER_ME = "remember_me";

@@ -17,7 +17,6 @@ import com.example.evently.navigation.LegacyScreenNavigator;
 import com.google.firebase.firestore.DocumentSnapshot;
 import java.util.Locale;
 
-/** Admin user search and account list, independent from MainActivity. */
 public final class AdminUsersActivity extends EventlyBaseActivity {
     private String name,search="";
     @Override protected void onCreate(Bundle state){super.onCreate(state);name=safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME),"Admin");setContentView(R.layout.activity_admin_users);applySystemBarPadding(findViewById(R.id.adminUsersRoot));findViewById(R.id.adminUsersNavDashboard).setOnClickListener(v->startActivity(new Intent(this, AdminHomeActivity.class).putExtra(EventlyDestination.EXTRA_USER_NAME,name).putExtra(EventlyDestination.EXTRA_USER_ROLE,"admin")));findViewById(R.id.adminUsersNavEvents).setOnClickListener(v->open(EventlyDestination.ADMIN_EVENTS));findViewById(R.id.adminUsersNavTickets).setOnClickListener(v->open(EventlyDestination.ADMIN_TICKETS));findViewById(R.id.adminUsersNavProfile).setOnClickListener(v->open(EventlyDestination.PROFILE));EditText input=findViewById(R.id.adminUsersSearch);input.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){}public void afterTextChanged(Editable value){search=value.toString();loadUsers();}});loadUsers();}

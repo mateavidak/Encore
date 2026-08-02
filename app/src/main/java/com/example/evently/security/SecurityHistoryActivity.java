@@ -18,7 +18,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Security user's scan history, independent from MainActivity. */
 public final class SecurityHistoryActivity extends EventlyBaseActivity {
     private String name;
 

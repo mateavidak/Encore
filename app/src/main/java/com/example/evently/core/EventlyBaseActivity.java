@@ -12,7 +12,6 @@ import androidx.core.view.WindowInsetsCompat;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 
-/** Shared infrastructure for every Evently screen. Contains no feature UI logic. */
 public abstract class EventlyBaseActivity extends AppCompatActivity {
     protected static final String EVENTLY_PREFERENCES = "evently_prefs";
     protected FirebaseAuth auth;

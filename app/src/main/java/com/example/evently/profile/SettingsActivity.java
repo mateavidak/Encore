@@ -9,7 +9,6 @@ import com.example.evently.R;
 import com.example.evently.core.EventlyBaseActivity;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
-/** Owns settings UI and preferences without depending on MainActivity. */
 public final class SettingsActivity extends EventlyBaseActivity {
     private static final String KEY_DARK_MODE = "dark_mode";
     private static final String KEY_LANGUAGE = "language";

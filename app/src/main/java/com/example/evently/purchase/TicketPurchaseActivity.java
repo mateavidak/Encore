@@ -14,7 +14,6 @@ import com.example.evently.model.PurchasePayload;
 import com.example.evently.navigation.EventlyDestination;
 import com.example.evently.navigation.LegacyScreenNavigator;
 
-/** Standing-ticket quantity and order summary, independent from MainActivity. */
 public final class TicketPurchaseActivity extends EventlyBaseActivity {
     private PurchasePayload payload;
     private String name,role;

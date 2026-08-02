@@ -19,7 +19,6 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** All individual tickets owned by the user for one event. */
 public final class EventTicketsActivity extends EventlyBaseActivity {
     private String name,eventId;
     @Override protected void onCreate(Bundle state){super.onCreate(state);name=safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME),"Evently");eventId=getIntent().getStringExtra(EventlyDestination.EXTRA_EVENT_ID);if(eventId==null){finish();return;}setContentView(R.layout.activity_event_tickets);applySystemBarPadding(findViewById(R.id.eventTicketsRoot));findViewById(R.id.eventTicketsBack).setOnClickListener(v->finish());loadEvent();}

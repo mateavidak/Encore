@@ -24,7 +24,6 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/** Role-aware profile, statistics and account navigation. */
 public final class ProfileActivity extends EventlyBaseActivity {
     private String name,role;
     @Override protected void onCreate(Bundle state){super.onCreate(state);name=safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME),"Evently");role=safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_ROLE),"user");setContentView(R.layout.activity_profile);applySystemBarPadding(findViewById(R.id.profileRoot));resetStats();bindHeader(auth.getCurrentUser());bindCommonActions();applyMode();loadProfile();}

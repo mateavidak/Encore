@@ -12,7 +12,6 @@ import com.example.evently.navigation.EventlyDestination;
 import com.example.evently.navigation.LegacyScreenNavigator;
 import com.google.firebase.firestore.DocumentSnapshot;
 
-/** Scan progress and the current security user's scan history for one event. */
 public final class SecurityEventDetailsActivity extends EventlyBaseActivity {
     private SecurityEventPayload event;
     private String name;

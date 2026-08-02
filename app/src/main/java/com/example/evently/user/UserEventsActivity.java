@@ -35,7 +35,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** Event discovery, filtering and favorites, fully independent from MainActivity. */
 public final class UserEventsActivity extends EventlyBaseActivity {
     private final Set<String> favoriteIds = new HashSet<>();
     private final Handler refreshHandler = new Handler(Looper.getMainLooper());

@@ -24,7 +24,6 @@ import com.google.firebase.firestore.FieldValue;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Profile identity, image and password editing, independent from MainActivity. */
 public final class EditProfileActivity extends EventlyBaseActivity {
     private String name,role;
     private Uri imageUri;

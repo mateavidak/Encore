@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
     android:gravity="center" android:orientation="vertical">
     <ImageView android:layout_width="25dp" android:layout_height="25dp"
         android:contentDescription="@string/nav_scan" android:src="@drawable/ic_scan_history"
-        android:tint="@color/evently_muted" />
+        app:tint="@color/evently_muted" />
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:layout_marginTop="4dp" android:text="@string/nav_scan"
         android:textColor="@color/evently_muted" android:textSize="11sp" />

@@ -14,7 +14,6 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 
-/** Validation and user-facing auth errors shared by all authentication screens. */
 abstract class AuthActivity extends EventlyBaseActivity {
     protected final void showFriendlyError(Exception error) {
         Toast.makeText(this, friendlyError(error), Toast.LENGTH_LONG).show();

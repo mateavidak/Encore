@@ -1,6 +1,5 @@
 package com.example.evently.navigation;
 
-/** Stable destination and Intent-extra contract used while screens move to separate activities. */
 public final class EventlyDestination {
     private EventlyDestination() {}
 
@@ -9,7 +8,6 @@ public final class EventlyDestination {
     public static final String EXTRA_EVENT_ID = "evently.event_id";
     public static final String EXTRA_SELECTED_FILTER = "evently.selected_filter";
     public static final String EXTRA_EDIT_MODE = "evently.edit_mode";
-    public static final String EXTRA_OPEN_NOTIFICATIONS = "open_notifications";
     public static final String EXTRA_SCREEN = "evently.screen";
     public static final String EVENTS = "events";
     public static final String TICKETS = "tickets";

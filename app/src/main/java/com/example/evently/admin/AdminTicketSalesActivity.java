@@ -28,7 +28,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Admin sale publication and scheduling, independent from MainActivity. */
 public final class AdminTicketSalesActivity extends EventlyBaseActivity {
     private String name;
     private final Handler handler=new Handler(Looper.getMainLooper());
