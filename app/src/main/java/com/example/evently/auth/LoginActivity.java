@@ -37,6 +37,7 @@ public final class LoginActivity extends AuthActivity {
         findViewById(R.id.forgotPassword).setOnClickListener(v -> startActivity(new Intent(this, ForgotPasswordActivity.class)));
         findViewById(R.id.registerLink).setOnClickListener(v -> startActivity(new Intent(this, RegisterActivity.class)));
         button.setOnClickListener(v -> {
+            if (!requireOnline()) return;
             if (!validateEmail(email, emailLayout) | !validateRequired(password, passwordLayout)) return;
             button.setEnabled(false); button.setText(R.string.login_loading);
             auth.signInWithEmailAndPassword(email.getText().toString().trim(), password.getText().toString())

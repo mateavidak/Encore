@@ -21,6 +21,8 @@ public final class MainActivity extends EventlyBaseActivity {
     private static final String KEY_REMEMBER_ME = "remember_me";
     private static final String KEY_DARK_MODE = "dark_mode";
     private static final String KEY_LANGUAGE = "language";
+    private static final String KEY_LAST_NAME = "offline_last_name";
+    private static final String KEY_LAST_ROLE = "offline_last_role";
 
     @Override protected void onCreate(Bundle state) {
         SharedPreferences startup = getSharedPreferences(EVENTLY_PREFERENCES, MODE_PRIVATE);
@@ -61,12 +63,19 @@ public final class MainActivity extends EventlyBaseActivity {
                     String name = safeString(profile.getString("firstName"), "Encore");
                     String role = safeString(profile.getString("role"), "user");
                     if (!"admin".equals(role) && !"security".equals(role)) role = "user";
-                    Class<?> target = "admin".equals(role) ? AdminHomeActivity.class
-                            : "security".equals(role) ? SecurityHomeActivity.class
-                            : HomeActivity.class;
-                    open(target, name, role);
+                    preferences.edit().putString(KEY_LAST_NAME, name).putString(KEY_LAST_ROLE, role).apply();
+                    openHome(name, role);
                 })
-                .addOnFailureListener(error -> open(HomeActivity.class, "Encore", "user"));
+                .addOnFailureListener(error -> openHome(
+                        preferences.getString(KEY_LAST_NAME, "Encore"),
+                        preferences.getString(KEY_LAST_ROLE, "user")));
+    }
+
+    private void openHome(String name, String role) {
+        if (!"admin".equals(role) && !"security".equals(role)) role = "user";
+        Class<?> target = "admin".equals(role) ? AdminHomeActivity.class
+                : "security".equals(role) ? SecurityHomeActivity.class : HomeActivity.class;
+        open(target, name, role);
     }
 
     private void openLogin() {
