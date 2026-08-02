@@ -3380,43 +3380,8 @@ public class MainActivity extends EventlyBaseActivity {
     }
 
     private void showAdminEventDetailsScreen(String eventId) {
-        if (!(this instanceof AdminEventDetailsActivity)) {
-            LegacyScreenNavigator.openAdminEntity(this, EventlyDestination.ADMIN_EVENT_DETAILS,
-                    eventId, currentFirstName);
-            return;
-        }
-        setContentView(R.layout.activity_admin_event_details);
-        applySystemBarPadding(findViewById(R.id.adminEventDetailsRoot));
-
-        findViewById(R.id.detailsBackButton).setOnClickListener(v -> showAdminEventsScreen(adminEventsSelectedStatus));
-        findViewById(R.id.navAdminDetailsDashboard).setOnClickListener(v -> showAdminHomeScreen(currentFirstName));
-        findViewById(R.id.navAdminDetailsEvents).setOnClickListener(v -> showAdminEventsScreen(adminEventsSelectedStatus));
-        findViewById(R.id.navAdminDetailsTickets).setOnClickListener(v -> showAdminTicketSalesScreen());
-        findViewById(R.id.navAdminDetailsUsers).setOnClickListener(v -> showAdminUsersScreen());
-        findViewById(R.id.navAdminDetailsProfile).setOnClickListener(v -> showProfileScreen());
-
-        firestore.collection("events").document(eventId)
-                .get()
-                .addOnSuccessListener(document -> {
-                    if (!document.exists()) {
-                        showAdminEventsScreen(adminEventsSelectedStatus);
-                        return;
-                    }
-
-                    String status = safeString(document.getString("status"), "draft");
-                    String date = safeString(document.getString("date"), "");
-                    String time = safeString(document.getString("time"), "");
-                    if (isEventCompleted(date, time) && !"completed".equals(status)) {
-                        firestore.collection("events").document(eventId)
-                                .update("status", "completed", "updatedAt", FieldValue.serverTimestamp())
-                                .addOnSuccessListener(unused -> Toast.makeText(this, R.string.details_completed_auto, Toast.LENGTH_SHORT).show())
-                                .addOnFailureListener(this::showFriendlyError);
-                        status = "completed";
-                    }
-
-                    bindAdminEventDetails(eventId, document, status);
-                })
-                .addOnFailureListener(this::showFriendlyError);
+        LegacyScreenNavigator.openAdminEntity(this, EventlyDestination.ADMIN_EVENT_DETAILS,
+                eventId, currentFirstName);
     }
 
     private void bindAdminEventDetails(String eventId, com.google.firebase.firestore.DocumentSnapshot document, String status) {
