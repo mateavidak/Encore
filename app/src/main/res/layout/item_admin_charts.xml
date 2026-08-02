@@ -119,7 +119,7 @@
                 <TextView
                     android:layout_width="72dp"
                     android:layout_height="wrap_content"
-                    android:text="@string/admin_category_concerts"
+                    android:text="@string/admin_month_january"
                     android:textColor="@color/evently_muted"
                     android:textSize="12sp" />
 
@@ -139,7 +139,7 @@
                 <TextView
                     android:layout_width="72dp"
                     android:layout_height="wrap_content"
-                    android:text="@string/admin_category_festivals"
+                    android:text="@string/admin_month_february"
                     android:textColor="@color/evently_muted"
                     android:textSize="12sp" />
 
@@ -159,7 +159,7 @@
                 <TextView
                     android:layout_width="72dp"
                     android:layout_height="wrap_content"
-                    android:text="@string/admin_category_sports"
+                    android:text="@string/admin_month_march"
                     android:textColor="@color/evently_muted"
                     android:textSize="12sp" />
 

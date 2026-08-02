@@ -153,9 +153,6 @@
     <string name="admin_month_january">January</string>
     <string name="admin_month_february">February</string>
     <string name="admin_month_march">March</string>
-    <string name="admin_category_concerts">Concerts</string>
-    <string name="admin_category_festivals">Festivals</string>
-    <string name="admin_category_sports">Sports</string>
     <string name="admin_week_one">Week 1</string>
     <string name="admin_week_two">Week 2</string>
     <string name="admin_week_three">Week 3</string>
@@ -209,10 +206,8 @@
     <string name="create_event_next">Next</string>
     <string name="create_event_save_draft">Save draft</string>
     <string name="event_title_hint">Event name</string>
-    <string name="event_category_hint">Category</string>
     <string name="event_description_hint">Event description</string>
     <string name="event_title_label">Event name</string>
-    <string name="event_category_label">Category</string>
     <string name="event_description_label">Event description</string>
     <string name="create_event_intro_title">Let’s begin!</string>
     <string name="create_event_intro_subtitle">Add the event’s basic information.</string>
@@ -245,19 +240,15 @@
     <string name="admin_events_title">My events</string>
     <string name="admin_events_subtitle">Manage and track all events in one place.</string>
     <string name="admin_events_create_button">+ Create</string>
-    <string name="admin_events_search_hint">Search by name, venue or category…</string>
+    <string name="admin_events_search_hint">Search by name, venue or performer…</string>
     <string name="admin_events_filter_icon">≡</string>
     <string name="filter_all">All</string>
     <string name="filter_published">Published</string>
     <string name="filter_draft">Draft</string>
     <string name="filter_completed">Completed</string>
     <string name="filter_archived">Archived</string>
-    <string name="filter_concerts">Concerts</string>
-    <string name="filter_theatre">Theatre</string>
-    <string name="filter_matches">Matches</string>
     <string name="event_date_value">Date: %1$s</string>
     <string name="event_location_value">Location: %1$s</string>
-    <string name="event_category_value">Category: %1$s</string>
     <string name="ticket_regular">Regular ticket</string>
     <string name="ticket_generic">Tickets</string>
     <string name="ticket_price_missing">Price not available</string>
@@ -280,7 +271,7 @@
     <string name="metric_completed">The event has ended</string>
     <string name="metric_archived">The event is archived</string>
     <string name="metric_draft">Not published yet</string>
-    <string name="review_summary">Status: Draft\n\nName: %1$s\nCategory: %2$s\nDate: %3$s at %4$s\nVenue: %5$s\n\n%6$s</string>
+    <string name="review_summary">Status: Draft\n\nName: %1$s\nPerformer: %2$s\nDate: %3$s at %4$s\nVenue: %5$s\n\n%6$s</string>
     <string name="review_regular">Regular ticket: %1$s RSD\nCapacity: %2$s</string>
     <string name="review_zone">%1$s (rows %2$d–%3$d): %4$s RSD</string>
     <string name="event_saved_draft">Event draft saved.</string>
@@ -299,12 +290,9 @@
     <string name="details_published_success">Event published.</string>
     <string name="details_archived_success">Event archived.</string>
     <string name="details_completed_auto">The event was automatically marked as completed.</string>
-    <string name="category_concert">concert</string>
-    <string name="category_theatre">theatre</string>
-    <string name="category_match">match</string>
     <string name="user_events_title">Events</string>
     <string name="user_events_subtitle">Find your next event.</string>
-    <string name="user_events_search_hint">Search by name, venue or category…</string>
+    <string name="user_events_search_hint">Search by name, venue or performer…</string>
     <string name="user_events_empty">No upcoming events match this search.</string>
     <string name="user_event_details_title">Event details</string>
     <string name="user_event_buy_tickets">Buy tickets</string>
@@ -395,9 +383,4 @@
     <string name="ticket_seat">Seat</string>
     <string name="ticket_valid">Valid ticket</string>
     <string name="ticket_location">%1$s</string>
-    <string-array name="event_categories">
-        <item>concert</item>
-        <item>theatre</item>
-        <item>match</item>
-    </string-array>
 </resources>

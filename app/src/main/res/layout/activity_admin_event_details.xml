@@ -145,14 +145,6 @@
                         </LinearLayout>
 
                         <TextView
-                            android:id="@+id/detailsCategory"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:textColor="@color/evently_muted"
-                            android:textSize="14sp" />
-
-                        <TextView
                             android:id="@+id/detailsDate"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -325,14 +317,6 @@
 
                     <TextView
                         android:id="@+id/detailsLocationRowValue"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:textColor="@color/evently_ink"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/detailsCategoryRowValue"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"

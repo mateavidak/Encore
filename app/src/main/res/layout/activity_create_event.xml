@@ -257,82 +257,11 @@
                     android:hint="@string/event_title_hint"
                     android:inputType="textCapSentences" />
 
-                <TextView
-                    style="@style/EventlyAdminFieldLabel"
-                    android:layout_marginTop="14dp"
-                    android:text="@string/event_category_label" />
-
-                <LinearLayout
-                    android:id="@+id/eventCategorySelector"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/create_event_input_background"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/eventCategoryInput"
-                        android:layout_width="match_parent"
-                        android:layout_height="54dp"
-                        android:drawableEnd="@drawable/ic_dropdown_arrow"
-                        android:drawablePadding="8dp"
-                        android:gravity="center_vertical"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp"
-                        android:text="@string/category_concert"
-                        android:textColor="@color/evently_ink"
-                        android:textSize="14sp" />
-
-                    <LinearLayout
-                        android:id="@+id/eventCategoryDropdown"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:paddingBottom="8dp"
-                        android:visibility="gone">
-
-                        <TextView
-                            android:id="@+id/categoryConcertOption"
-                            android:layout_width="match_parent"
-                            android:layout_height="42dp"
-                            android:gravity="center_vertical"
-                            android:paddingStart="16dp"
-                            android:paddingEnd="16dp"
-                            android:text="@string/category_concert"
-                            android:textColor="@color/evently_ink"
-                            android:textSize="14sp" />
-
-                        <TextView
-                            android:id="@+id/categoryTheatreOption"
-                            android:layout_width="match_parent"
-                            android:layout_height="42dp"
-                            android:gravity="center_vertical"
-                            android:paddingStart="16dp"
-                            android:paddingEnd="16dp"
-                            android:text="@string/category_theatre"
-                            android:textColor="@color/evently_ink"
-                            android:textSize="14sp" />
-
-                        <TextView
-                            android:id="@+id/categoryMatchOption"
-                            android:layout_width="match_parent"
-                            android:layout_height="42dp"
-                            android:gravity="center_vertical"
-                            android:paddingStart="16dp"
-                            android:paddingEnd="16dp"
-                            android:text="@string/category_match"
-                            android:textColor="@color/evently_ink"
-                            android:textSize="14sp" />
-                    </LinearLayout>
-                </LinearLayout>
-
                 <LinearLayout
                     android:id="@+id/eventPerformerGroup"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:visibility="gone">
+                    android:orientation="vertical">
 
                     <TextView
                         style="@style/EventlyAdminFieldLabel"

@@ -12,7 +12,7 @@ import com.example.evently.R;
 
 public final class UserEventCardRenderer {
     private UserEventCardRenderer() {}
-    public static void add(Activity a, LinearLayout list, String eventId, String title, String category,
+    public static void add(Activity a, LinearLayout list, String eventId, String title,
                            String date, String time, String venue, String performer, String imageUri,
                            boolean favorite, Runnable open, java.util.function.Consumer<ImageView> toggle) {
         int d = (int) a.getResources().getDisplayMetrics().density;
@@ -35,12 +35,10 @@ public final class UserEventCardRenderer {
         int hp=dp.applyAsInt(7); heart.setPadding(hp,hp,hp,hp); heart.setImageResource(favorite?R.drawable.ic_heart_filled:R.drawable.ic_heart);
         heart.setContentDescription(a.getString(favorite?R.string.favorite_remove:R.string.favorite_add)); heart.setOnClickListener(v -> toggle.accept(heart));
         titleRow.addView(titleView); titleRow.addView(heart); content.addView(titleRow);
-        TextView cat=text(a,localizedCategory(a,category),13,R.color.evently_purple,true); cat.setPadding(0,dp.applyAsInt(7),0,0); content.addView(cat);
-        if (performer != null && !performer.trim().isEmpty()) { TextView pv=text(a,performer,13,R.color.evently_ink,true); pv.setPadding(0,dp.applyAsInt(5),0,0); content.addView(pv); }
+        if (performer != null && !performer.trim().isEmpty()) { TextView pv=text(a,performer,13,R.color.evently_purple,true); pv.setPadding(0,dp.applyAsInt(7),0,0); content.addView(pv); }
         TextView dv=text(a,date+(time.isEmpty()?"":" • "+time),13,R.color.evently_muted,false); dv.setPadding(0,dp.applyAsInt(7),0,0); content.addView(dv);
         TextView vv=text(a,venue,13,R.color.evently_muted,false); vv.setPadding(0,dp.applyAsInt(5),0,0); vv.setSingleLine(true); vv.setEllipsize(TextUtils.TruncateAt.END); content.addView(vv);
         card.addView(image); card.addView(content); list.addView(card);
     }
     private static TextView text(Activity a,String value,int size,int color,boolean bold){TextView v=new TextView(a);v.setText(value);v.setTextSize(size);v.setTextColor(a.getColor(color));if(bold)v.setTypeface(null,Typeface.BOLD);return v;}
-    private static String localizedCategory(Activity a,String v){if("koncert".equalsIgnoreCase(v)||"concert".equalsIgnoreCase(v))return a.getString(R.string.category_concert);if("predstava".equalsIgnoreCase(v)||"theatre".equalsIgnoreCase(v))return a.getString(R.string.category_theatre);if("utakmica".equalsIgnoreCase(v)||"match".equalsIgnoreCase(v))return a.getString(R.string.category_match);return v;}
 }
