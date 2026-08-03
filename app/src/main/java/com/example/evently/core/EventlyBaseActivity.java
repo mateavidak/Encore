@@ -48,6 +48,7 @@ public abstract class EventlyBaseActivity extends AppCompatActivity {
                 || rootId == R.id.adminEventDetailsRoot
                 || rootId == R.id.adminTicketSalesRoot
                 || rootId == R.id.adminUsersRoot
+                || rootId == R.id.adminVenuesRoot
                 || rootId == R.id.createEventRoot
                 || rootId == R.id.securityScanRoot
                 || rootId == R.id.securityHistoryRoot

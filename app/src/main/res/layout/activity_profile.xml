@@ -543,6 +543,9 @@
                     android:id="@+id/adminProfileMenuCreateEvent"
                     layout="@layout/item_profile_menu_admin_create_event" />
                 <include
+                    android:id="@+id/adminProfileMenuVenues"
+                    layout="@layout/item_profile_menu_admin_venues" />
+                <include
                     android:id="@+id/adminProfileMenuTickets"
                     layout="@layout/item_profile_menu_admin_tickets" />
                 <include
