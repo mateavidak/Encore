@@ -17,6 +17,7 @@ import com.example.evently.purchase.PaymentMethodsActivity;
 import com.example.evently.admin.AdminEventsActivity;
 import com.example.evently.admin.AdminTicketSalesActivity;
 import com.example.evently.admin.AdminUsersActivity;
+import com.example.evently.admin.AdminVenuesActivity;
 import com.example.evently.admin.AdminUserDetailsActivity;
 import com.example.evently.admin.AdminEventDetailsActivity;
 import com.example.evently.admin.CreateEventActivity;
@@ -41,6 +42,7 @@ public final class LegacyScreenNavigator {
         else if (EventlyDestination.ADMIN_EVENTS.equals(screen)) destination = AdminEventsActivity.class;
         else if (EventlyDestination.ADMIN_TICKETS.equals(screen)) destination = AdminTicketSalesActivity.class;
         else if (EventlyDestination.ADMIN_USERS.equals(screen)) destination = AdminUsersActivity.class;
+        else if (EventlyDestination.ADMIN_VENUES.equals(screen)) destination = AdminVenuesActivity.class;
         else if (EventlyDestination.CREATE_EVENT.equals(screen)) destination = CreateEventActivity.class;
         else if (EventlyDestination.SECURITY_HOME.equals(screen)) destination = SecurityHomeActivity.class;
         else if (EventlyDestination.SECURITY_SCAN.equals(screen)) destination = SecurityScanActivity.class;

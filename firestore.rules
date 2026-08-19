@@ -1,0 +1,276 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function hasRole(role) {
+      return isSignedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+    }
+
+    function isAdmin() {
+      return hasRole("admin");
+    }
+
+    function isSecurity() {
+      return hasRole("security");
+    }
+
+    function eventBefore(eventId) {
+      return get(/databases/$(database)/documents/events/$(eventId)).data;
+    }
+
+    function eventAfter(eventId) {
+      return getAfter(/databases/$(database)/documents/events/$(eventId)).data;
+    }
+
+    match /users/{userId} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+
+      allow create: if isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.data.role == "user"
+        && request.resource.data.keys().hasAll(["firstName", "lastName", "email", "role", "createdAt"])
+        && request.resource.data.keys().hasOnly(["firstName", "lastName", "email", "role", "createdAt"]);
+
+      allow update: if (
+        isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "firstName", "lastName", "displayName", "profileImageUri", "updatedAt"
+        ])
+      ) || (
+        isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["blocked", "blockedAt"])
+      );
+
+      allow delete: if false;
+
+      match /devices/{deviceId} {
+        allow read: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+        allow create, update: if isSignedIn()
+          && request.auth.uid == userId
+          && request.resource.data.keys().hasAll(["token", "platform", "updatedAt"])
+          && request.resource.data.keys().hasOnly(["token", "platform", "updatedAt"])
+          && request.resource.data.token is string
+          && request.resource.data.token == deviceId
+          && request.resource.data.platform == "android"
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+      }
+    }
+
+    match /events/{eventId} {
+      allow read: if isSignedIn();
+      allow create, delete: if isAdmin();
+
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && resource.data.status == "published"
+        && request.resource.data.soldTickets is int
+        && request.resource.data.soldTickets > resource.data.get("soldTickets", 0)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "soldTickets", "occupiedSeats", "updatedAt"
+        ])
+        && (
+          (
+            resource.data.tickets.mode == "standing"
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["occupiedSeats"])
+            && request.resource.data.soldTickets <= int(resource.data.tickets.capacity)
+          ) || (
+            resource.data.tickets.mode == "seated"
+            && request.resource.data.occupiedSeats is list
+            && request.resource.data.occupiedSeats.hasAll(resource.data.get("occupiedSeats", []))
+            && request.resource.data.occupiedSeats.size() - resource.data.get("occupiedSeats", []).size()
+              == request.resource.data.soldTickets - resource.data.get("soldTickets", 0)
+            && request.resource.data.soldTickets <= int(resource.data.venueCapacity)
+          )
+        )
+      ) || (
+        isSecurity()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["scannedTickets"])
+        && request.resource.data.scannedTickets is int
+        && request.resource.data.scannedTickets == resource.data.get("scannedTickets", 0) + 1
+        && request.resource.data.scannedTickets <= resource.data.get("soldTickets", 0)
+      );
+    }
+
+    match /tickets/{ticketId} {
+      allow get: if isAdmin() || isSecurity()
+        || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow list: if isAdmin() || isSecurity()
+        || (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.purchaseRequestId is string
+        && request.resource.data.purchaseRequestId.size() >= 16
+        && request.resource.data.purchaseRequestId.size() <= 64
+        && ticketId == request.auth.uid + "_" + request.resource.data.purchaseRequestId
+        && request.resource.data.keys().hasAll([
+          "purchaseRequestId", "userId", "eventId", "eventTitle", "eventDate", "eventTime",
+          "venueName", "quantity", "totalPrice", "status", "purchasedAt"
+        ])
+        && request.resource.data.keys().hasOnly([
+          "purchaseRequestId", "userId", "eventId", "eventTitle", "eventDate", "eventTime",
+          "venueName", "quantity", "unitPrice", "totalPrice", "seatLabels",
+          "seatDescriptions", "status", "purchasedAt"
+        ])
+        && request.resource.data.quantity is int
+        && request.resource.data.quantity > 0
+        && request.resource.data.totalPrice is number
+        && request.resource.data.totalPrice >= 0
+        && request.resource.data.status == "active"
+        && request.resource.data.purchasedAt == request.time
+        && eventBefore(request.resource.data.eventId).status == "published"
+        && eventAfter(request.resource.data.eventId).soldTickets
+          == eventBefore(request.resource.data.eventId).get("soldTickets", 0)
+            + request.resource.data.quantity
+        && (
+          (
+            eventBefore(request.resource.data.eventId).tickets.mode == "standing"
+            && request.resource.data.unitPrice is number
+            && request.resource.data.unitPrice == float(eventBefore(request.resource.data.eventId).tickets.price)
+            && request.resource.data.totalPrice
+              == request.resource.data.unitPrice * request.resource.data.quantity
+          ) || (
+            eventBefore(request.resource.data.eventId).tickets.mode == "seated"
+            && request.resource.data.seatLabels is list
+            && request.resource.data.seatDescriptions is list
+            && request.resource.data.seatLabels.size() == request.resource.data.quantity
+            && request.resource.data.seatDescriptions.size() == request.resource.data.quantity
+            && !eventBefore(request.resource.data.eventId).get("occupiedSeats", [])
+              .hasAny(request.resource.data.seatLabels)
+            && eventAfter(request.resource.data.eventId).occupiedSeats
+              .hasAll(request.resource.data.seatLabels)
+          )
+        );
+
+      allow update: if isAdmin() || (
+        isSecurity()
+        && resource.data.status == "active"
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "scannedTicketCodes", "lastScannedAt", "lastScannedBy", "status"
+        ])
+        && request.resource.data.scannedTicketCodes is list
+        && request.resource.data.scannedTicketCodes.hasAll(resource.data.get("scannedTicketCodes", []))
+        && request.resource.data.scannedTicketCodes.size()
+          == resource.data.get("scannedTicketCodes", []).size() + 1
+        && request.resource.data.scannedTicketCodes.size() <= resource.data.quantity
+        && request.resource.data.lastScannedAt == request.time
+        && request.resource.data.lastScannedBy == request.auth.uid
+        && (
+          (request.resource.data.scannedTicketCodes.size() < resource.data.quantity
+            && request.resource.data.status == "active")
+          || (request.resource.data.scannedTicketCodes.size() == resource.data.quantity
+            && request.resource.data.status == "scanned")
+        )
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      allow get, list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasAll([
+          "userId", "type", "title", "body", "eventId", "read", "createdAt"
+        ])
+        && request.resource.data.keys().hasOnly([
+          "userId", "type", "title", "body", "eventId", "read", "createdAt"
+        ])
+        && request.resource.data.type is string
+        && request.resource.data.type.size() > 0
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.body is string
+        && request.resource.data.body.size() > 0
+        && request.resource.data.eventId is string
+        && request.resource.data.read == false
+        && request.resource.data.createdAt == request.time;
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && resource.data.read == false
+        && request.resource.data.read == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["read"]);
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+    }
+
+    match /scanHistory/{scanId} {
+      allow create: if isSecurity()
+        && request.resource.data.keys().hasAll([
+          "securityId", "ticketId", "ticketCode", "eventId", "eventTitle",
+          "section", "row", "seat", "scannedAt"
+        ])
+        && request.resource.data.keys().hasOnly([
+          "securityId", "ticketId", "ticketCode", "eventId", "eventTitle",
+          "section", "row", "seat", "scannedAt"
+        ])
+        && request.resource.data.securityId == request.auth.uid
+        && request.resource.data.ticketId is string
+        && request.resource.data.ticketCode is string
+        && request.resource.data.eventId is string
+        && request.resource.data.eventTitle is string
+        && request.resource.data.section is string
+        && request.resource.data.row is string
+        && request.resource.data.seat is string
+        && request.resource.data.scannedAt == request.time
+        && getAfter(/databases/$(database)/documents/tickets/$(request.resource.data.ticketId))
+          .data.scannedTicketCodes.hasAny([request.resource.data.ticketCode]);
+      allow read: if isAdmin() || isSecurity();
+      allow update, delete: if isAdmin();
+    }
+
+    match /performers/{performerId} {
+      allow read: if isSignedIn();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasAll(["name", "normalizedName", "createdAt", "createdBy"])
+        && request.resource.data.keys().hasOnly(["name", "normalizedName", "createdAt", "createdBy"])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.normalizedName is string
+        && request.resource.data.normalizedName.size() > 0
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    match /paymentMethods/{methodId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasAll(["userId", "cardholder", "last4", "expiry", "token", "createdAt"])
+        && request.resource.data.keys().hasOnly(["userId", "cardholder", "last4", "expiry", "token", "createdAt"])
+        && request.resource.data.cardholder is string
+        && request.resource.data.last4 is string
+        && request.resource.data.last4.size() == 4
+        && request.resource.data.expiry is string
+        && request.resource.data.token is string;
+      allow update, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    match /favorites/{favoriteId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasAll(["userId", "eventId", "createdAt"])
+        && request.resource.data.keys().hasOnly(["userId", "eventId", "createdAt"])
+        && request.resource.data.eventId is string;
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow update: if false;
+    }
+
+    match /venues/{venueId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

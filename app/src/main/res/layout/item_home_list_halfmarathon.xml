@@ -23,7 +23,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Novi Sad Half Marathon"
+        android:text="@string/sample_halfmarathon_title"
             android:textColor="@color/evently_ink"
             android:textSize="16sp"
             android:textStyle="bold" />
@@ -32,7 +32,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="18. maj • Novi Sad"
+        android:text="@string/sample_halfmarathon_meta"
             android:textColor="@color/evently_muted"
             android:textSize="12sp" />
 
@@ -48,7 +48,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Besplatno"
+        android:text="@string/free_price"
         android:textColor="@color/evently_ink"
         android:textSize="14sp"
         android:textStyle="bold" />

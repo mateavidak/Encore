@@ -26,6 +26,8 @@
         <activity android:name=".security.SecurityScanActivity" android:exported="false" />
         <activity android:name=".security.SecurityEventDetailsActivity" android:exported="false" />
         <activity android:name=".security.SecurityHomeActivity" android:exported="false" />
+        <activity android:name=".admin.CreateVenueActivity" android:exported="false" />
+        <activity android:name=".admin.AdminVenuesActivity" android:exported="false" />
         <activity android:name=".admin.CreateEventActivity" android:exported="false" />
         <activity android:name=".admin.AdminEventDetailsActivity" android:exported="false" />
         <activity android:name=".admin.AdminUserDetailsActivity" android:exported="false" />

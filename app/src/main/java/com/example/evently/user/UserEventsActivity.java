@@ -89,8 +89,8 @@ public final class UserEventsActivity extends EventlyBaseActivity {
             for(DocumentSnapshot d:events){
                 scheduleSaleRefresh(d);
                 if(!EventAvailability.isVisibleForPurchase(d))continue;
-                String title=safeString(d.getString("title"),"Događaj bez naziva");
-                String venue=safeString(d.getString("venueName"),"Lokacija nije dodata");
+                String title=safeString(d.getString("title"),getString(R.string.unnamed_event));
+                String venue=safeString(d.getString("venueName"),getString(R.string.missing_event_location));
                 String date=safeString(d.getString("date"),""); String time=safeString(d.getString("time"),"");
                 if(!matchesSearch(title,venue,d.getString("performer"))||!matchesDate(date,time))continue;
                 String id=d.getId();

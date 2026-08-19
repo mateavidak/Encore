@@ -49,9 +49,9 @@ public final class UserFavoritesActivity extends EventlyBaseActivity {
             for(DocumentSnapshot d:s.getDocuments()){
                 if(!favorites.contains(d.getId())||!EventAvailability.isVisibleForPurchase(d))continue;
                 String id=d.getId();
-                UserEventCardRenderer.add(this,list,id,safeString(d.getString("title"),"Događaj"),
+                UserEventCardRenderer.add(this,list,id,safeString(d.getString("title"),getString(R.string.generic_event)),
                         safeString(d.getString("date"),""),
-                        safeString(d.getString("time"),""),safeString(d.getString("venueName"),"Lokacija nije dodata"),
+                        safeString(d.getString("time"),""),safeString(d.getString("venueName"),getString(R.string.missing_event_location)),
                         d.getString("performer"),d.getString("imageUri"),true,
                         ()->LegacyScreenNavigator.openEventDetails(this,id,name,"user"),heart->toggle(id,heart)); count++;
             } if(count==0)addEmpty(list);

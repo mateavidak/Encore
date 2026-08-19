@@ -18,7 +18,7 @@
         android:layout_marginTop="10dp"
         android:ellipsize="end"
         android:maxLines="1"
-        android:text="Coldplay"
+        android:text="@string/sample_coldplay_title"
         android:textColor="@color/evently_ink"
         android:textSize="15sp"
         android:textStyle="bold" />
@@ -29,7 +29,7 @@
         android:layout_marginTop="4dp"
         android:ellipsize="end"
         android:maxLines="2"
-        android:text="Music of the Spheres"
+        android:text="@string/sample_coldplay_subtitle"
         android:textColor="@color/evently_muted"
         android:textSize="12sp" />
 
@@ -37,7 +37,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:text="18. jun • Beograd"
+        android:text="@string/sample_coldplay_meta"
         android:textColor="@color/evently_muted"
         android:textSize="11sp" />
 

@@ -43,7 +43,7 @@ public final class AdminHomeActivity extends EventlyBaseActivity {
         vinylAnimator = VinylAnimator.start(findViewById(R.id.adminHomeVinyl));
         name = safeString(getIntent().getStringExtra(EventlyDestination.EXTRA_USER_NAME), "Admin");
         prepareDeviceNotifications();
-        ((TextView) findViewById(R.id.adminGreeting)).setText("Hi, " + name + " 👋");
+        ((TextView) findViewById(R.id.adminGreeting)).setText(getString(R.string.admin_home_greeting, name));
         TextView avatar = findViewById(R.id.adminProfileAvatar);
         avatar.setText(name.substring(0, 1).toUpperCase());
         avatar.setOnClickListener(v -> open(EventlyDestination.PROFILE));
@@ -152,11 +152,11 @@ public final class AdminHomeActivity extends EventlyBaseActivity {
         content.setOrientation(LinearLayout.VERTICAL);
         LinearLayout titleRow = new LinearLayout(this);
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = text(safeString(event.getString("title"), "Concert"), 17, R.color.evently_ink, true);
+        TextView title = text(safeString(event.getString("title"), getString(R.string.generic_event)), 17, R.color.evently_ink, true);
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
         title.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
-        TextView badge = text(status.toUpperCase(), 10, statusColor(status), true);
+        TextView badge = text(statusLabel(status), 10, statusColor(status), true);
         badge.setGravity(Gravity.CENTER);
         badge.setPadding(dp(8), dp(5), dp(8), dp(5));
         badge.setBackgroundResource(statusBackground(status));
@@ -173,7 +173,7 @@ public final class AdminHomeActivity extends EventlyBaseActivity {
 
         int sold = readInt(event.get("soldTickets"));
         int capacity = readInt(event.get("venueCapacity"));
-        TextView soldText = text("Sold " + sold + " / " + Math.max(capacity, sold), 12, R.color.evently_ink, false);
+        TextView soldText = text(getString(R.string.admin_home_sold, sold, Math.max(capacity, sold)), 12, R.color.evently_ink, false);
         soldText.setPadding(0, dp(9), 0, dp(3));
         content.addView(soldText);
         ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
@@ -214,6 +214,13 @@ public final class AdminHomeActivity extends EventlyBaseActivity {
         if ("completed".equals(value)) return R.drawable.admin_events_status_completed;
         if ("archived".equals(value)) return R.drawable.admin_events_status_archived;
         return R.drawable.admin_events_status_draft;
+    }
+
+    private String statusLabel(String value) {
+        if ("published".equals(value)) return getString(R.string.filter_published);
+        if ("completed".equals(value)) return getString(R.string.filter_completed);
+        if ("archived".equals(value)) return getString(R.string.filter_archived);
+        return getString(R.string.filter_draft);
     }
 
     private int statusColor(String value) {
