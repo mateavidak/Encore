@@ -56,6 +56,19 @@ public final class HomeActivity extends EventlyBaseActivity {
                 findViewById(R.id.homeNotificationButton), findViewById(R.id.homeNotificationBadge),
                 v -> open(EventlyDestination.NOTIFICATIONS));
         loadHomeEvents();
+        cacheUserTickets();
+    }
+
+    private void cacheUserTickets() {
+        if (auth.getUid() == null) return;
+        firestore.collection("tickets").whereEqualTo("userId", auth.getUid()).get()
+                .addOnSuccessListener(snapshot -> {
+                    for (DocumentSnapshot ticket : snapshot.getDocuments()) {
+                        String eventId = ticket.getString("eventId");
+                        if (eventId != null && !eventId.trim().isEmpty())
+                            firestore.collection("events").document(eventId).get();
+                    }
+                });
     }
 
     private void loadHomeEvents() {

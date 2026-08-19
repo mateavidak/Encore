@@ -18,6 +18,7 @@ public final class ForgotPasswordActivity extends AuthActivity {
         MaterialButton button = findViewById(R.id.resetPasswordButton);
         findViewById(R.id.backToLoginLink).setOnClickListener(v -> finish());
         button.setOnClickListener(v -> {
+            if (!requireOnline()) return;
             if (!validateEmail(email, layout)) return;
             button.setEnabled(false); button.setText(R.string.reset_password_loading);
             auth.sendPasswordResetEmail(email.getText().toString().trim())

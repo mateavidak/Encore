@@ -48,6 +48,7 @@ public final class RegisterActivity extends AuthActivity {
         });
         findViewById(R.id.loginLink).setOnClickListener(v -> finish());
         findViewById(R.id.registerButton).setOnClickListener(v -> {
+            if (!requireOnline()) return;
             boolean valid = validateRequired(first, firstLayout) & validateRequired(last, lastLayout)
                     & validateEmail(email, emailLayout);
             if (passwordScore(password.getText().toString()) != 5) { passwordLayout.setError(getString(R.string.password_error)); valid = false; }

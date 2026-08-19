@@ -3,6 +3,7 @@ package com.example.evently.core;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
@@ -12,12 +13,14 @@ import androidx.core.view.WindowInsetsCompat;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.example.evently.R;
+import com.example.evently.data.NetworkStatus;
 
 public abstract class EventlyBaseActivity extends AppCompatActivity {
     protected static final String EVENTLY_PREFERENCES = "evently_prefs";
     protected FirebaseAuth auth;
     protected FirebaseFirestore firestore;
     protected SharedPreferences preferences;
+    private boolean offlineNoticeShown;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -25,6 +28,14 @@ public abstract class EventlyBaseActivity extends AppCompatActivity {
         auth = FirebaseAuth.getInstance();
         firestore = FirebaseFirestore.getInstance();
         preferences = getSharedPreferences(EVENTLY_PREFERENCES, MODE_PRIVATE);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (!NetworkStatus.isOnline(this) && !offlineNoticeShown) {
+            offlineNoticeShown = true;
+            Toast.makeText(this, R.string.offline_mode_active, Toast.LENGTH_LONG).show();
+        } else if (NetworkStatus.isOnline(this)) offlineNoticeShown = false;
     }
 
     protected final void applySystemBarPadding(View rootView) {

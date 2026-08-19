@@ -9,6 +9,8 @@ import androidx.activity.result.ActivityResultLauncher;
 import com.example.evently.R;
 import com.example.evently.SecurityCaptureActivity;
 import com.example.evently.core.EventlyBaseActivity;
+import com.example.evently.data.EventAvailability;
+import com.example.evently.data.NetworkStatus;
 import com.example.evently.model.ScanValidationResult;
 import com.example.evently.model.SeatZone;
 import com.example.evently.navigation.EventlyDestination;
@@ -17,6 +19,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestoreException;
+import com.google.firebase.firestore.Source;
 import com.journeyapps.barcodescanner.ScanContract;
 import com.journeyapps.barcodescanner.ScanOptions;
 
@@ -68,6 +71,10 @@ public final class SecurityScanActivity extends EventlyBaseActivity {
         com.google.firebase.firestore.DocumentReference ticketRef = firestore.collection("tickets").document(ticketId);
         com.google.firebase.firestore.DocumentReference eventRef = firestore.collection("events").document(eventId);
         com.google.firebase.firestore.DocumentReference historyRef = firestore.collection("scanHistory").document(code);
+        if (!NetworkStatus.isOnline(this)) {
+            validateOffline(eventId, code, ticketId, index, ticketRef, eventRef, historyRef);
+            return;
+        }
         firestore.runTransaction(transaction -> {
             com.google.firebase.firestore.DocumentSnapshot ticket = transaction.get(ticketRef);
             if (!ticket.exists() || !eventId.equals(ticket.getString("eventId"))) throw scanError("not_found");
@@ -105,7 +112,68 @@ public final class SecurityScanActivity extends EventlyBaseActivity {
             history.put("section", section); history.put("row", row); history.put("seat", seat);
             history.put("scannedAt", FieldValue.serverTimestamp()); transaction.set(historyRef, history);
             return new ScanValidationResult(section, row, seat);
-        }).addOnSuccessListener(this::success).addOnFailureListener(this::handleFailure);
+        }).addOnSuccessListener(this::success).addOnFailureListener(error -> {
+            if (isUnavailable(error)) validateOffline(eventId, code, ticketId, index, ticketRef, eventRef, historyRef);
+            else handleFailure(error);
+        });
+    }
+
+    private void validateOffline(String eventId, String code, String ticketId, int index,
+                                 com.google.firebase.firestore.DocumentReference ticketRef,
+                                 com.google.firebase.firestore.DocumentReference eventRef,
+                                 com.google.firebase.firestore.DocumentReference historyRef) {
+        ticketRef.get(Source.CACHE).addOnSuccessListener(ticket -> {
+            if (!ticket.exists() || !eventId.equals(ticket.getString("eventId"))) { failure(R.string.security_scan_offline_not_cached); return; }
+            int quantity = Math.max(1, integer(ticket.get("quantity")));
+            if (index < 0 || index >= quantity) { failure(R.string.security_scan_not_found); return; }
+            if (!"active".equals(safeString(ticket.getString("status"), "active"))) { failure(R.string.security_scan_inactive); return; }
+            List<?> scanned = ticket.get("scannedTicketCodes") instanceof List ? (List<?>) ticket.get("scannedTicketCodes") : new ArrayList<>();
+            if (scanned.contains(code)) { failure(R.string.security_scan_used); return; }
+            eventRef.get(Source.CACHE).addOnSuccessListener(event -> {
+                if (!event.exists()) { failure(R.string.security_scan_offline_not_cached); return; }
+                Date start = EventAvailability.parseDate(event.getString("date"), event.getString("time"));
+                if (start == null) { failure(R.string.security_scan_time_invalid); return; }
+                Date now = new Date();
+                if (now.before(new Date(start.getTime() - 30L * 60L * 1000L))) { failure(R.string.security_scan_too_early); return; }
+                if (!now.before(start)) { failure(R.string.security_scan_event_started); return; }
+                List<?> labels = ticket.get("seatLabels") instanceof List ? (List<?>) ticket.get("seatLabels") : new ArrayList<>();
+                int[] position = parseSeat(index < labels.size() ? String.valueOf(labels.get(index)) : "");
+                String section = getString(R.string.ticket_general_admission), row = "—", seat = "—";
+                if (position[0] > 0) {
+                    SeatZone zone = zoneForRow(buildZones(Math.max(1, integer(event.get("venueCapacity")))), position[0]);
+                    section = zone.name + " " + seatSection(position[1]); row = String.valueOf(position[0]); seat = String.valueOf(position[1]);
+                }
+                FirebaseUser user = auth.getCurrentUser();
+                Map<String,Object> ticketUpdates = new HashMap<>();
+                ticketUpdates.put("scannedTicketCodes", FieldValue.arrayUnion(code));
+                ticketUpdates.put("lastScannedAt", FieldValue.serverTimestamp());
+                if (user != null) ticketUpdates.put("lastScannedBy", user.getUid());
+                if (scanned.size() + 1 >= quantity) ticketUpdates.put("status", "scanned");
+                Map<String,Object> history = new HashMap<>();
+                history.put("securityId", user == null ? "" : user.getUid()); history.put("ticketId", ticketId);
+                history.put("ticketCode", code); history.put("eventId", eventId);
+                history.put("eventTitle", safeString(ticket.getString("eventTitle"), "Događaj"));
+                history.put("section", section); history.put("row", row); history.put("seat", seat);
+                history.put("scannedAt", FieldValue.serverTimestamp());
+                com.google.firebase.firestore.WriteBatch batch = firestore.batch();
+                batch.update(ticketRef, ticketUpdates);
+                batch.update(eventRef, "scannedTickets", FieldValue.increment(1));
+                batch.set(historyRef, history);
+                ScanValidationResult result = new ScanValidationResult(section, row, seat);
+                batch.commit().addOnFailureListener(this::handleFailure);
+                success(result);
+            }).addOnFailureListener(error -> failure(R.string.security_scan_offline_not_cached));
+        }).addOnFailureListener(error -> failure(R.string.security_scan_offline_not_cached));
+    }
+
+    private boolean isUnavailable(Exception error) {
+        Throwable value = error;
+        while (value != null) {
+            if (value instanceof FirebaseFirestoreException
+                    && ((FirebaseFirestoreException) value).getCode() == FirebaseFirestoreException.Code.UNAVAILABLE) return true;
+            value = value.getCause();
+        }
+        return false;
     }
 
     private void setLoading() {

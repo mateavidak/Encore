@@ -1,4 +1,8 @@
 <resources>
+    <string name="profile_stat_reviews">Recenzije</string>
+    <string name="offline_mode_active">Offline režim je aktivan. Prikazuju se poslednji sačuvani podaci.</string>
+    <string name="offline_action_requires_internet">Za ovu radnju je potrebna internet konekcija.</string>
+    <string name="offline_purchase_requires_internet">Kupovina karata zahteva internet zbog provere dostupnosti i bezbednog plaćanja.</string>
     <string name="app_name">Encore</string>
     <string name="splash_tagline">Your ticket to unforgettable events</string>
     <string name="login_title">Dobrodošao nazad!</string>
@@ -417,6 +421,7 @@
     <string name="security_scan_inactive">Karta nije aktivna.</string>
     <string name="security_scan_not_found">Karta ne postoji.</string>
     <string name="security_scan_error">Provera karte trenutno nije moguća.</string>
+    <string name="security_scan_offline_not_cached">Karta nije dostupna u offline bazi. Poveži uređaj na internet i otvori Security početnu stranicu pre početka ulaska.</string>
     <string name="security_scan_permission_error">Firestore ne dozvoljava security nalogu da označi kartu kao očitanu. Potrebno je dopuniti Firestore security rules.</string>
     <string name="security_scan_too_early">Karta može da se očita tek 30 minuta pre početka događaja.</string>
     <string name="security_scan_time_invalid">Datum ili vreme početka događaja nisu ispravno podešeni.</string>
@@ -465,6 +470,8 @@
     <string name="notifications_empty">Nema obaveštenja za izabrani filter.</string>
     <string name="notifications_now">Upravo sada</string>
     <string name="notifications_permission">Dozvoli obaveštenja da bi važni podsetnici stizali i na telefon.</string>
+    <string name="offline_login_unavailable">Offline prijava nije dostupna za ovaj nalog. Prijavite se jednom sa internetom na ovom uređaju, pa pokušajte ponovo.</string>
+    <string name="payment_permission_denied">Firebase ne dozvoljava upis kupovine. Potrebno je ispraviti Firestore pravila za karte i stanje događaja.</string>
     <string name="notification_default_body">Imaš novo obaveštenje.</string>
     <string name="notification_channel_name">Encore obaveštenja</string>
     <string name="generic_event">Događaj</string>

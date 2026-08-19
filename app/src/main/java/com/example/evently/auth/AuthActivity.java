@@ -10,11 +10,17 @@ import android.widget.Toast;
 
 import com.example.evently.R;
 import com.example.evently.core.EventlyBaseActivity;
+import com.example.evently.data.NetworkStatus;
 import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 
 abstract class AuthActivity extends EventlyBaseActivity {
+    protected final boolean requireOnline() {
+        if (NetworkStatus.isOnline(this)) return true;
+        Toast.makeText(this, R.string.offline_action_requires_internet, Toast.LENGTH_LONG).show();
+        return false;
+    }
     protected final void showFriendlyError(Exception error) {
         Toast.makeText(this, friendlyError(error), Toast.LENGTH_LONG).show();
     }
