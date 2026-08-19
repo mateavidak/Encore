@@ -469,4 +469,6 @@
     <string name="notifications_empty">Nema obaveštenja za izabrani filter.</string>
     <string name="notifications_now">Upravo sada</string>
     <string name="notifications_permission">Dozvoli obaveštenja da bi važni podsetnici stizali i na telefon.</string>
+    <string name="offline_login_unavailable">Offline prijava nije dostupna za ovaj nalog. Prijavite se jednom sa internetom na ovom uređaju, pa pokušajte ponovo.</string>
+    <string name="payment_permission_denied">Firebase ne dozvoljava upis kupovine. Potrebno je ispraviti Firestore pravila za karte i stanje događaja.</string>
 </resources>

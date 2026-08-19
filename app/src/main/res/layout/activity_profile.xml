@@ -452,7 +452,6 @@
 
                 <include layout="@layout/item_profile_menu_tickets" />
                 <include layout="@layout/item_profile_menu_favorites" />
-                <include layout="@layout/item_profile_menu_reviews" />
             </LinearLayout>
 
             <LinearLayout
@@ -472,15 +471,12 @@
                 <include
                     android:id="@+id/profileMenuPayment"
                     layout="@layout/item_profile_menu_payment" />
-                <include layout="@layout/item_profile_menu_personal" />
-                <include layout="@layout/item_profile_menu_notifications" />
                 <include
                     android:id="@+id/profileMenuSettings"
                     layout="@layout/item_profile_menu_settings" />
                 <include
                     android:id="@+id/profileUserMenuEdit"
                     layout="@layout/item_profile_menu_edit" />
-                <include layout="@layout/item_profile_menu_help" />
             </LinearLayout>
 
             <LinearLayout
@@ -499,17 +495,11 @@
                 android:visibility="gone">
 
                 <include
-                    android:id="@+id/securityProfileMenuGuide"
-                    layout="@layout/item_profile_menu_security_guide" />
-                <include
                     android:id="@+id/securityProfileMenuEdit"
                     layout="@layout/item_profile_menu_edit" />
                 <include
                     android:id="@+id/securityProfileMenuSettings"
                     layout="@layout/item_profile_menu_settings" />
-                <include
-                    android:id="@+id/securityProfileMenuHelp"
-                    layout="@layout/item_profile_menu_help" />
             </LinearLayout>
 
             <LinearLayout
@@ -537,9 +527,6 @@
                     android:id="@+id/adminProfileMenuTickets"
                     layout="@layout/item_profile_menu_admin_tickets" />
                 <include
-                    android:id="@+id/adminProfileMenuReports"
-                    layout="@layout/item_profile_menu_admin_reports" />
-                <include
                     android:id="@+id/adminProfileMenuUsers"
                     layout="@layout/item_profile_menu_admin_users" />
             </LinearLayout>
@@ -559,9 +546,6 @@
                 android:paddingBottom="8dp"
                 android:visibility="gone">
 
-                <include
-                    android:id="@+id/adminProfileMenuBlocked"
-                    layout="@layout/item_profile_menu_admin_blocked" />
                 <include
                     android:id="@+id/adminProfileMenuEdit"
                     layout="@layout/item_profile_menu_edit" />

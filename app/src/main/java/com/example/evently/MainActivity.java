@@ -45,7 +45,6 @@ public final class MainActivity extends EventlyBaseActivity {
             loadHome(user);
             return;
         }
-        if (user != null) auth.signOut();
         openLogin();
     }
 

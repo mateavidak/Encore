@@ -160,7 +160,8 @@ public final class SecurityScanActivity extends EventlyBaseActivity {
                 batch.update(eventRef, "scannedTickets", FieldValue.increment(1));
                 batch.set(historyRef, history);
                 ScanValidationResult result = new ScanValidationResult(section, row, seat);
-                batch.commit().addOnSuccessListener(unused -> success(result)).addOnFailureListener(this::handleFailure);
+                batch.commit().addOnFailureListener(this::handleFailure);
+                success(result);
             }).addOnFailureListener(error -> failure(R.string.security_scan_offline_not_cached));
         }).addOnFailureListener(error -> failure(R.string.security_scan_offline_not_cached));
     }

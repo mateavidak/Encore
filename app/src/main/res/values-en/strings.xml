@@ -383,4 +383,6 @@
     <string name="ticket_seat">Seat</string>
     <string name="ticket_valid">Valid ticket</string>
     <string name="ticket_location">%1$s</string>
+    <string name="offline_login_unavailable">Offline sign-in is not available for this account. Sign in once with internet on this device, then try again.</string>
+    <string name="payment_permission_denied">Firebase denied the purchase write. Firestore rules for tickets and event availability must be updated.</string>
 </resources>

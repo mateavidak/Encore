@@ -10,7 +10,10 @@ import android.widget.Toast;
 
 import com.example.evently.home.AdminHomeActivity;
 import com.example.evently.home.HomeActivity;
+import com.example.evently.security.SecurityHomeActivity;
 import com.example.evently.R;
+import com.example.evently.data.NetworkStatus;
+import com.example.evently.data.OfflineSession;
 import com.example.evently.navigation.EventlyDestination;
 import com.example.evently.ui.VinylAnimator;
 import com.google.android.material.button.MaterialButton;
@@ -31,38 +34,67 @@ public final class LoginActivity extends AuthActivity {
         View rememberRow = findViewById(R.id.rememberMeRow);
         ImageView indicator = findViewById(R.id.rememberMeIndicator);
         MaterialButton button = findViewById(R.id.loginButton);
+        if (auth.getCurrentUser() != null && auth.getCurrentUser().getEmail() != null)
+            email.setText(auth.getCurrentUser().getEmail());
         boolean[] remember = {preferences.getBoolean(KEY_REMEMBER_ME, false)};
         indicator.setSelected(remember[0]);
         rememberRow.setOnClickListener(v -> { remember[0] = !remember[0]; indicator.setSelected(remember[0]); });
         findViewById(R.id.forgotPassword).setOnClickListener(v -> startActivity(new Intent(this, ForgotPasswordActivity.class)));
         findViewById(R.id.registerLink).setOnClickListener(v -> startActivity(new Intent(this, RegisterActivity.class)));
         button.setOnClickListener(v -> {
-            if (!requireOnline()) return;
             if (!validateEmail(email, emailLayout) | !validateRequired(password, passwordLayout)) return;
+            String enteredEmail = email.getText().toString().trim();
+            String enteredPassword = password.getText().toString();
+            if (!NetworkStatus.isOnline(this)) {
+                loginOffline(enteredEmail, enteredPassword, remember[0], button);
+                return;
+            }
             button.setEnabled(false); button.setText(R.string.login_loading);
-            auth.signInWithEmailAndPassword(email.getText().toString().trim(), password.getText().toString())
-                    .addOnSuccessListener(result -> handleLogin(result.getUser(), remember[0], button))
+            auth.signInWithEmailAndPassword(enteredEmail, enteredPassword)
+                    .addOnSuccessListener(result -> handleLogin(result.getUser(), enteredPassword, remember[0], button))
                     .addOnFailureListener(error -> { reset(button); showFriendlyError(error); });
         });
     }
 
-    private void handleLogin(FirebaseUser user, boolean remember, MaterialButton button) {
+    private void loginOffline(String email, String password, boolean remember, MaterialButton button) {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null || !user.isEmailVerified()
+                || !OfflineSession.canLogin(preferences, email, user.getUid(), password)) {
+            Toast.makeText(this, R.string.offline_login_unavailable, Toast.LENGTH_LONG).show();
+            return;
+        }
+        preferences.edit().putBoolean(KEY_REMEMBER_ME, remember).apply();
+        openHome(OfflineSession.name(preferences), OfflineSession.role(preferences));
+    }
+
+    private void handleLogin(FirebaseUser user, String password, boolean remember, MaterialButton button) {
         if (user == null) { reset(button); Toast.makeText(this, R.string.login_failed, Toast.LENGTH_SHORT).show(); return; }
         if (!user.isEmailVerified()) { auth.signOut(); reset(button); Toast.makeText(this, R.string.email_not_verified_error, Toast.LENGTH_LONG).show(); return; }
+        OfflineSession.remember(preferences, user.getEmail(), user.getUid(), password,
+                OfflineSession.name(preferences), OfflineSession.role(preferences));
         firestore.collection("users").document(user.getUid()).get().addOnSuccessListener(profile -> {
             if (Boolean.TRUE.equals(profile.getBoolean("blocked"))) {
+                OfflineSession.clear(preferences);
                 auth.signOut(); preferences.edit().putBoolean(KEY_REMEMBER_ME, false).apply(); reset(button);
                 Toast.makeText(this, R.string.blocked_account_message, Toast.LENGTH_LONG).show(); return;
             }
             preferences.edit().putBoolean(KEY_REMEMBER_ME, remember).apply();
             String role = safeString(profile.getString("role"), "user");
             String name = safeString(profile.getString("firstName"), "Encore");
-            Intent intent = new Intent(this, "admin".equals(role) ? AdminHomeActivity.class : HomeActivity.class)
+            OfflineSession.updateProfile(preferences, name, role);
+            openHome(name, role);
+        }).addOnFailureListener(error -> { reset(button); showFriendlyError(error); });
+    }
+
+    private void openHome(String name, String role) {
+        Class<?> target = "admin".equals(role) ? AdminHomeActivity.class
+                : "security".equals(role) ? SecurityHomeActivity.class : HomeActivity.class;
+        Intent intent = new Intent(this, target)
                     .putExtra(EventlyDestination.EXTRA_USER_ROLE, role)
                     .putExtra(EventlyDestination.EXTRA_USER_NAME, name)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-        }).addOnFailureListener(error -> { reset(button); showFriendlyError(error); });
+        startActivity(intent);
+        finish();
     }
 
     private void reset(MaterialButton button) { button.setEnabled(true); button.setText(R.string.login_button); }
