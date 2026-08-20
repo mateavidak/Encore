@@ -2,7 +2,6 @@ package com.example.evently.ui;
 
 import android.app.Activity;
 import android.graphics.Typeface;
-import android.net.Uri;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -44,8 +43,7 @@ public final class UserEventCardRenderer {
         image.setBackgroundResource(R.drawable.admin_event_thumbnail_background);
         image.setClipToOutline(true);
         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        if (imageUri != null && !imageUri.trim().isEmpty()) image.setImageURI(Uri.parse(imageUri));
-        else {
+        if (!SafeImageLoader.load(image, imageUri)) {
             image.setImageResource(R.drawable.create_event_tickets_illustration);
             int padding = dp(activity, 18);
             image.setPadding(padding, padding, padding, padding);

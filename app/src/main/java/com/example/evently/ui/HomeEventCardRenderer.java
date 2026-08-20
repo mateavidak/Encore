@@ -2,7 +2,6 @@ package com.example.evently.ui;
 
 import android.app.Activity;
 import android.graphics.Typeface;
-import android.net.Uri;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.widget.FrameLayout;
@@ -44,8 +43,7 @@ public final class HomeEventCardRenderer {
         cover.setBackgroundResource(R.drawable.admin_event_thumbnail_background);
         cover.setClipToOutline(true);
         cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        if (imageUri != null && !imageUri.trim().isEmpty()) cover.setImageURI(Uri.parse(imageUri));
-        else {
+        if (!SafeImageLoader.load(cover, imageUri)) {
             cover.setImageResource(R.drawable.create_event_tickets_illustration);
             cover.setPadding(dp(activity, 15), dp(activity, 15), dp(activity, 15), dp(activity, 15));
         }

@@ -480,12 +480,6 @@
                         android:hint="@string/general_price_hint"
                         android:inputType="numberDecimal" />
 
-                    <EditText
-                        android:id="@+id/standingCapacityInput"
-                        style="@style/EventlyAdminInput"
-                        android:layout_marginTop="12dp"
-                        android:hint="@string/standing_capacity_hint"
-                        android:inputType="number" />
                 </LinearLayout>
 
                 <LinearLayout

@@ -100,7 +100,10 @@ service cloud.firestore {
 
     match /tickets/{ticketId} {
       allow get: if isAdmin() || isSecurity()
-        || (isSignedIn() && resource.data.userId == request.auth.uid);
+        || (isSignedIn() && (
+          resource.data.userId == request.auth.uid
+          || ticketId.matches(request.auth.uid + "_[A-Za-z0-9-]{16,64}")
+        ));
       allow list: if isAdmin() || isSecurity()
         || (isSignedIn() && resource.data.userId == request.auth.uid);
 

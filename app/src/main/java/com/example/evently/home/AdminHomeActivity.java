@@ -137,8 +137,7 @@ public final class AdminHomeActivity extends EventlyBaseActivity {
         image.setClipToOutline(true);
         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
         String imageUri = event.getString("imageUri");
-        if (imageUri != null && !imageUri.trim().isEmpty()) image.setImageURI(Uri.parse(imageUri));
-        else {
+        if (!com.example.evently.ui.SafeImageLoader.load(image, imageUri)) {
             image.setImageResource(R.drawable.create_event_tickets_illustration);
             int padding = dp(16);
             image.setPadding(padding, padding, padding, padding);

@@ -72,7 +72,7 @@ public final class UserEventDetailsActivity extends EventlyBaseActivity {
         setupPurchase(title,date,time,venue,tickets,readInt(event.get("soldTickets")),readInt(event.get("venueCapacity")),event.get("occupiedSeats"));
         loadOwnedTickets();
     }
-    private void bindImage(ImageView image,String value){image.setScaleType(ImageView.ScaleType.CENTER_CROP);if(value!=null&&!value.trim().isEmpty())image.setImageURI(Uri.parse(value));else{image.setImageResource(R.drawable.create_event_tickets_illustration);int p=dp(42);image.setPadding(p,p,p,p);}}
+    private void bindImage(ImageView image,String value){image.setScaleType(ImageView.ScaleType.CENTER_CROP);if(!com.example.evently.ui.SafeImageLoader.load(image,value)){image.setImageResource(R.drawable.create_event_tickets_illustration);int p=dp(42);image.setPadding(p,p,p,p);}}
 
     @SuppressWarnings("unchecked") private void setupPurchase(String title,String date,String time,String venue,Object value,int sold,int venueCapacity,Object occupiedValue){
         View button=findViewById(R.id.userBuyTicketsButton);if(!(value instanceof Map)){comingSoon(button);return;} Map<String,Object> tickets=(Map<String,Object>)value;String mode=String.valueOf(tickets.get("mode"));
