@@ -344,6 +344,11 @@
     <string name="ticket_purchase_sold_out">Za ovaj događaj više nema dostupnih karata.</string>
     <string name="ticket_purchase_next_coming_soon">Sledeći korak plaćanja biće dodat uskoro.</string>
     <string name="payment_title">Plaćanje</string>
+    <string name="payment_open_test_checkout">Plati</string>
+    <string name="payment_test_merchant">Evently</string>
+    <string name="payment_canceled">Test plaćanje je otkazano.</string>
+    <string name="payment_test_success">Uspešna kupovina ulaznica.</string>
+    <string name="payment_test_configuration_error">Stripe test režim još nije konfigurisan na serveru.</string>
     <string name="payment_subtitle">Unesi podatke sa kartice</string>
     <string name="payment_cardholder">Ime i prezime vlasnika</string>
     <string name="payment_card_number">Broj kartice</string>

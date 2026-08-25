@@ -319,6 +319,11 @@
     <string name="ticket_purchase_sold_out">This event is sold out.</string>
     <string name="ticket_purchase_next_coming_soon">The next payment step will be added soon.</string>
     <string name="payment_title">Payment</string>
+    <string name="payment_open_test_checkout">Pay</string>
+    <string name="payment_test_merchant">Evently</string>
+    <string name="payment_canceled">Test payment was canceled.</string>
+    <string name="payment_test_success">Tickets purchased successfully.</string>
+    <string name="payment_test_configuration_error">Stripe test mode has not been configured on the server yet.</string>
     <string name="payment_subtitle">Enter card details</string>
     <string name="payment_cardholder">Cardholder’s full name</string>
     <string name="payment_card_number">Card number</string>
