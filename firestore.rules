@@ -107,6 +107,8 @@ service cloud.firestore {
       allow list: if isAdmin() || isSecurity()
         || (isSignedIn() && resource.data.userId == request.auth.uid);
 
+      // Local demo mode: Stripe confirms the sandbox payment through the local
+      // Functions emulator, then the authenticated client writes the ticket.
       allow create: if isSignedIn()
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.purchaseRequestId is string
@@ -115,13 +117,18 @@ service cloud.firestore {
         && ticketId == request.auth.uid + "_" + request.resource.data.purchaseRequestId
         && request.resource.data.keys().hasAll([
           "purchaseRequestId", "userId", "eventId", "eventTitle", "eventDate", "eventTime",
-          "venueName", "quantity", "totalPrice", "status", "purchasedAt"
+          "venueName", "quantity", "totalPrice", "status", "paymentProvider",
+          "stripePaymentIntentId", "paymentStatus", "purchasedAt"
         ])
         && request.resource.data.keys().hasOnly([
           "purchaseRequestId", "userId", "eventId", "eventTitle", "eventDate", "eventTime",
           "venueName", "quantity", "unitPrice", "totalPrice", "seatLabels",
-          "seatDescriptions", "status", "purchasedAt"
+          "seatDescriptions", "status", "paymentProvider", "stripePaymentIntentId",
+          "paymentStatus", "purchasedAt"
         ])
+        && request.resource.data.paymentProvider == "stripe_test_local"
+        && request.resource.data.paymentStatus == "paid"
+        && request.resource.data.stripePaymentIntentId.matches("pi_[A-Za-z0-9_]+")
         && request.resource.data.quantity is int
         && request.resource.data.quantity > 0
         && request.resource.data.totalPrice is number
