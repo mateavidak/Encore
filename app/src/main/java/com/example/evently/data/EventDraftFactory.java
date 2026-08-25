@@ -11,7 +11,7 @@ import java.util.Map;
 public final class EventDraftFactory {
     private EventDraftFactory() {}
 
-    public static Map<String, Object> create(String title, String performer,
+    public static Map<String, Object> create(String title, String category, String performer,
                                              String description, String date, String time,
                                              String imageUri, VenueOption venue, String userId,
                                              boolean newEvent, List<SeatZone> zones,
@@ -19,7 +19,7 @@ public final class EventDraftFactory {
                                              String regularPrice, String standingCapacity) {
         Map<String, Object> event = new HashMap<>();
         event.put("title", title);
-        if (!newEvent) event.put("category", FieldValue.delete());
+        event.put("category", EventCategories.normalize(category));
         if (performer != null && !performer.trim().isEmpty()) event.put("performer", performer.trim());
         else if (!newEvent) event.put("performer", FieldValue.delete());
         event.put("description", description);

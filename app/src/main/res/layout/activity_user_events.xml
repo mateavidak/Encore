@@ -83,6 +83,23 @@
             android:textColorHint="@color/evently_muted"
             android:textSize="14sp" />
 
+        <AutoCompleteTextView
+            android:id="@+id/userEventsCategoryFilter"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/admin_events_search_background"
+            android:drawableEnd="@drawable/ic_dropdown_arrow"
+            android:focusable="false"
+            android:hint="@string/event_category_filter_hint"
+            android:inputType="none"
+            android:paddingHorizontal="16dp"
+            android:popupBackground="@drawable/admin_event_card_background"
+            android:singleLine="true"
+            android:textColor="@color/evently_ink"
+            android:textColorHint="@color/evently_muted"
+            android:textSize="14sp" />
+
     </LinearLayout>
 
     <ScrollView

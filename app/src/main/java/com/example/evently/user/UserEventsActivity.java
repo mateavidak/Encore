@@ -7,6 +7,8 @@ import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -16,6 +18,7 @@ import android.widget.Toast;
 import com.example.evently.R;
 import com.example.evently.core.EventlyBaseActivity;
 import com.example.evently.data.EventAvailability;
+import com.example.evently.data.EventCategories;
 import com.example.evently.home.HomeActivity;
 import com.example.evently.navigation.EventlyDestination;
 import com.example.evently.navigation.LegacyScreenNavigator;
@@ -42,6 +45,7 @@ public final class UserEventsActivity extends EventlyBaseActivity {
     private String name;
     private String searchTerm = "";
     private String dateFilter = "";
+    private String categoryFilter = "all";
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -63,6 +67,7 @@ public final class UserEventsActivity extends EventlyBaseActivity {
         EditText date = findViewById(R.id.userEventsDateFilter);
         date.setText(dateFilter);
         date.setOnClickListener(v -> DateFilterDialog.show(this,value->applyDate(date,value)));
+        setupCategoryFilter();
         findViewById(R.id.navUserEventsHome).setOnClickListener(v -> startActivity(new Intent(this, HomeActivity.class)
                 .putExtra(EventlyDestination.EXTRA_USER_NAME,name).putExtra(EventlyDestination.EXTRA_USER_ROLE,"user")));
         findViewById(R.id.navUserEventsTickets).setOnClickListener(v -> open(EventlyDestination.TICKETS));
@@ -71,6 +76,7 @@ public final class UserEventsActivity extends EventlyBaseActivity {
         loadFavoriteIds();
     }
 
+    private void setupCategoryFilter(){AutoCompleteTextView input=findViewById(R.id.userEventsCategoryFilter);String[] labels=EventCategories.labels(this,true);input.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_dropdown_item_1line,labels));input.setText(labels[EventCategories.positionOf(categoryFilter,true)],false);input.setOnItemClickListener((parent,view,position,id)->{categoryFilter=EventCategories.fromPosition(position,true);loadEvents();});input.setOnClickListener(v->input.showDropDown());}
     private void open(String screen){LegacyScreenNavigator.open(this,screen,name,"user");}
     private void loadFavoriteIds(){
         if(auth.getUid()==null){loadEvents();return;}
@@ -92,7 +98,7 @@ public final class UserEventsActivity extends EventlyBaseActivity {
                 String title=safeString(d.getString("title"),getString(R.string.unnamed_event));
                 String venue=safeString(d.getString("venueName"),getString(R.string.missing_event_location));
                 String date=safeString(d.getString("date"),""); String time=safeString(d.getString("time"),"");
-                if(!matchesSearch(title,venue,d.getString("performer"))||!matchesDate(date,time))continue;
+                if(!matchesCategory(d.getString("category"))||!matchesSearch(title,venue,d.getString("performer"),d.getString("category"))||!matchesDate(date,time))continue;
                 String id=d.getId();
                 UserEventCardRenderer.add(this,list,id,title,date,time,venue,d.getString("performer"),d.getString("imageUri"),favoriteIds.contains(id),
                         ()->LegacyScreenNavigator.openEventDetails(this,id,name,"user"),heart->toggleFavorite(id,heart));
@@ -101,7 +107,8 @@ public final class UserEventsActivity extends EventlyBaseActivity {
             if(count==0)addEmpty(list);
         }).addOnFailureListener(e->{addEmpty(list);showError();});
     }
-    private boolean matchesSearch(String title,String venue,String performer){String q=searchTerm.trim().toLowerCase(Locale.ROOT);return q.isEmpty()||title.toLowerCase(Locale.ROOT).contains(q)||venue.toLowerCase(Locale.ROOT).contains(q)||(performer!=null&&performer.toLowerCase(Locale.ROOT).contains(q));}
+    private boolean matchesSearch(String title,String venue,String performer,String category){String q=searchTerm.trim().toLowerCase(Locale.ROOT);return q.isEmpty()||title.toLowerCase(Locale.ROOT).contains(q)||venue.toLowerCase(Locale.ROOT).contains(q)||(performer!=null&&performer.toLowerCase(Locale.ROOT).contains(q))||EventCategories.label(this,category).toLowerCase(Locale.ROOT).contains(q);}
+    private boolean matchesCategory(String category){return "all".equals(categoryFilter)||categoryFilter.equals(EventCategories.normalize(category));}
     private boolean matchesDate(String date,String time){
         if(dateFilter.trim().isEmpty())return true; java.util.Date parsed=EventAvailability.parseDate(date,time);if(parsed==null)return false;
         Calendar c=Calendar.getInstance();c.setTime(parsed);String n=dateFilter.replace('.', '/').replace('-', '/').replace(" ","");String[] p=n.split("/");

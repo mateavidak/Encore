@@ -257,6 +257,22 @@
                     android:hint="@string/event_title_hint"
                     android:inputType="textCapSentences" />
 
+                <TextView
+                    style="@style/EventlyAdminFieldLabel"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/event_category_label" />
+
+                <AutoCompleteTextView
+                    android:id="@+id/eventCategoryInput"
+                    style="@style/EventlyAdminInput"
+                    android:completionThreshold="0"
+                    android:drawableEnd="@drawable/ic_dropdown_arrow"
+                    android:focusable="false"
+                    android:hint="@string/event_category_hint"
+                    android:inputType="none"
+                    android:popupBackground="@drawable/admin_event_card_background"
+                    android:singleLine="true" />
+
                 <LinearLayout
                     android:id="@+id/eventPerformerGroup"
                     android:layout_width="match_parent"
